@@ -1,0 +1,49 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: arnie ${{ matrix.arnie.version }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        arnie:
+          - version: 0.98.0
+            commit: ff61e3fd66aa1a0076fc507f3fd7c0b0702e7e97
+          - version: 0.99.1
+            commit: 021709a149ef25bf1d28bed40cfe647224313f32
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # arnie publishes no binaries, so build it once for each version.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: arnie
+        with:
+          path: arnie/build/arnie
+          key: arnie-${{ matrix.arnie.commit }}-${{ runner.os }}-${{ runner.arch }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.arnie.outputs.cache-hit != 'true'
+        with:
+          repository: kamilludw/arnie
+          ref: ${{ matrix.arnie.commit }}
+          path: arnie
+          persist-credentials: false
+      - run: make -C arnie build/arnie
+        if: steps.arnie.outputs.cache-hit != 'true'
+      - run: make -j3 test ARNIE="$PWD/arnie/build/arnie"
+      - run: make ARNIE="$PWD/arnie/build/arnie"
+      - run: arnie/build/arnie vet tasks.arn
