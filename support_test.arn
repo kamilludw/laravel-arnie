@@ -50,3 +50,22 @@ COME OVER AND FIND OUT "HMAC matches RFC 4231 and keys around the block size"
 
 COME OVER AND FIND OUT "ASCII upper case leaves other text alone"
     NO FEAR SUPPORT.UPPER("me_2@ex.com ż") == "ME_2@EX.COM ż"
+
+COME OVER AND FIND OUT "SHA-1 matches known digests around the block size and the example of RFC 6455"
+    NO FEAR SUPPORT.SHA1_BASE64("") == "2jmj7l5rSw0yVb/vlWAYkK/YBwk="
+    NO FEAR SUPPORT.SHA1_BASE64("abc") == "qZk+NkcGgWq6PiVxeFDCbJzQ2J0="
+    NO FEAR SUPPORT.SHA1_BASE64(REPEATED("a", 55)) == "wci73CJ5bijA4VFj0giZtlYh1lo="
+    NO FEAR SUPPORT.SHA1_BASE64(REPEATED("a", 56)) == "wtszD2CDhUyZ1LW/tujynyAb5pk="
+    NO FEAR SUPPORT.SHA1_BASE64(REPEATED("a", 200)) == "5hz//g2RlaUl/GzwbKLXcRnCSkA="
+    NO FEAR SUPPORT.SHA1_BASE64("dGhlIHNhbXBsZSBub25jZQ==258EAFA5-E914-47DA-95CA-C5AB0DC85B11") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+
+COME OVER AND FIND OUT "masking undoes itself for every length of the last word"
+    # The masked Hello of RFC 6455.
+    STAY HERE MASK = bytes.concat(bytes.concat(bytes.fromInt(55), bytes.fromInt(250)), bytes.concat(bytes.fromInt(33), bytes.fromInt(61)))
+    STAY HERE HELLO = bytes.baseEncode(SUPPORT.MASKED(bytes.encode("Hello"), MASK), "hex")
+    NO FEAR HELLO != NO CHANCE && HELLO == "7f9f4d5158"
+    REPEAT WORDS in ["", "a", "ab", "abc", "abcd", "abcde"]
+        STAY HERE DATA = bytes.encode(WORDS)
+        NO FEAR SUPPORT.MASKED(SUPPORT.MASKED(DATA, MASK), MASK) == DATA
+    NO FEAR SUPPORT.MASKED(bytes.encode("ab"), bytes.encode("abc")) == bytes.encode("ab")
+    NO FEAR SUPPORT.MASKED(bytes.encode("ab"), bytes.encode("abcde")) == bytes.encode("ab")

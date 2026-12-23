@@ -1,0 +1,161 @@
+# The most connections at once. The operating system may allow fewer files.
+LEARN IT WELL CLIENT_LIMIT() int
+    TAKE IT BACK 1000
+
+# An id of 60 random bits, so that a signature for one client never fits another.
+DO IT LEARN IT WELL NEW_SOCKET() string?
+    LIQUID METAL HALVES: [string] = []
+    REPEAT list.length(HALVES) < 2
+        STAY HERE DRAW = random.entropy()
+        WHAT IF THIS IS A DREAM DRAW == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        LIQUID METAL HALF = DRAW % 1000000000
+        WHAT IF THIS IS A DREAM HALF < 0
+            HALF = -HALF
+        HALVES = list.append(HALVES, string.fromInt(HALF))
+    TAKE IT BACK string.join(HALVES, ".")
+
+# Read what every client sent. The flag tells whether there was anything.
+DO IT LEARN IT WELL HEAR_ALL(BASE: HUB, NOW: int) (HUB, bool)
+    LIQUID METAL OUT = BASE
+    LIQUID METAL HEARD = NEGATIVE
+    REPEAT ITEM in BASE.CLIENTS
+        STAY HERE KEY = "{ITEM.HANDLE}"
+        # A small share each, so that nobody can keep the others waiting.
+        STAY HERE DATA, ERR = ioTcpRead(ITEM.HANDLE, 16384, 0)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            WHAT IF THIS IS A DREAM ERR != IoError.Timeout
+                OUT = DEPART(OUT, KEY)
+            GO ON
+        WHAT IF THIS IS A DREAM bytes.length(DATA) == 0
+            OUT = DEPART(OUT, KEY)
+            GO ON
+        HEARD = AFFIRMATIVE
+        OUT = RECEIVE(OUT, KEY, DATA, NOW)
+    TAKE IT BACK OUT, HEARD
+
+# Write DATA until the connection takes no more for now. Returns how much it took.
+DO IT LEARN IT WELL WRITE_SOME(HANDLE: int, DATA: bytes) (int, IoError?)
+    LIQUID METAL AT = 0
+    REPEAT AT < bytes.length(DATA)
+        LIQUID METAL UNTIL = AT + 65536
+        WHAT IF THIS IS A DREAM UNTIL > bytes.length(DATA)
+            UNTIL = bytes.length(DATA)
+        STAY HERE COUNT, ERR = ioTcpWrite(HANDLE, bytes.slice(DATA, AT, UNTIL), 0)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            WHAT IF THIS IS A DREAM ERR == IoError.Timeout
+                TAKE IT BACK AT, NO CHANCE
+            TAKE IT BACK AT, ERR
+        AT += COUNT
+    TAKE IT BACK AT, NO CHANCE
+
+# Write what waits for every client. One that lets four megabytes pile up is given up. That
+# is more than a round can add, so a client that reads is safe.
+DO IT LEARN IT WELL TELL_ALL(BASE: HUB) HUB
+    LIQUID METAL OUT = BASE
+    REPEAT ITEM in BASE.CLIENTS
+        STAY HERE KEY = "{ITEM.HANDLE}"
+        STAY HERE SIZE = bytes.length(ITEM.BUFFERS.OUTPUT)
+        WHAT IF THIS IS A DREAM SIZE == 0 && ITEM.LIFE.STAGE != STAGE.DONE
+            GO ON
+        STAY HERE COUNT, ERR = WRITE_SOME(ITEM.HANDLE, ITEM.BUFFERS.OUTPUT)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            OUT = DEPART(OUT, KEY)
+            GO ON
+        OUT = SENT(OUT, KEY, COUNT)
+        STAY HERE IS_FINISHED = ITEM.LIFE.STAGE == STAGE.DONE && COUNT == SIZE
+        WHAT IF THIS IS A DREAM IS_FINISHED || SIZE - COUNT > 4194304
+            OUT = DEPART(OUT, KEY)
+    TAKE IT BACK OUT
+
+# Close the connections of the clients in BEFORE that are not in AFTER.
+DO IT LEARN IT WELL CLOSE_GONE(BEFORE: HUB, AFTER: HUB) void
+    REPEAT ITEM in BEFORE.CLIENTS
+        WHAT IF THIS IS A DREAM AFTER.CLIENTS["{ITEM.HANDLE}"] == NO CHANCE
+            STAY HERE ERR = ioClose(ITEM.HANDLE)
+            WHAT IF THIS IS A DREAM ERR != NO CHANCE
+                SUPPORT.REPORT("connection not closed", SUPPORT.ERROR_NAME(ERR))
+    TAKE IT BACK
+
+# Give clients a moment to take their goodbye, because closing at once could destroy it.
+DO IT LEARN IT WELL SAY_GOODBYE(BASE: HUB, NOW: int) void
+    LIQUID METAL HUB_NOW = DISMISS(BASE, NOW)
+    LIQUID METAL ROUNDS = 0
+    REPEAT ROUNDS < 40 && map.length(HUB_NOW.CLIENTS) > 0
+        STAY HERE TOLD = TELL_ALL(HUB_NOW)
+        STAY HERE HEARD, _ = HEAR_ALL(TOLD, NOW)
+        CLOSE_GONE(HUB_NOW, HEARD)
+        HUB_NOW = HEARD
+        ROUNDS += 1
+        WHAT IF THIS IS A DREAM !SUPPORT.SLEEP(25)
+            TAKE IT BACK
+    TAKE IT BACK
+
+## Serve WebSocket clients on LISTENER and pass every BROADCAST on to those who may hear it,
+## until STAYS says NEGATIVE. It is asked every second. Returns why it stopped, and NEGATIVE
+## when that was trouble.
+TURN IT ON DO IT LEARN IT WELL SERVE(DB: int, LISTENER: int, APP: APPLICATION, STAYS: DO IT() => bool) (string, bool)
+    # Events from before the start are old news.
+    STAY HERE FIRST, FIRST_ERR = NEWEST(DB)
+    WHAT IF THIS IS A DREAM FIRST_ERR != NO CHANCE
+        TAKE IT BACK "Cannot read the broadcasts: {SUPPORT.ERROR_NAME(FIRST_ERR)} error.", NEGATIVE
+    LIQUID METAL LAST = FIRST
+    LIQUID METAL ROOM = EMPTY_HUB(APP)
+    LIQUID METAL PATIENCE = 0
+    LIQUID METAL NEXT_TICK = 0
+    LIQUID METAL NEXT_REPORT = 0
+    LIQUID METAL ERRORS = 0
+    REPEAT ERRORS < 100
+        STAY HERE NOW = time.monotonic()
+        WHAT IF THIS IS A DREAM NOW == NO CHANCE
+            TAKE IT BACK "The clock failed.", NEGATIVE
+        LIQUID METAL BEFORE = ROOM
+        WHAT IF THIS IS A DREAM NOW >= NEXT_TICK
+            WHAT IF THIS IS A DREAM !STAYS()
+                SAY_GOODBYE(ROOM, NOW)
+                TAKE IT BACK "Stopped, as asked.", AFFIRMATIVE
+            ROOM = TICK(ROOM, NOW)
+            NEXT_TICK = NOW + 1000
+        # Accepting here and not in a function of its own, which would close the connection
+        # on its return. Take all that wait: the system refuses more than 16 of them.
+        LIQUID METAL COMING = AFFIRMATIVE
+        REPEAT COMING
+            STAY HERE HANDLE, ACCEPT_ERR = ioTcpAccept(LISTENER, PATIENCE)
+            PATIENCE = 0
+            COMING = ACCEPT_ERR == NO CHANCE
+            WHAT IF THIS IS A DREAM ACCEPT_ERR != NO CHANCE
+                WHAT IF THIS IS A DREAM ACCEPT_ERR != IoError.Timeout
+                    # Usually too many open files. The client keeps waiting, so the next try
+                    # would come at once.
+                    WHAT IF THIS IS A DREAM NOW >= NEXT_REPORT
+                        SUPPORT.REPORT("connection not accepted", SUPPORT.ERROR_NAME(ACCEPT_ERR))
+                        NEXT_REPORT = NOW + 60000
+                    WHAT IF THIS IS A DREAM !SUPPORT.SLEEP(25)
+                        TAKE IT BACK "The clock failed.", NEGATIVE
+            I GUESS NOT
+                STAY HERE SOCKET = NEW_SOCKET()
+                WHAT IF THIS IS A DREAM SOCKET == NO CHANCE || map.length(ROOM.CLIENTS) >= CLIENT_LIMIT()
+                    STAY HERE CLOSE_ERR = ioClose(HANDLE)
+                    WHAT IF THIS IS A DREAM CLOSE_ERR != NO CHANCE
+                        SUPPORT.REPORT("connection not closed", SUPPORT.ERROR_NAME(CLOSE_ERR))
+                    GO ON
+                WHAT IF THIS IS A DREAM SOCKET != NO CHANCE
+                    ROOM = ARRIVE(ROOM, HANDLE, SOCKET, NOW)
+                    BEFORE = ARRIVE(BEFORE, HANDLE, SOCKET, NOW)
+        STAY HERE HEARD, IS_BUSY = HEAR_ALL(ROOM, NOW)
+        ROOM = HEARD
+        STAY HERE NEWS_OF, REACHED, ERR = SINCE(DB, LAST)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            SUPPORT.REPORT("broadcasts unreadable", SUPPORT.ERROR_NAME(ERR))
+            ERRORS += 1
+            PATIENCE = 1000
+        I GUESS NOT
+            ERRORS = 0
+            LAST = REACHED
+            REPEAT ITEM in NEWS_OF
+                ROOM = DELIVER(ROOM, ITEM)
+            WHAT IF THIS IS A DREAM !IS_BUSY && list.length(NEWS_OF) == 0
+                PATIENCE = 25
+        ROOM = TELL_ALL(ROOM)
+        CLOSE_GONE(BEFORE, ROOM)
+    TAKE IT BACK "Stopped: the broadcasts kept being unreadable.", NEGATIVE

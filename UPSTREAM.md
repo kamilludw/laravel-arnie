@@ -39,3 +39,8 @@ Found with 0.98.0 and 0.99.0 on macOS arm64. Numbers are issues in [kamilludw/ar
 * 0.98.0 cannot ignore the value in `REPEAT KEY, _ in MAP`. 0.99.1 can.
 * There are no multi-line expressions, so a long list or map is one long line. Translations use one `map.put` per line instead.
 * `string.html` knows six tags and reads its template at run time, so pages need the compiler in `LARAVEL/VIEW`.
+* A listener queues at most 16 connections that wait to be accepted, and there is no way to ask for more. On macOS a short burst beyond that is reset. `LARAVEL/BROADCASTING` accepts all that wait in every round.
+* No call waits for several sockets at once, so a server with many connections must ask each one in turn, 40 times a second.
+* `ioTcpAccept` ties the connection to the function that called it, so accepting cannot move out of the main loop. This follows from the rule for all handles, but makes that loop long.
+* Enum payloads take only scalars. A parser cannot return "incomplete", "broken" or a record as one enum, so `READING` in `LARAVEL/BROADCASTING/frames.arn` has two optional fields instead.
+* Records have no update syntax. Changing one field means naming them all.

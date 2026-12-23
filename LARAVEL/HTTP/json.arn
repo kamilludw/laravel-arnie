@@ -46,3 +46,29 @@ TURN IT ON LEARN IT WELL STRINGS(ITEMS: [string]) string
     REPEAT ITEM in ITEMS
         PARTS = list.append(PARTS, JSON_TEXT(["s:{ITEM}"]))
     TAKE IT BACK ARRAY(PARTS)
+
+## The members of a JSON object, each as JSON text. Empty for anything else, broken JSON
+## included.
+TURN IT ON LEARN IT WELL MEMBERS_OF(TEXT: string) {string: string}
+    LIQUID METAL OUT: {string: string} = {}
+    STAY HERE TOKENS = string.jsonParse(TEXT)
+    WHAT IF THIS IS A DREAM list.length(TOKENS) < 3
+        TAKE IT BACK OUT
+    WHAT IF THIS IS A DREAM TOKENS[0] != "\{"
+        TAKE IT BACK OUT
+    # Each member is key, colon, value tokens, then a comma or the closing brace.
+    LIQUID METAL AT = 1
+    REPEAT AT < list.length(TOKENS)
+        STAY HERE END = VALUE_END(TOKENS, AT + 2)
+        OUT = map.put(OUT, string.cut(TOKENS[AT], ":")[1], JSON_TEXT(TOKENS[AT + 2..END]))
+        AT = END + 1
+    TAKE IT BACK OUT
+
+## The text in a JSON string, or NO CHANCE for any other JSON.
+TURN IT ON LEARN IT WELL STRING_IN(RAW: string) string?
+    STAY HERE TOKENS = string.jsonParse(RAW)
+    WHAT IF THIS IS A DREAM list.length(TOKENS) != 1
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM !string.hasPrefix(TOKENS[0], "s:")
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK string.cut(TOKENS[0], ":")[1]

@@ -54,7 +54,7 @@ DO IT LEARN IT WELL UNDO_MIGRATIONS(DB: int) (string, bool)
 
 ## How to call the console.
 TURN IT ON LEARN IT WELL USAGE() string
-    TAKE IT BACK "Usage: artisan migrate | migrate:status | migrate:rollback --force | route:list | key:generate | {QUEUE_USAGE()} | {SCHEDULE_USAGE()}\n"
+    TAKE IT BACK "Usage: artisan migrate | migrate:status | migrate:rollback --force | route:list | key:generate | {QUEUE_USAGE()} | {SCHEDULE_USAGE()} | {BROADCASTING_USAGE()}\n"
 
 ## Run one console command. Returns the text to print and whether it worked.
 TURN IT ON DO IT LEARN IT WELL CONSOLE(DB: int, ARGUMENTS: [string]) (string, bool)
@@ -73,6 +73,9 @@ TURN IT ON DO IT LEARN IT WELL CONSOLE(DB: int, ARGUMENTS: [string]) (string, bo
     WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "schedule:")
         STAY HERE TOLD = SCHEDULE_COMMAND(DB, LINE)
         TAKE IT BACK TOLD.TEXT, TOLD.OK
+    WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "broadcasting:")
+        STAY HERE SERVED = BROADCASTING_COMMAND(DB, ARGUMENTS)
+        TAKE IT BACK SERVED.TEXT, SERVED.OK
     WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "queue:")
         STAY HERE OUT = QUEUE_COMMAND(DB, ARGUMENTS)
         TAKE IT BACK OUT.TEXT, OUT.OK

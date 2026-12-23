@@ -1,0 +1,40 @@
+LEARN IT WELL BROADCASTING_USAGE() string
+    TAKE IT BACK "broadcasting:start --port=8080"
+
+# An error is no reason to send every client away.
+DO IT LEARN IT WELL NOT_STOPPED(DB: int, SIGNAL: string) bool
+    STAY HERE SAME, ERR = SIGNAL_IS(DB, SIGNAL)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        SUPPORT.REPORT("restart signal unreadable", SUPPORT.ERROR_NAME(ERR))
+        TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK SAME
+
+# Serve WebSocket clients until queue:restart, because an upgrade may change the server.
+DO IT LEARN IT WELL START_BROADCASTING(DB: int, PORT: int) OUTPUT
+    STAY HERE KEY = KEY_SETTING()
+    WHAT IF THIS IS A DREAM KEY == NO CHANCE
+        TAKE IT BACK REFUSES(KEY_HELP())
+    STAY HERE SIGNAL, SIGNAL_ERR = QUEUE.RESTART_SIGNAL(DB, 0)
+    WHAT IF THIS IS A DREAM SIGNAL_ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(SIGNAL_ERR)
+    STAY HERE BEGUN_WITH = SIGNAL
+    STAY HERE LISTENER, LISTEN_ERR = ioTcpListen(PORT)
+    WHAT IF THIS IS A DREAM LISTEN_ERR != NO CHANCE
+        TAKE IT BACK REFUSES("Cannot listen on port {PORT}.")
+    STAY HERE PRINT_ERR = ioStdout(bytes.encode("Serving ws://127.0.0.1:{PORT}/app/{BROADCASTS_AS()}\n"))
+    WHAT IF THIS IS A DREAM PRINT_ERR != NO CHANCE
+        TAKE IT BACK REFUSES("Cannot write to stdout.")
+    STAY HERE CAUSE, OK = BROADCASTING.SERVE(DB, LISTENER, BROADCASTER(KEY), DO IT() bool => NOT_STOPPED(DB, BEGUN_WITH))
+    TAKE IT BACK OUTPUT(TEXT = "{CAUSE}\n", OK = OK)
+
+DO IT LEARN IT WELL BROADCASTING_COMMAND(DB: int, ARGUMENTS: [string]) OUTPUT
+    LIQUID METAL PORT: int? = 8080
+    WHAT IF THIS IS A DREAM list.length(ARGUMENTS) == 2
+        PORT = NO CHANCE
+        WHAT IF THIS IS A DREAM string.hasPrefix(ARGUMENTS[1], "--port=")
+            PORT = int.parse(string.cut(ARGUMENTS[1], "=")[1])
+    WHAT IF THIS IS A DREAM ARGUMENTS[0] != "broadcasting:start" || list.length(ARGUMENTS) > 2
+        PORT = NO CHANCE
+    WHAT IF THIS IS A DREAM PORT == NO CHANCE
+        TAKE IT BACK REFUSES("Usage: artisan {BROADCASTING_USAGE()}")
+    TAKE IT BACK START_BROADCASTING(DB, PORT)

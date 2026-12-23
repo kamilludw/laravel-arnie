@@ -1,0 +1,107 @@
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+# One frame of the WebSocket protocol, RFC 6455. LAST tells that its message ends here. KIND
+# is the opcode: 0 continues a message, 1 is text, 2 binary, 8 close, 9 ping and 10 pong.
+WHAT'S IN THIS FRAME
+    LAST: bool
+    KIND: int
+    BODY: bytes
+
+# What the start of some input holds. Without a FOUND or a FAULT the rest of the frame has
+# yet to arrive. FAULT is the code to close the connection with.
+WHAT'S IN THIS READING
+    FOUND: FRAME?
+    FAULT: int?
+    REST: bytes
+
+LEARN IT WELL BROKEN(CODE: int) READING
+    TAKE IT BACK READING(FOUND = NO CHANCE, FAULT = CODE, REST = bytes.encode(""))
+
+# How many bytes hold the length after the first two.
+LEARN IT WELL LENGTH_WIDTH(SIZE: int) int
+    WHAT IF THIS IS A DREAM SIZE == 126
+        TAKE IT BACK 2
+    WHAT IF THIS IS A DREAM SIZE == 127
+        TAKE IT BACK 8
+    TAKE IT BACK 0
+
+# The shortest form that fits is the only valid one.
+LEARN IT WELL IS_SHORTEST(SIZE: int, WIDTH: int) bool
+    WHAT IF THIS IS A DREAM WIDTH == 2
+        TAKE IT BACK SIZE > 125
+    WHAT IF THIS IS A DREAM WIDTH == 8
+        TAKE IT BACK SIZE > 65535
+    TAKE IT BACK AFFIRMATIVE
+
+# Read a client's frame with at most LIMIT bytes from the start of INPUT.
+LEARN IT WELL READ_FRAME(INPUT: bytes, LIMIT: int) READING
+    STAY HERE WAITING = READING(FOUND = NO CHANCE, FAULT = NO CHANCE, REST = INPUT)
+    WHAT IF THIS IS A DREAM bytes.length(INPUT) < 2
+        TAKE IT BACK WAITING
+    STAY HERE FIRST = bytes.at(INPUT, 0)
+    STAY HERE SECOND = bytes.at(INPUT, 1)
+    STAY HERE KIND = FIRST % 16
+    STAY HERE LAST = FIRST >= 128
+    # No extension was agreed on, so their three bits must be zero. Clients must mask.
+    WHAT IF THIS IS A DREAM FIRST / 16 % 8 != 0 || KIND > 10 || KIND > 2 && KIND < 8 || SECOND < 128
+        TAKE IT BACK BROKEN(1002)
+    LIQUID METAL SIZE = SECOND % 128
+    WHAT IF THIS IS A DREAM KIND >= 8 && (!LAST || SIZE > 125)
+        TAKE IT BACK BROKEN(1002)
+    STAY HERE WIDTH = LENGTH_WIDTH(SIZE)
+    WHAT IF THIS IS A DREAM bytes.length(INPUT) < 2 + WIDTH
+        TAKE IT BACK WAITING
+    WHAT IF THIS IS A DREAM WIDTH > 0
+        STAY HERE LONG = bytes.readBE(INPUT, 2, WIDTH)
+        WHAT IF THIS IS A DREAM LONG == NO CHANCE
+            # Longer than an int can tell.
+            TAKE IT BACK BROKEN(1002)
+        SIZE = LONG
+    WHAT IF THIS IS A DREAM !IS_SHORTEST(SIZE, WIDTH)
+        TAKE IT BACK BROKEN(1002)
+    WHAT IF THIS IS A DREAM SIZE > LIMIT
+        TAKE IT BACK BROKEN(1009)
+    STAY HERE START = 6 + WIDTH
+    WHAT IF THIS IS A DREAM bytes.length(INPUT) < START + SIZE
+        TAKE IT BACK WAITING
+    STAY HERE BODY = SUPPORT.MASKED(bytes.slice(INPUT, START, START + SIZE), bytes.slice(INPUT, START - 4, START))
+    TAKE IT BACK READING(FOUND = FRAME(LAST = LAST, KIND = KIND, BODY = BODY), FAULT = NO CHANCE, REST = bytes.slice(INPUT, START + SIZE, bytes.length(INPUT)))
+
+LEARN IT WELL BIG_ENDIAN(WIDTH: int, VALUE: int) bytes
+    STAY HERE WRITTEN = bytes.writeBE(bytes.slice(bytes.encode("--------"), 0, WIDTH), 0, WIDTH, VALUE)
+    WHAT IF THIS IS A DREAM WRITTEN == NO CHANCE
+        # Unreachable: callers choose a width that fits.
+        TAKE IT BACK bytes.encode("")
+    TAKE IT BACK WRITTEN
+
+# A whole message as the server sends it, which is unmasked.
+LEARN IT WELL FRAME_BYTES(KIND: int, BODY: bytes) bytes
+    STAY HERE SIZE = bytes.length(BODY)
+    LIQUID METAL HEAD = bytes.concat(bytes.fromInt(128 + KIND), bytes.fromInt(127))
+    WHAT IF THIS IS A DREAM SIZE < 126
+        HEAD = bytes.concat(bytes.fromInt(128 + KIND), bytes.fromInt(SIZE))
+    WHAT IF THIS IS A DREAM SIZE > 125 && SIZE < 65536
+        HEAD = bytes.concat(bytes.concat(bytes.fromInt(128 + KIND), bytes.fromInt(126)), BIG_ENDIAN(2, SIZE))
+    WHAT IF THIS IS A DREAM SIZE > 65535
+        HEAD = bytes.concat(HEAD, BIG_ENDIAN(8, SIZE))
+    TAKE IT BACK bytes.concat(HEAD, BODY)
+
+# The reason must stay under 124 bytes.
+LEARN IT WELL CLOSE_BYTES(CODE: int, REASON: string) bytes
+    TAKE IT BACK FRAME_BYTES(8, bytes.concat(BIG_ENDIAN(2, CODE), bytes.encode(REASON)))
+
+LEARN IT WELL IS_CLOSE_CODE(CODE: int) bool
+    TAKE IT BACK CODE >= 1000 && CODE < 1004 || CODE > 1006 && CODE < 1012 || CODE >= 3000 && CODE < 5000
+
+# The code that answers a client's close frame: its own, or the fault in it.
+LEARN IT WELL CLOSE_ANSWER(BODY: bytes) int
+    WHAT IF THIS IS A DREAM bytes.length(BODY) == 0
+        TAKE IT BACK 1000
+    STAY HERE CODE = bytes.readBE(BODY, 0, 2)
+    WHAT IF THIS IS A DREAM CODE == NO CHANCE
+        TAKE IT BACK 1002
+    WHAT IF THIS IS A DREAM !IS_CLOSE_CODE(CODE)
+        TAKE IT BACK 1002
+    WHAT IF THIS IS A DREAM string.decode(bytes.slice(BODY, 2, bytes.length(BODY))) == NO CHANCE
+        TAKE IT BACK 1007
+    TAKE IT BACK CODE

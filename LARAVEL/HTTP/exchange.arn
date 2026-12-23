@@ -3,7 +3,8 @@ I HAVE DETAILED FILES LARAVEL.SUPPORT
 ## A request after body parsing. TOKEN is the bearer token, CSRF the value of the
 ## X-CSRF-TOKEN or X-XSRF-TOKEN header and CLIENT the address a trusted proxy reported.
 ## Each is empty when absent. WANTS_HTML tells a browser that opens a page or sends a form
-## from a script or another program. LANGUAGES is the Accept-Language header.
+## from a script or another program. LANGUAGES is the Accept-Language header. SOCKET is the
+## X-Socket-ID header, which names the WebSocket of a client that listens to broadcasts.
 TURN IT ON WHAT'S IN THIS REQUEST
     METHOD: string
     TARGET: string
@@ -13,6 +14,7 @@ TURN IT ON WHAT'S IN THIS REQUEST
     CLIENT: string
     WANTS_HTML: bool
     LANGUAGES: string
+    SOCKET: string
     COOKIES: {string: string}
     INPUT: {string: FIELD}
     FILES: {string: UPLOAD}
@@ -141,11 +143,11 @@ LEARN IT WELL INTENDED_METHOD(METHOD: string, FIELDS: {string: FIELD}) string
 ## Read the current server exchange into a REQUEST. Set TRUST_PROXY only when every
 ## request arrives through a proxy that sends one X-Forwarded-For line, client last.
 TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: bool) (REQUEST, IoError?)
-    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", WANTS_HTML = NEGATIVE, LANGUAGES = "", COOKIES = {}, INPUT = {}, FILES = {})
+    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", WANTS_HTML = NEGATIVE, LANGUAGES = "", SOCKET = "", COOKIES = {}, INPUT = {}, FILES = {})
     STAY HERE METHOD, METHOD_ERR = ioHttpMethod(ID)
     WHAT IF THIS IS A DREAM METHOD_ERR != NO CHANCE
         TAKE IT BACK BLANK, METHOD_ERR
-    STAY HERE HEADERS, HEADERS_ERR = HEADERS_OF(ID, ["Content-Type", "Authorization", "Cookie", "X-Forwarded-For", "X-CSRF-TOKEN", "X-XSRF-TOKEN", "Accept", "Accept-Language"])
+    STAY HERE HEADERS, HEADERS_ERR = HEADERS_OF(ID, ["Content-Type", "Authorization", "Cookie", "X-Forwarded-For", "X-CSRF-TOKEN", "X-XSRF-TOKEN", "Accept", "Accept-Language", "X-Socket-ID"])
     WHAT IF THIS IS A DREAM HEADERS_ERR != NO CHANCE
         TAKE IT BACK BLANK, HEADERS_ERR
     STAY HERE BODY, BODY_ERR = ioHttpBody(ID)
@@ -162,7 +164,7 @@ TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: boo
     STAY HERE PARTS = PARTS_IN(HEADERS[0], BODY)
     STAY HERE FIELDS = PART_FIELDS(INPUT(TARGET, HEADERS[0], TEXT), PARTS)
     STAY HERE WANTS_HTML = string.search(HEADERS[6], "text/html") != NO CHANCE
-    TAKE IT BACK REQUEST(METHOD = INTENDED_METHOD(METHOD, FIELDS), TARGET = TARGET, PATH = PATH, TOKEN = BEARER(HEADERS[1]), CSRF = CSRF, CLIENT = CLIENT_ADDRESS(HEADERS[3], TRUST_PROXY), WANTS_HTML = WANTS_HTML, LANGUAGES = HEADERS[7], COOKIES = COOKIES(HEADERS[2]), INPUT = FIELDS, FILES = PART_FILES(PARTS)), NO CHANCE
+    TAKE IT BACK REQUEST(METHOD = INTENDED_METHOD(METHOD, FIELDS), TARGET = TARGET, PATH = PATH, TOKEN = BEARER(HEADERS[1]), CSRF = CSRF, CLIENT = CLIENT_ADDRESS(HEADERS[3], TRUST_PROXY), WANTS_HTML = WANTS_HTML, LANGUAGES = HEADERS[7], SOCKET = HEADERS[8], COOKIES = COOKIES(HEADERS[2]), INPUT = FIELDS, FILES = PART_FILES(PARTS)), NO CHANCE
 
 # Checked as one block first: a header that fails halfway would leave earlier ones sent.
 LEARN IT WELL IS_SENDABLE(RESPONSE_OF: RESPONSE) bool

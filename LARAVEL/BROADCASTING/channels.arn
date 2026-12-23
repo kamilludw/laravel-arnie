@@ -1,0 +1,52 @@
+I HAVE DETAILED FILES LARAVEL.HTTP
+
+## Who may publish. KEY is public and part of the address that clients connect to. SECRET
+## signs the right to listen to a guarded channel, so only servers may know it.
+TURN IT ON WHAT'S IN THIS APPLICATION
+    KEY: string
+    SECRET: string
+
+LEARN IT WELL IS_PRESENCE(CHANNEL: string) bool
+    TAKE IT BACK string.hasPrefix(CHANNEL, "presence-")
+
+# Whether listening needs a signature.
+LEARN IT WELL IS_GUARDED(CHANNEL: string) bool
+    TAKE IT BACK IS_PRESENCE(CHANNEL) || string.hasPrefix(CHANNEL, "private-")
+
+LEARN IT WELL ONLY_HAS(TEXT: string, ALLOWED: string) bool
+    REPEAT LETTER in string.split(TEXT, "")
+        WHAT IF THIS IS A DREAM string.search(ALLOWED, LETTER) == NO CHANCE
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL IS_CHANNEL(NAME: string) bool
+    TAKE IT BACK NAME != "" && string.length(NAME) <= 164 && ONLY_HAS(NAME, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-=@,.;")
+
+# Two numbers and a point. Signing anything else would let a client move text from the
+# socket id into the channel name, which are only joined by a colon.
+LEARN IT WELL IS_SOCKET(ID: string) bool
+    STAY HERE HALVES = string.split(ID, ".")
+    WHAT IF THIS IS A DREAM list.length(HALVES) != 2 || string.length(ID) > 40
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK HALVES[0] != "" && HALVES[1] != "" && ONLY_HAS("{HALVES[0]}{HALVES[1]}", "0123456789")
+
+LEARN IT WELL SIGNATURE(APP: APPLICATION, SOCKET: string, CHANNEL: string, DATA: string) string
+    LIQUID METAL CLAIM = "{SOCKET}:{CHANNEL}"
+    WHAT IF THIS IS A DREAM IS_PRESENCE(CHANNEL)
+        CLAIM = "{CLAIM}:{DATA}"
+    TAKE IT BACK "{APP.KEY}:{SUPPORT.HMAC(APP.SECRET, CLAIM)}"
+
+## What a presence channel tells its members about one of them. INFO is JSON.
+TURN IT ON LEARN IT WELL MEMBER_DATA(ID: string, INFO: string) string
+    TAKE IT BACK HTTP.OBJECT([HTTP.PAIR("user_id", HTTP.VALUE.TEXT(ID)), HTTP.PAIR("user_info", HTTP.VALUE.OTHER(INFO))])
+
+## The JSON that lets the client with id SOCKET listen to CHANNEL. Check first that its user
+## may do so. DATA is for presence channels and comes from MEMBER_DATA. Absent when the id or
+## the channel is malformed or needs no signature.
+TURN IT ON LEARN IT WELL AUTHORISATION(APP: APPLICATION, SOCKET: string, CHANNEL: string, DATA: string) string?
+    WHAT IF THIS IS A DREAM !IS_SOCKET(SOCKET) || !IS_CHANNEL(CHANNEL) || !IS_GUARDED(CHANNEL)
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL MEMBERS = [HTTP.PAIR("auth", HTTP.VALUE.TEXT(SIGNATURE(APP, SOCKET, CHANNEL, DATA)))]
+    WHAT IF THIS IS A DREAM IS_PRESENCE(CHANNEL)
+        MEMBERS = list.append(MEMBERS, HTTP.PAIR("channel_data", HTTP.VALUE.TEXT(DATA)))
+    TAKE IT BACK HTTP.OBJECT(MEMBERS)

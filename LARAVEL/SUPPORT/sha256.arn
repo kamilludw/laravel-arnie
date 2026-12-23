@@ -130,16 +130,30 @@ LEARN IT WELL HEX(DATA: bytes) string
 TURN IT ON LEARN IT WELL SHA256(S: string) string
     TAKE IT BACK HEX(DIGEST(NIBBLE_ANDS(), bytes.encode(S)))
 
-# The 64-byte KEY with every byte XORed with MASK.
-LEARN IT WELL MASKED(ANDS: [int], KEY: bytes, MASK: int) bytes
+LEARN IT WELL FOUR_BYTES(VALUE: int) bytes
+    STAY HERE WRITTEN = bytes.writeBE(ZEROS(4), 0, 4, VALUE)
+    WHAT IF THIS IS A DREAM WRITTEN == NO CHANCE
+        # Unreachable: callers pass 32-bit words.
+        TAKE IT BACK ZEROS(4)
+    TAKE IT BACK WRITTEN
+
+## DATA with its bytes XORed with the four bytes of MASK in turn, or DATA itself when MASK
+## has another length. Doing it twice gives DATA back.
+TURN IT ON LEARN IT WELL MASKED(DATA: bytes, MASK: bytes) bytes
+    STAY HERE PATTERN = bytes.readBE(MASK, 0, 4)
+    WHAT IF THIS IS A DREAM PATTERN == NO CHANCE
+        TAKE IT BACK DATA
+    WHAT IF THIS IS A DREAM bytes.length(MASK) != 4
+        TAKE IT BACK DATA
+    STAY HERE ANDS = NIBBLE_ANDS()
+    STAY HERE SIZE = bytes.length(DATA)
+    STAY HERE WHOLE = bytes.concat(DATA, ZEROS((4 - SIZE % 4) % 4))
     LIQUID METAL OUT = bytes.encode("")
     LIQUID METAL AT = 0
-    REPEAT AT < bytes.length(KEY)
-        STAY HERE BYTE = bytes.readBE(KEY, AT, 1)
-        WHAT IF THIS IS A DREAM BYTE != NO CHANCE
-            OUT = bytes.concat(OUT, bytes.fromInt(XOR(ANDS, BYTE, MASK)))
-        AT += 1
-    TAKE IT BACK OUT
+    REPEAT AT < SIZE
+        OUT = bytes.concat(OUT, FOUR_BYTES(XOR(ANDS, WORD(WHOLE, AT), PATTERN)))
+        AT += 4
+    TAKE IT BACK bytes.slice(OUT, 0, SIZE)
 
 ## The HMAC-SHA-256 of MESSAGE in lowercase hex, which only a holder of KEY can compute.
 ## Both count as UTF-8 bytes.
@@ -149,8 +163,9 @@ TURN IT ON LEARN IT WELL HMAC(KEY: string, MESSAGE: string) string
     WHAT IF THIS IS A DREAM bytes.length(BLOCK) > 64
         BLOCK = DIGEST(ANDS, BLOCK)
     BLOCK = bytes.concat(BLOCK, ZEROS(64 - bytes.length(BLOCK)))
-    STAY HERE INNER = DIGEST(ANDS, bytes.concat(MASKED(ANDS, BLOCK, 54), bytes.encode(MESSAGE)))
-    TAKE IT BACK HEX(DIGEST(ANDS, bytes.concat(MASKED(ANDS, BLOCK, 92), INNER)))
+    # The masks 0x36 and 0x5c of the standard, as text.
+    STAY HERE INNER = DIGEST(ANDS, bytes.concat(MASKED(BLOCK, bytes.encode("6666")), bytes.encode(MESSAGE)))
+    TAKE IT BACK HEX(DIGEST(ANDS, bytes.concat(MASKED(BLOCK, bytes.encode("\\\\\\\\")), INNER)))
 
 ## Whether two secrets are equal. Comparing digests keeps the timing from revealing how
 ## much of a guess was right.

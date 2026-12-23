@@ -1,0 +1,335 @@
+I HAVE DETAILED FILES LARAVEL.BROADCASTING
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+LEARN IT WELL APP() BROADCASTING.APPLICATION
+    TAKE IT BACK BROADCASTING.APPLICATION(KEY = "app", SECRET = "s3cret")
+
+LEARN IT WELL TWO_BYTES(N: int) bytes
+    TAKE IT BACK bytes.concat(bytes.fromInt(N / 256), bytes.fromInt(N % 256))
+
+# A frame as a client sends it. FIRST is its first byte: 129 is a whole text message.
+LEARN IT WELL FRAME(FIRST: int, BODY: bytes) bytes
+    STAY HERE MASK = bytes.encode("mask")
+    STAY HERE SIZE = bytes.length(BODY)
+    LIQUID METAL HEAD = bytes.concat(bytes.fromInt(FIRST), bytes.fromInt(128 + SIZE % 126))
+    WHAT IF THIS IS A DREAM SIZE > 125
+        HEAD = bytes.concat(bytes.concat(bytes.fromInt(FIRST), bytes.fromInt(254)), TWO_BYTES(SIZE))
+    TAKE IT BACK bytes.concat(bytes.concat(HEAD, MASK), SUPPORT.MASKED(BODY, MASK))
+
+LEARN IT WELL TEXT_FRAME(TEXT: string) bytes
+    TAKE IT BACK FRAME(129, bytes.encode(TEXT))
+
+LEARN IT WELL REQUEST(PATH: string, HEADERS: string) bytes
+    TAKE IT BACK bytes.encode("GET {PATH} HTTP/1.1\r\nHost: x\r\n{HEADERS}\r\n")
+
+LEARN IT WELL UPGRADE() string
+    TAKE IT BACK "Upgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+
+# What a client was told, with every frame as `kind:text` on its own line.
+LEARN IT WELL TOLD(ROOM: BROADCASTING.HUB, KEY: string) string
+    STAY HERE DATA = BROADCASTING.OUTPUT_FOR(ROOM, KEY)
+    LIQUID METAL AT = 0
+    LIQUID METAL LINES: [string] = []
+    REPEAT AT < bytes.length(DATA)
+        STAY HERE KIND = bytes.at(DATA, AT) - 128
+        LIQUID METAL SIZE = bytes.at(DATA, AT + 1)
+        AT += 2
+        WHAT IF THIS IS A DREAM SIZE == 126
+            SIZE = bytes.at(DATA, AT) * 256 + bytes.at(DATA, AT + 1)
+            AT += 2
+        LIQUID METAL BODY = bytes.slice(DATA, AT, AT + SIZE)
+        LIQUID METAL CODE = ""
+        WHAT IF THIS IS A DREAM KIND == 8
+            CODE = "{bytes.at(BODY, 0) * 256 + bytes.at(BODY, 1)} "
+            BODY = bytes.slice(BODY, 2, SIZE)
+        STAY HERE TEXT = string.decode(BODY)
+        WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+            LINES = list.append(LINES, "{KIND}:{CODE}{TEXT}")
+        AT += SIZE
+    TAKE IT BACK string.join(LINES, "\n")
+
+# Forget what every client was told so far.
+LEARN IT WELL QUIET(ROOM: BROADCASTING.HUB) BROADCASTING.HUB
+    LIQUID METAL OUT = ROOM
+    REPEAT KEY in ["1", "2", "3"]
+        OUT = BROADCASTING.SENT(OUT, KEY, bytes.length(BROADCASTING.OUTPUT_FOR(OUT, KEY)))
+    TAKE IT BACK OUT
+
+LEARN IT WELL SAY(ROOM: BROADCASTING.HUB, KEY: string, TEXT: string) BROADCASTING.HUB
+    TAKE IT BACK BROADCASTING.RECEIVE(ROOM, KEY, TEXT_FRAME(TEXT), 0)
+
+# Three clients with the ids 1.1, 2.2 and 3.3 who have been welcomed.
+LEARN IT WELL THREE() BROADCASTING.HUB
+    LIQUID METAL ROOM = BROADCASTING.EMPTY_HUB(APP())
+    REPEAT N in [1, 2, 3]
+        ROOM = BROADCASTING.ARRIVE(ROOM, N, "{N}.{N}", 0)
+        ROOM = BROADCASTING.RECEIVE(ROOM, "{N}", REQUEST("/app/app?protocol=7&client=js", UPGRADE()), 0)
+    TAKE IT BACK QUIET(ROOM)
+
+LEARN IT WELL SUBSCRIPTION(CHANNEL: string) string
+    TAKE IT BACK "\{\"event\":\"pusher:subscribe\",\"data\":\{\"channel\":\"{CHANNEL}\"\}\}"
+
+# A signed subscription, with DATA for a presence channel.
+LEARN IT WELL SIGNED(SOCKET: string, CHANNEL: string, DATA: string) string
+    STAY HERE GRANT = BROADCASTING.AUTHORISATION(APP(), SOCKET, CHANNEL, DATA)
+    WHAT IF THIS IS A DREAM GRANT == NO CHANCE
+        TAKE IT BACK "refused"
+    TAKE IT BACK "\{\"event\":\"pusher:subscribe\",\"data\":{string.replace(GRANT, "\{\"auth\"", "\{\"channel\":\"{CHANNEL}\",\"auth\"")}\}"
+
+LEARN IT WELL SUCCEEDED(CHANNEL: string) string
+    TAKE IT BACK "1:\{\"event\":\"pusher_internal:subscription_succeeded\",\"data\":\"\{\}\",\"channel\":\"{CHANNEL}\"\}"
+
+LEARN IT WELL ERROR(CODE: string, MESSAGE: string) string
+    TAKE IT BACK "1:\{\"event\":\"pusher:error\",\"data\":\"\{\\\"code\\\":{CODE},\\\"message\\\":\\\"{MESSAGE}\\\"\}\"\}"
+
+LEARN IT WELL OPENED_WITH(HEAD: bytes) string
+    STAY HERE ROOM = BROADCASTING.RECEIVE(BROADCASTING.ARRIVE(BROADCASTING.EMPTY_HUB(APP()), 1, "1.1", 0), "1", HEAD, 0)
+    STAY HERE TEXT = string.decode(BROADCASTING.OUTPUT_FOR(ROOM, "1"))
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK "not text"
+    TAKE IT BACK TEXT
+
+COME OVER AND FIND OUT "a WebSocket opens as RFC 6455 shows, in any number of pieces"
+    LIQUID METAL ROOM = BROADCASTING.ARRIVE(BROADCASTING.EMPTY_HUB(APP()), 1, "12.34", 0)
+    STAY HERE HEAD = bytes.concat(REQUEST("/app/app?protocol=7", UPGRADE()), TEXT_FRAME(SUBSCRIPTION("news")))
+    REPEAT AT, PART in bytes.split(HEAD, bytes.encode(""))
+        NO FEAR AT < bytes.length(HEAD)
+        ROOM = BROADCASTING.RECEIVE(ROOM, "1", PART, 0)
+    STAY HERE OUT = BROADCASTING.OUTPUT_FOR(ROOM, "1")
+    STAY HERE ANSWER = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n\r\n"
+    NO FEAR bytes.slice(OUT, 0, string.length(ANSWER)) == bytes.encode(ANSWER)
+    STAY HERE LEFT = BROADCASTING.SENT(ROOM, "1", string.length(ANSWER))
+    NO FEAR TOLD(LEFT, "1") == "1:\{\"event\":\"pusher:connection_established\",\"data\":\"\{\\\"socket_id\\\":\\\"12.34\\\",\\\"activity_timeout\\\":30\}\"\}\n{SUCCEEDED("news")}"
+
+COME OVER AND FIND OUT "requests that open no WebSocket get an HTTP answer"
+    NO FEAR string.hasPrefix(OPENED_WITH(REQUEST("/app/app", "")), "HTTP/1.1 426 ")
+    NO FEAR string.hasPrefix(OPENED_WITH(REQUEST("/app/app", string.replace(UPGRADE(), "13", "8"))), "HTTP/1.1 426 ")
+    NO FEAR string.hasPrefix(OPENED_WITH(REQUEST("/app/app", string.replace(UPGRADE(), "keep-alive, Upgrade", "close"))), "HTTP/1.1 426 ")
+    NO FEAR string.hasPrefix(OPENED_WITH(REQUEST("/app/app", string.replace(UPGRADE(), "dGhl", ""))), "HTTP/1.1 400 ")
+    NO FEAR string.hasPrefix(OPENED_WITH(REQUEST("/other", UPGRADE())), "HTTP/1.1 404 ")
+    NO FEAR string.hasPrefix(OPENED_WITH(bytes.encode("POST /app/app HTTP/1.1\r\n\r\n")), "HTTP/1.1 405 ")
+    NO FEAR string.hasPrefix(OPENED_WITH(bytes.encode("GET /app/app HTTP/1.0\r\n\r\n")), "HTTP/1.1 400 ")
+    NO FEAR string.hasPrefix(OPENED_WITH(bytes.encode("nonsense\r\n\r\n")), "HTTP/1.1 400 ")
+    LIQUID METAL LONG = "x"
+    REPEAT string.length(LONG) <= 16384
+        LONG = "{LONG}{LONG}"
+    NO FEAR string.hasPrefix(OPENED_WITH(bytes.encode(LONG)), "HTTP/1.1 431 ")
+
+COME OVER AND FIND OUT "a wrong application or protocol is told so and closed"
+    REPEAT CASE in ["other?protocol=7|4001 Application does not exist", "app|4008 No protocol version supplied", "app?protocol=4|4007 Unsupported protocol version", "app?protocol=x|4008 No protocol version supplied"]
+        STAY HERE HALVES = string.cut(CASE, "|")
+        STAY HERE ROOM = BROADCASTING.RECEIVE(BROADCASTING.ARRIVE(BROADCASTING.EMPTY_HUB(APP()), 1, "1.1", 0), "1", REQUEST("/app/{HALVES[0]}", UPGRADE()), 0)
+        STAY HERE LEFT = BROADCASTING.SENT(ROOM, "1", 129)
+        NO FEAR string.hasSuffix(TOLD(LEFT, "1"), "8:{HALVES[1]}")
+        NO FEAR TOLD(QUIET(SAY(LEFT, "1", SUBSCRIPTION("news"))), "1") == ""
+
+COME OVER AND FIND OUT "an event reaches those who listen to its channel, except its cause"
+    LIQUID METAL ROOM = SAY(SAY(THREE(), "1", SUBSCRIPTION("news")), "2", SUBSCRIPTION("news"))
+    ROOM = QUIET(SAY(ROOM, "3", SUBSCRIPTION("other")))
+    STAY HERE ALL = BROADCASTING.DELIVER(ROOM, BROADCASTING.NEWS(CHANNEL = "news", EVENT = "went", DATA = "\{\"a\":\"ż\"\}", EXCEPT = ""))
+    STAY HERE LINE = "1:\{\"event\":\"went\",\"data\":\"\{\\\"a\\\":\\\"ż\\\"\}\",\"channel\":\"news\"\}"
+    NO FEAR TOLD(ALL, "1") == LINE && TOLD(ALL, "2") == LINE && TOLD(ALL, "3") == ""
+    STAY HERE OTHERS = BROADCASTING.DELIVER(ROOM, BROADCASTING.NEWS(CHANNEL = "news", EVENT = "went", DATA = "1", EXCEPT = "1.1"))
+    NO FEAR TOLD(OTHERS, "1") == "" && TOLD(OTHERS, "2") != ""
+    ROOM = SAY(ROOM, "2", "\{\"event\":\"pusher:unsubscribe\",\"data\":\{\"channel\":\"news\"\}\}")
+    STAY HERE AFTER = BROADCASTING.DELIVER(ROOM, BROADCASTING.NEWS(CHANNEL = "news", EVENT = "went", DATA = "1", EXCEPT = ""))
+    NO FEAR TOLD(AFTER, "1") != "" && TOLD(AFTER, "2") == ""
+
+COME OVER AND FIND OUT "a guarded channel needs a signature for this client and channel"
+    STAY HERE ROOM = THREE()
+    STAY HERE GOOD = SIGNED("1.1", "private-a", "")
+    NO FEAR TOLD(SAY(ROOM, "1", GOOD), "1") == SUCCEEDED("private-a")
+    STAY HERE DENIED = ERROR("4009", "Connection is unauthorized")
+    NO FEAR TOLD(SAY(ROOM, "2", GOOD), "2") == DENIED
+    NO FEAR TOLD(SAY(ROOM, "1", string.replace(GOOD, "private-a", "private-b")), "1") == DENIED
+    NO FEAR TOLD(SAY(ROOM, "1", string.replace(GOOD, "app:", "ap:")), "1") == DENIED
+    NO FEAR TOLD(SAY(ROOM, "1", SUBSCRIPTION("private-a")), "1") == DENIED
+    NO FEAR TOLD(SAY(ROOM, "1", SUBSCRIPTION("presence-a")), "1") == DENIED
+    # Known from the documentation of the protocol, so other libraries agree on it.
+    STAY HERE KNOWN = BROADCASTING.AUTHORISATION(BROADCASTING.APPLICATION(KEY = "278d425bdf160c739803", SECRET = "7ad3773142a6692b25b8"), "1234.1234", "private-foobar", "")
+    NO FEAR KNOWN != NO CHANCE && KNOWN == "\{\"auth\":\"278d425bdf160c739803:58df8b0c36d6982b82c3ecf6b4662e34fe8c25bba48f5369f135bf843651c3a4\"\}"
+
+COME OVER AND FIND OUT "nothing malformed is signed"
+    REPEAT SOCKET in ["", "1", "1.", ".1", "1.1.1", "1.1:private-a", "a.1", "1.1\n", "-1.1", "11111111111111111111.11111111111111111111"]
+        NO FEAR SIGNED(SOCKET, "private-a", "") == "refused"
+    REPEAT CHANNEL in ["", "a", "private-ż", "private-a:b", "private-a b", "public-private-a"]
+        NO FEAR SIGNED("1.1", CHANNEL, "") == "refused"
+
+COME OVER AND FIND OUT "a presence channel knows its members, each user once"
+    STAY HERE ANN = BROADCASTING.MEMBER_DATA("7", "\{\"name\":\"Ann\"\}")
+    LIQUID METAL ROOM = SAY(THREE(), "1", SIGNED("1.1", "presence-a", ANN))
+    NO FEAR TOLD(ROOM, "1") == "1:\{\"event\":\"pusher_internal:subscription_succeeded\",\"data\":\"\{\\\"presence\\\":\{\\\"count\\\":1,\\\"ids\\\":[\\\"7\\\"],\\\"hash\\\":\{\\\"7\\\":\{\\\"name\\\":\\\"Ann\\\"\}\}\}\}\",\"channel\":\"presence-a\"\}"
+    ROOM = QUIET(ROOM)
+    ROOM = SAY(ROOM, "2", SIGNED("2.2", "presence-a", ANN))
+    NO FEAR TOLD(ROOM, "1") == ""
+    NO FEAR string.search(TOLD(ROOM, "2"), "\\\"count\\\":1") != NO CHANCE
+    ROOM = QUIET(SAY(ROOM, "3", SIGNED("3.3", "presence-a", BROADCASTING.MEMBER_DATA("8", "\{\}"))))
+    ROOM = BROADCASTING.DEPART(ROOM, "1")
+    NO FEAR TOLD(ROOM, "3") == ""
+    ROOM = BROADCASTING.RECEIVE(ROOM, "2", FRAME(136, TWO_BYTES(1000)), 0)
+    NO FEAR TOLD(ROOM, "2") == "8:1000 "
+    NO FEAR TOLD(ROOM, "3") == "1:\{\"event\":\"pusher_internal:member_removed\",\"data\":\"\{\\\"user_id\\\":\\\"7\\\"\}\",\"channel\":\"presence-a\"\}"
+    ROOM = SAY(QUIET(ROOM), "3", SIGNED("3.3", "presence-a", BROADCASTING.MEMBER_DATA("8", "\{\}")))
+    NO FEAR string.search(TOLD(ROOM, "3"), "member_added") == NO CHANCE && string.search(TOLD(ROOM, "3"), "\\\"ids\\\":[\\\"8\\\"]") != NO CHANCE
+
+COME OVER AND FIND OUT "the others on a presence channel learn who joined"
+    STAY HERE ROOM = QUIET(SAY(THREE(), "1", SIGNED("1.1", "presence-a", BROADCASTING.MEMBER_DATA("7", "\{\}"))))
+    STAY HERE JOINED = SAY(ROOM, "2", SIGNED("2.2", "presence-a", "\{\"user_id\":8\}"))
+    NO FEAR TOLD(JOINED, "1") == "1:\{\"event\":\"pusher_internal:member_added\",\"data\":\"\{\\\"user_id\\\":\\\"8\\\",\\\"user_info\\\":\{\}\}\",\"channel\":\"presence-a\"\}"
+    NO FEAR TOLD(SAY(ROOM, "2", SIGNED("2.2", "presence-a", "\{\"user_info\":1\}")), "2") == ERROR("null", "Invalid channel_data")
+
+COME OVER AND FIND OUT "client events go to the others of a guarded channel, ten a second"
+    LIQUID METAL ROOM = THREE()
+    REPEAT N in [1, 2]
+        ROOM = SAY(ROOM, "{N}", SIGNED("{N}.{N}", "presence-a", BROADCASTING.MEMBER_DATA("{N}", "\{\}")))
+        ROOM = SAY(ROOM, "{N}", SUBSCRIPTION("news"))
+    ROOM = QUIET(ROOM)
+    STAY HERE TYPING = "\{\"event\":\"client-typing\",\"channel\":\"presence-a\",\"data\":\{\"x\":[1, 2.50]\}\}"
+    STAY HERE HEARD = SAY(ROOM, "1", TYPING)
+    NO FEAR TOLD(HEARD, "1") == "" && TOLD(HEARD, "3") == ""
+    NO FEAR TOLD(HEARD, "2") == "1:\{\"event\":\"client-typing\",\"channel\":\"presence-a\",\"data\":\{\"x\":[1,2.50]\},\"user_id\":\"1\"\}"
+    NO FEAR TOLD(SAY(ROOM, "3", TYPING), "3") == ERROR("null", "Client events need a channel that you listen to")
+    NO FEAR TOLD(SAY(ROOM, "1", string.replace(TYPING, "presence-a", "news")), "1") == ERROR("null", "Client events need a private or presence channel")
+    LIQUID METAL COUNT = 0
+    REPEAT COUNT < 10
+        ROOM = SAY(ROOM, "1", TYPING)
+        COUNT += 1
+    NO FEAR TOLD(ROOM, "1") == ""
+    ROOM = QUIET(ROOM)
+    ROOM = SAY(ROOM, "1", TYPING)
+    NO FEAR TOLD(ROOM, "1") == ERROR("4301", "Too many client events") && TOLD(ROOM, "2") == ""
+    ROOM = SAY(QUIET(BROADCASTING.TICK(ROOM, 1000)), "1", TYPING)
+    NO FEAR TOLD(ROOM, "1") == "" && TOLD(ROOM, "2") != ""
+
+COME OVER AND FIND OUT "broken frames close the connection with the right code"
+    STAY HERE HELLO = bytes.encode("Hello")
+    LIQUID METAL LONG = bytes.encode("0123456789")
+    REPEAT bytes.length(LONG) < 10001
+        LONG = bytes.concat(LONG, LONG)
+    # Unmasked, a reserved bit, unknown kinds, a ping in pieces, a piece of nothing, binary,
+    # no UTF-8, a length in a longer form than needed and lengths over the limit.
+    LIQUID METAL CASES = [bytes.concat(bytes.fromInt(129), bytes.concat(bytes.fromInt(5), HELLO)), FRAME(193, HELLO), FRAME(131, HELLO), FRAME(139, HELLO), FRAME(9, HELLO), FRAME(128, HELLO)]
+    CASES = list.append(CASES, bytes.concat(bytes.fromInt(129), bytes.concat(bytes.fromInt(254), bytes.concat(TWO_BYTES(5), bytes.encode("maskHello")))))
+    CASES = list.append(CASES, bytes.concat(bytes.fromInt(137), bytes.concat(bytes.fromInt(254), TWO_BYTES(126))))
+    CASES = list.append(CASES, bytes.concat(bytes.fromInt(129), bytes.concat(bytes.fromInt(255), bytes.concat(bytes.concat(TWO_BYTES(65535), TWO_BYTES(65535)), bytes.concat(TWO_BYTES(65535), TWO_BYTES(65535))))))
+    REPEAT CASE in CASES
+        NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", CASE, 0), "1") == "8:1002 "
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(130, HELLO), 0), "1") == "8:1003 "
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(129, bytes.fromInt(255)), 0), "1") == "8:1007 "
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(129, LONG), 0), "1") == "8:1009 "
+    STAY HERE TWICE = bytes.concat(FRAME(1, HELLO), FRAME(1, HELLO))
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", TWICE, 0), "1") == "8:1002 "
+    STAY HERE HALF = bytes.slice(LONG, 0, 6000)
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", bytes.concat(FRAME(1, HALF), FRAME(0, HALF)), 0), "1") == "8:1009 "
+
+COME OVER AND FIND OUT "a message may come in pieces with pings between them"
+    STAY HERE TEXT = bytes.encode(SUBSCRIPTION("news"))
+    STAY HERE PARTS = bytes.concat(FRAME(1, bytes.slice(TEXT, 0, 9)), bytes.concat(FRAME(137, bytes.encode("hi")), bytes.concat(FRAME(0, bytes.slice(TEXT, 9, 20)), FRAME(128, bytes.slice(TEXT, 20, bytes.length(TEXT))))))
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", PARTS, 0), "1") == "10:hi\n{SUCCEEDED("news")}"
+
+COME OVER AND FIND OUT "a goodbye is answered with its code, a broken one with the fault"
+    REPEAT CASE in [1000, 1001, 3000, 4999]
+        NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(136, TWO_BYTES(CASE)), 0), "1") == "8:{CASE} "
+    REPEAT CASE in [0, 999, 1004, 1005, 1006, 1012, 2999, 5000]
+        NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(136, TWO_BYTES(CASE)), 0), "1") == "8:1002 "
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(136, bytes.encode("")), 0), "1") == "8:1000 "
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(136, bytes.fromInt(3)), 0), "1") == "8:1002 "
+    NO FEAR TOLD(BROADCASTING.RECEIVE(THREE(), "1", FRAME(136, bytes.concat(TWO_BYTES(1000), bytes.fromInt(255))), 0), "1") == "8:1007 "
+
+COME OVER AND FIND OUT "messages that make no sense are refused and the client stays"
+    REPEAT TEXT in ["", "nonsense", "[]", "\{\}", "\{\"event\":1\}", "\{\"event\":\"\"\}"]
+        STAY HERE ROOM = SAY(THREE(), "1", TEXT)
+        NO FEAR TOLD(ROOM, "1") == ERROR("null", "Invalid message format")
+        NO FEAR TOLD(SAY(QUIET(ROOM), "1", SUBSCRIPTION("news")), "1") == SUCCEEDED("news")
+    NO FEAR TOLD(SAY(THREE(), "1", "\{\"event\":\"pusher:subscribe\"\}"), "1") == ERROR("null", "Invalid channel name")
+    NO FEAR TOLD(SAY(THREE(), "1", SUBSCRIPTION("a b")), "1") == ERROR("null", "Invalid channel name")
+    NO FEAR TOLD(SAY(THREE(), "1", "\{\"event\":\"later\"\}"), "1") == ""
+    NO FEAR TOLD(SAY(THREE(), "1", "\{\"event\":\"pusher:subscribe\",\"data\":\"\{\\\"channel\\\":\\\"news\\\"\}\"\}"), "1") == SUCCEEDED("news")
+    LIQUID METAL FULL = THREE()
+    LIQUID METAL COUNT = 0
+    REPEAT COUNT < 100
+        FULL = SAY(FULL, "1", SUBSCRIPTION("c{COUNT}"))
+        COUNT += 1
+    NO FEAR TOLD(SAY(QUIET(FULL), "1", SUBSCRIPTION("one-more")), "1") == ERROR("null", "Too many channels")
+
+COME OVER AND FIND OUT "silent clients are asked for a sign of life and then dropped"
+    LIQUID METAL ROOM = BROADCASTING.TICK(THREE(), 59999)
+    NO FEAR TOLD(ROOM, "1") == ""
+    ROOM = BROADCASTING.TICK(ROOM, 60000)
+    ROOM = BROADCASTING.TICK(ROOM, 61000)
+    NO FEAR TOLD(ROOM, "1") == "1:\{\"event\":\"pusher:ping\",\"data\":\"\{\}\"\}"
+    ROOM = BROADCASTING.RECEIVE(QUIET(ROOM), "1", TEXT_FRAME("\{\"event\":\"pusher:pong\"\}"), 62000)
+    ROOM = BROADCASTING.TICK(ROOM, 90000)
+    NO FEAR TOLD(ROOM, "1") == ""
+    NO FEAR string.hasSuffix(TOLD(ROOM, "2"), "8:4201 Pong reply not received in time")
+    NO FEAR map.length(BROADCASTING.TICK(ROOM, 92999).CLIENTS) == 3
+    NO FEAR map.length(BROADCASTING.TICK(ROOM, 93000).CLIENTS) == 1
+    # Those who never finish their request do not stay either.
+    STAY HERE SLOW = BROADCASTING.RECEIVE(BROADCASTING.ARRIVE(BROADCASTING.EMPTY_HUB(APP()), 1, "1.1", 0), "1", bytes.encode("GET "), 9000)
+    NO FEAR map.length(BROADCASTING.TICK(SLOW, 9999).CLIENTS) == 1 && map.length(BROADCASTING.TICK(SLOW, 10000).CLIENTS) == 0
+
+# Send one event and stay until there have been two.
+DO IT LEARN IT WELL SEND_ONE(DB: int) bool
+    STAY HERE COUNT, ERR = DATABASE.FETCH_NUMBER(DB, DATABASE.TABLE("broadcasts").COUNT())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE SEND_ERR = BROADCASTING.BROADCAST(DB, BROADCASTING.NEWS(CHANNEL = "news", EVENT = "went", DATA = "{COUNT}", EXCEPT = ""), 5)
+    TAKE IT BACK SEND_ERR == NO CHANCE && COUNT < 2
+
+# Serve one client that has already connected and asked for a channel. Returns what it got.
+DO IT LEARN IT WELL SERVED(DB: int) string
+    REPEAT SQL in BROADCASTING.TABLE()
+        STAY HERE SQL_ERR = ioSqlExec(DB, SQL)
+        WHAT IF THIS IS A DREAM SQL_ERR != NO CHANCE
+            TAKE IT BACK "no table"
+    # Older than the start of the server, so nobody gets it.
+    STAY HERE OLD_ERR = BROADCASTING.BROADCAST(DB, BROADCASTING.NEWS(CHANNEL = "news", EVENT = "old", DATA = "0", EXCEPT = ""), 5)
+    WHAT IF THIS IS A DREAM OLD_ERR != NO CHANCE
+        TAKE IT BACK "not broadcast"
+    STAY HERE LISTENER, LISTEN_ERR = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM LISTEN_ERR != NO CHANCE
+        TAKE IT BACK "no listener"
+    STAY HERE PORT, PORT_ERR = ioTcpPort(LISTENER)
+    WHAT IF THIS IS A DREAM PORT_ERR != NO CHANCE
+        TAKE IT BACK "no port"
+    STAY HERE CLIENT, CONNECT_ERR = ioTcpConnect(PORT, 1000)
+    WHAT IF THIS IS A DREAM CONNECT_ERR != NO CHANCE
+        TAKE IT BACK "no client"
+    STAY HERE HELLO = bytes.concat(REQUEST("/app/app?protocol=7", UPGRADE()), TEXT_FRAME(SUBSCRIPTION("news")))
+    STAY HERE COUNT, WRITE_ERR = ioTcpWrite(CLIENT, HELLO, 1000)
+    WHAT IF THIS IS A DREAM WRITE_ERR != NO CHANCE
+        TAKE IT BACK "not written"
+    WHAT IF THIS IS A DREAM COUNT != bytes.length(HELLO)
+        TAKE IT BACK "not all written"
+    STAY HERE CAUSE, OK = BROADCASTING.SERVE(DB, LISTENER, APP(), DO IT() bool => SEND_ONE(DB))
+    WHAT IF THIS IS A DREAM !OK
+        TAKE IT BACK CAUSE
+    STAY HERE DATA, READ_ERR = ioTcpRead(CLIENT, 65536, 1000)
+    WHAT IF THIS IS A DREAM READ_ERR != NO CHANCE
+        TAKE IT BACK "not read"
+    # Everything after the opening, whose socket id differs every time.
+    STAY HERE FIRST = bytes.search(DATA, bytes.encode("subscription_succeeded"))
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        TAKE IT BACK "not subscribed"
+    STAY HERE REST = bytes.split(bytes.slice(DATA, FIRST, bytes.length(DATA)), bytes.encode("\"event\":"))
+    LIQUID METAL SEEN: [string] = []
+    REPEAT PART in REST
+        SEEN = list.append(SEEN, "{bytes.search(PART, bytes.encode("\"went\",\"data\":\"1\"")) != NO CHANCE}")
+    WHAT IF THIS IS A DREAM bytes.search(DATA, bytes.encode("Server restarting")) == NO CHANCE
+        TAKE IT BACK "no goodbye"
+    TAKE IT BACK string.join(SEEN, " ")
+
+COME OVER AND FIND OUT "the server sends new events to real connections and says goodbye"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR SERVED(DB) == "NEGATIVE AFFIRMATIVE"
+        LIQUID METAL LONG = "0123456789"
+        REPEAT string.length(LONG) < 10000
+            LONG = "{LONG}0123456789"
+        NO FEAR BROADCASTING.BROADCAST(DB, BROADCASTING.NEWS(CHANNEL = "news", EVENT = "e", DATA = LONG, EXCEPT = ""), 5) == NO CHANCE
+        STAY HERE TOO_LONG = BROADCASTING.BROADCAST(DB, BROADCASTING.NEWS(CHANNEL = "news", EVENT = "e", DATA = "{LONG}0", EXCEPT = ""), 5)
+        NO FEAR TOO_LONG != NO CHANCE && TOO_LONG == IoError.Argument

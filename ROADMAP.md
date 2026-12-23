@@ -4,9 +4,12 @@ What is left of Laravel, in the order the parts depend on each other.
 
 ## Next
 
-1. **Broadcasting.** arnie's HTTP server sends only whole answers, so this needs a server of its own on raw sockets.
-2. **Encryption.** Blocked: arnie has no cipher.
-3. **More databases.** Blocked: arnie speaks only SQLite.
+1. **Encryption.** Blocked: arnie has no cipher.
+2. **More databases.** Blocked: arnie speaks only SQLite.
+
+## Left out of broadcasting
+
+Pages that follow events, because the pages run no scripts, encrypted and cache channels, the HTTP API and webhooks of Pusher, presence across several servers, a check of the `Origin` header, compression, and ending the connections of a user who logs out.
 
 ## Left out of views
 

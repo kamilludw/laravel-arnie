@@ -522,7 +522,7 @@ COME OVER AND FIND OUT "every migration can be undone"
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         NO FEAR READY(DB)
-        NO FEAR UNDONE(DB) == 18
+        NO FEAR UNDONE(DB) == 19
         NO FEAR SESSIONS(DB) == -1
         NO FEAR READY(DB)
 
@@ -1147,3 +1147,77 @@ COME OVER AND FIND OUT "security events show up as notices until they are read"
         STAY HERE CALM = BROWSE(DB, "GET", "/account", JAR_OF(CHANGED), "")
         NO FEAR SEES(CALM, "Your password was changed.") && !SEES(CALM, "<strong>new</strong>") && !SEES(CALM, "Mark all as read")
         NO FEAR !SEES(CALL(DB, "GET", "/notifications", NEW, ""), "\"read_at\":null") && CALL(DB, "GET", "/notifications", OTHER, "") == "200 \{\"data\":[]\}"
+
+# What was broadcast since the last call, one event a line.
+DO IT LEARN IT WELL NEWS_IN(DB: int) string
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("broadcasts").ORDER_BY("id", AFFIRMATIVE).SELECT(["channel", "event", "data", "except_socket"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "unreadable"
+    LIQUID METAL LINES: [string] = []
+    REPEAT ROW in ROWS
+        LIQUID METAL PARTS: [string] = []
+        REPEAT CELL in ROW.CELLS
+            HOW DO I LOOK CELL
+                TEXT(S)
+                    PARTS = list.append(PARTS, S)
+                NUMBER(N)
+                    PARTS = list.append(PARTS, string.fromInt(N))
+                NIL
+                    PARTS = list.append(PARTS, "nil")
+        LINES = list.append(LINES, string.join(PARTS, " "))
+    STAY HERE _, DELETE_ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("broadcasts").DELETE())
+    WHAT IF THIS IS A DREAM DELETE_ERR != NO CHANCE
+        TAKE IT BACK "undeletable"
+    TAKE IT BACK string.join(LINES, "\n")
+
+COME OVER AND FIND OUT "changes to tasks are broadcast to their owner, except to the client that made them"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE OTHER = MEMBER(DB, "other@example.com")
+        NO FEAR NEWS_IN(DB) == ""
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", "{OTHER}X-Socket-ID: 1.2\r\n", "\{\"title\":\"a\"\}"), "201 ")
+        NO FEAR NEWS_IN(DB) == "private-tasks.2 task.created \{\"id\":1,\"title\":\"a\",\"done\":false\} 1.2"
+        NO FEAR string.hasPrefix(CALL(DB, "PATCH", "/tasks/1", OTHER, "\{\"done\":true\}"), "200 ")
+        NO FEAR NEWS_IN(DB) == "private-tasks.2 task.updated \{\"id\":1,\"title\":\"a\",\"done\":true\} "
+        # Nothing changed, so there is no news.
+        NO FEAR string.hasPrefix(CALL(DB, "PATCH", "/tasks/1", ME, "\{\"done\":false\}"), "404 ") && string.hasPrefix(CALL(DB, "DELETE", "/tasks/1", ME, ""), "404 ")
+        NO FEAR string.hasPrefix(CALL(DB, "PATCH", "/tasks/1", OTHER, "\{\"done\":3\}"), "422 ") && NEWS_IN(DB) == ""
+        NO FEAR string.hasPrefix(CALL(DB, "DELETE", "/tasks/1", OTHER, ""), "204 ")
+        NO FEAR NEWS_IN(DB) == "private-tasks.2 task.deleted \{\"id\":1\} "
+        NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new pass word")), "204 ")
+        NO FEAR NEWS_IN(DB) == "private-notices.1 notice.left \{\"type\":\"password-changed\"\} "
+
+LEARN IT WELL LISTENING(SOCKET: string, CHANNEL: string) string
+    TAKE IT BACK "\{\"socket_id\":\"{SOCKET}\",\"channel_name\":\"{CHANNEL}\"\}"
+
+COME OVER AND FIND OUT "users may listen to their own channels, tokens only to what they may read"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE READER = BEARER_WITH(DB, ME, "tasks:read")
+        STAY HERE WRITER = BEARER_WITH(DB, ME, "tasks:write")
+        STAY HERE EVERYTHING = BEARER_WITH(DB, ME, "*")
+        STAY HERE GRANT = CALL(DB, "POST", "/broadcasting/auth", ME, LISTENING("1.2", "private-tasks.1"))
+        NO FEAR string.hasPrefix(GRANT, "200 \{\"auth\":\"tasks:") && string.length(GRANT) == 85
+        NO FEAR CALL(DB, "POST", "/broadcasting/auth", READER, LISTENING("1.2", "private-tasks.1")) == GRANT
+        NO FEAR CALL(DB, "POST", "/broadcasting/auth", ME, LISTENING("1.3", "private-tasks.1")) != GRANT
+        NO FEAR CALL(DB, "POST", "/broadcasting/auth", WRITER, LISTENING("1.2", "private-tasks.1")) == "403 \{\"message\":\"This token lacks the ability tasks:read.\"\}"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/broadcasting/auth", ME, LISTENING("1.2", "private-notices.1")), "200 ")
+        STAY HERE NO_ENTRY = "403 \{\"message\":\"You may not listen to this channel.\"\}"
+        NO FEAR CALL(DB, "POST", "/broadcasting/auth", EVERYTHING, LISTENING("1.2", "private-notices.1")) == NO_ENTRY
+        REPEAT CHANNEL in ["private-tasks.2", "private-notices.2", "private-tasks.", "private-tasks.1 ", "presence-tasks.1", "tasks.1", ""]
+            # Input is trimmed, so the name with a space is that of the user's own channel.
+            STAY HERE ANSWER = CALL(DB, "POST", "/broadcasting/auth", ME, LISTENING("1.2", CHANNEL))
+            NO FEAR ANSWER == NO_ENTRY || CHANNEL == "private-tasks.1 " && ANSWER == GRANT
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/broadcasting/auth", ME, LISTENING("1.2:private-tasks.2", "private-tasks.1")), "422 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/broadcasting/auth", GUEST(DB), LISTENING("1.2", "private-tasks.1")), "401 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/broadcasting/auth", string.split(ME, "X-XSRF")[0], LISTENING("1.2", "private-tasks.1")), "419 ")
+        REPEAT LINE in ["broadcasting:start --port=x", "broadcasting:start 80", "broadcasting:stop", "broadcasting:start --port=1 2", "broadcasting:start 8--port=1"]
+            NO FEAR ARTISAN(DB, LINE) == "no Usage: artisan broadcasting:start --port=8080\n"

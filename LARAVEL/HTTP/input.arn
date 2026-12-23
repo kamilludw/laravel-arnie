@@ -48,25 +48,16 @@ LEARN IT WELL VALUE_END(TOKENS: [string], START: int) int
         WHAT IF THIS IS A DREAM DEPTH == 0
             TAKE IT BACK AT
 
-LEARN IT WELL TOKEN_VALUE(NAME: string, TOKENS: [string]) VALUE
+LEARN IT WELL JSON_VALUE(NAME: string, RAW: string) VALUE
+    STAY HERE TOKENS = string.jsonParse(RAW)
     WHAT IF THIS IS A DREAM list.length(TOKENS) == 1
         TAKE IT BACK SCALAR(NAME, TOKENS[0])
-    TAKE IT BACK VALUE.OTHER(JSON_TEXT(TOKENS))
+    TAKE IT BACK VALUE.OTHER(RAW)
 
 LEARN IT WELL JSON_FIELDS(SEED: {string: FIELD}, BODY: string) {string: FIELD}
     LIQUID METAL FIELDS = SEED
-    STAY HERE TOKENS = string.jsonParse(BODY)
-    WHAT IF THIS IS A DREAM list.length(TOKENS) < 3
-        TAKE IT BACK FIELDS
-    WHAT IF THIS IS A DREAM TOKENS[0] != "\{"
-        TAKE IT BACK FIELDS
-    # Each member is key, colon, value tokens, then a comma or the closing brace.
-    LIQUID METAL AT = 1
-    REPEAT AT < list.length(TOKENS)
-        STAY HERE NAME = string.cut(TOKENS[AT], ":")[1]
-        STAY HERE END = VALUE_END(TOKENS, AT + 2)
-        FIELDS = map.put(FIELDS, NAME, FIELD(VALUE = TOKEN_VALUE(NAME, TOKENS[AT + 2..END])))
-        AT = END + 1
+    REPEAT NAME, RAW in MEMBERS_OF(BODY)
+        FIELDS = map.put(FIELDS, NAME, FIELD(VALUE = JSON_VALUE(NAME, RAW)))
     TAKE IT BACK FIELDS
 
 LEARN IT WELL FORM_FIELDS(SEED: {string: FIELD}, FORM: string) {string: FIELD}

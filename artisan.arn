@@ -21,7 +21,7 @@ DO IT LEARN IT WELL RUN(GIVEN: [string]) (string, bool)
         WHAT IF THIS IS A DREAM KEY == NO CHANCE
             TAKE IT BACK "No randomness.\n", NEGATIVE
         TAKE IT BACK "{KEY}\n", AFFIRMATIVE
-    WHAT IF THIS IS A DREAM !string.hasPrefix(LINE, "migrate") && !string.hasPrefix(LINE, "queue:") && !string.hasPrefix(LINE, "schedule:")
+    WHAT IF THIS IS A DREAM !string.hasPrefix(LINE, "migrate") && !string.hasPrefix(LINE, "queue:") && !string.hasPrefix(LINE, "schedule:") && !string.hasPrefix(LINE, "broadcasting:")
         TAKE IT BACK APP.USAGE(), NEGATIVE
     # Opening creates the file, which would hide a wrong working directory.
     STAY HERE KIND, KIND_ERR = ioKind("tasks.db")

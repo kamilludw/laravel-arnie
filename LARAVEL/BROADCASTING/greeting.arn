@@ -1,0 +1,93 @@
+# The HTTP request that opens a WebSocket, answered. APP is the key in its path, absent when
+# the request was refused. REST came after the request.
+WHAT'S IN THIS GREETING
+    ANSWER: string
+    APP: string?
+    PROTOCOL: int?
+    REST: bytes
+
+LEARN IT WELL REFUSED(STATUS: string, EXTRA: string) GREETING
+    TAKE IT BACK GREETING(ANSWER = "HTTP/1.1 {STATUS}\r\n{EXTRA}Content-Length: 0\r\nConnection: close\r\n\r\n", APP = NO CHANCE, PROTOCOL = NO CHANCE, REST = bytes.encode(""))
+
+# Header names in lower case. A repeated header becomes one list, as HTTP defines.
+LEARN IT WELL HEADERS_IN(LINES: [string]) {string: string}
+    LIQUID METAL OUT: {string: string} = {}
+    REPEAT INDEX, LINE in LINES
+        STAY HERE HALVES = string.cut(LINE, ":")
+        WHAT IF THIS IS A DREAM INDEX == 0 || list.length(HALVES) != 2
+            GO ON
+        STAY HERE NAME = SUPPORT.LOWER(HALVES[0])
+        LIQUID METAL TEXT = string.trim(HALVES[1])
+        STAY HERE BEFORE = OUT[NAME]
+        WHAT IF THIS IS A DREAM BEFORE != NO CHANCE
+            TEXT = "{BEFORE}, {TEXT}"
+        OUT = map.put(OUT, NAME, TEXT)
+    TAKE IT BACK OUT
+
+LEARN IT WELL TEXT_OR_EMPTY(ITEMS: {string: string}, NAME: string) string
+    STAY HERE FOUND = ITEMS[NAME]
+    WHAT IF THIS IS A DREAM FOUND == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK FOUND
+
+LEARN IT WELL LISTS(HEADER: string, WORD: string) bool
+    REPEAT ITEM in string.split(HEADER, ",")
+        WHAT IF THIS IS A DREAM SUPPORT.LOWER(string.trim(ITEM)) == WORD
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+# Sixteen random bytes in base64.
+LEARN IT WELL IS_NONCE(TEXT: string) bool
+    STAY HERE DATA = bytes.baseDecode(TEXT, "base64")
+    WHAT IF THIS IS A DREAM DATA == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK bytes.length(DATA) == 16
+
+# The protocol number in a query such as `protocol=7&client=js`.
+LEARN IT WELL PROTOCOL_IN(QUERY: string) int?
+    STAY HERE PARTS = string.formDecode(QUERY)
+    LIQUID METAL AT = 1
+    REPEAT AT + 1 < list.length(PARTS)
+        WHAT IF THIS IS A DREAM PARTS[AT] == "protocol"
+            TAKE IT BACK int.parse(PARTS[AT + 1])
+        AT += 2
+    TAKE IT BACK NO CHANCE
+
+LEARN IT WELL ANSWERED(HEAD: string, REST: bytes) GREETING
+    STAY HERE LINES = string.split(HEAD, "\r\n")
+    STAY HERE REQUEST = string.split(LINES[0], " ")
+    WHAT IF THIS IS A DREAM list.length(REQUEST) != 3
+        TAKE IT BACK REFUSED("400 Bad Request", "")
+    WHAT IF THIS IS A DREAM REQUEST[2] != "HTTP/1.1"
+        TAKE IT BACK REFUSED("400 Bad Request", "")
+    WHAT IF THIS IS A DREAM REQUEST[0] != "GET"
+        TAKE IT BACK REFUSED("405 Method Not Allowed", "Allow: GET\r\n")
+    WHAT IF THIS IS A DREAM !string.hasPrefix(REQUEST[1], "/app/")
+        TAKE IT BACK REFUSED("404 Not Found", "")
+    STAY HERE HEADERS = HEADERS_IN(LINES)
+    STAY HERE IS_UPGRADE = LISTS(TEXT_OR_EMPTY(HEADERS, "upgrade"), "websocket") && LISTS(TEXT_OR_EMPTY(HEADERS, "connection"), "upgrade")
+    WHAT IF THIS IS A DREAM !IS_UPGRADE || TEXT_OR_EMPTY(HEADERS, "sec-websocket-version") != "13"
+        TAKE IT BACK REFUSED("426 Upgrade Required", "Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n")
+    STAY HERE NONCE = TEXT_OR_EMPTY(HEADERS, "sec-websocket-key")
+    WHAT IF THIS IS A DREAM !IS_NONCE(NONCE)
+        TAKE IT BACK REFUSED("400 Bad Request", "")
+    STAY HERE PLACE = string.split(string.cut(REQUEST[1], "/app/")[1], "?")
+    LIQUID METAL PROTOCOL: int? = NO CHANCE
+    WHAT IF THIS IS A DREAM list.length(PLACE) > 1
+        PROTOCOL = PROTOCOL_IN(PLACE[1])
+    # The constant is part of the WebSocket standard.
+    STAY HERE PROOF = SUPPORT.SHA1_BASE64("{NONCE}258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+    TAKE IT BACK GREETING(ANSWER = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {PROOF}\r\n\r\n", APP = PLACE[0], PROTOCOL = PROTOCOL, REST = REST)
+
+# Answer the request at the start of INPUT. Absent while its end has yet to arrive.
+LEARN IT WELL READ_GREETING(INPUT: bytes) GREETING?
+    STAY HERE END = bytes.search(INPUT, bytes.encode("\r\n\r\n"))
+    WHAT IF THIS IS A DREAM END == NO CHANCE
+        # Browsers send every cookie of the site along, hence the generous limit.
+        WHAT IF THIS IS A DREAM bytes.length(INPUT) > 16384
+            TAKE IT BACK REFUSED("431 Request Header Fields Too Large", "")
+        TAKE IT BACK NO CHANCE
+    STAY HERE HEAD = string.decode(bytes.slice(INPUT, 0, END))
+    WHAT IF THIS IS A DREAM HEAD == NO CHANCE
+        TAKE IT BACK REFUSED("400 Bad Request", "")
+    TAKE IT BACK ANSWERED(HEAD, bytes.slice(INPUT, END + 4, bytes.length(INPUT)))

@@ -14,6 +14,8 @@ DO IT LEARN IT WELL LEAVE_NOTICE(DB: int, USER_ID: int, KIND: string, DETAIL: st
     STAY HERE ERR = NOTIFICATION.NOTIFY(DB, USER_ID, KIND, DETAIL, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         SUPPORT.REPORT("notice not stored", "{KIND}: {SUPPORT.ERROR_NAME(ERR)}")
+        TAKE IT BACK
+    PUBLISH(DB, BROADCASTING.NEWS(CHANNEL = NOTICES_CHANNEL(USER_ID), EVENT = "notice.left", DATA = HTTP.OBJECT([HTTP.PAIR("type", HTTP.VALUE.TEXT(KIND))]), EXCEPT = ""), NOW)
     TAKE IT BACK
 
 # The listeners of every event. A new event does not compile until it has some. What

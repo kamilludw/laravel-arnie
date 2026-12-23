@@ -1,0 +1,55 @@
+LEARN IT WELL SHA1_WORDS(ANDS: [int], BLOCKS: bytes, START: int) [int]
+    LIQUID METAL W: [int] = []
+    REPEAT list.length(W) < 16
+        W = list.append(W, WORD(BLOCKS, START + list.length(W) * 4))
+    REPEAT list.length(W) < 80
+        STAY HERE T = list.length(W)
+        W = list.append(W, ROTATED(XOR(ANDS, XOR_THREE(ANDS, W[T - 3], W[T - 8], W[T - 14]), W[T - 16]), 2147483648))
+    TAKE IT BACK W
+
+# The round function and constant of step T, added up.
+LEARN IT WELL SHA1_MIX(ANDS: [int], T: int, B: int, C: int, D: int) int
+    WHAT IF THIS IS A DREAM T < 20
+        TAKE IT BACK XOR(ANDS, D, AND(ANDS, B, XOR(ANDS, C, D))) + 1518500249
+    WHAT IF THIS IS A DREAM T < 40
+        TAKE IT BACK XOR_THREE(ANDS, B, C, D) + 1859775393
+    WHAT IF THIS IS A DREAM T < 60
+        TAKE IT BACK AND(ANDS, B, C) + AND(ANDS, D, XOR(ANDS, B, C)) + 2400959708
+    TAKE IT BACK XOR_THREE(ANDS, B, C, D) + 3395469782
+
+LEARN IT WELL SHA1_BLOCK(ANDS: [int], STATE: [int], W: [int]) [int]
+    LIQUID METAL A = STATE[0]
+    LIQUID METAL B = STATE[1]
+    LIQUID METAL C = STATE[2]
+    LIQUID METAL D = STATE[3]
+    LIQUID METAL E = STATE[4]
+    REPEAT T, WORD_OF in W
+        STAY HERE NEXT = (ROTATED(A, 134217728) + SHA1_MIX(ANDS, T, B, C, D) + E + WORD_OF) % 4294967296
+        E = D
+        D = C
+        C = ROTATED(B, 4)
+        B = A
+        A = NEXT
+    LIQUID METAL OUT: [int] = []
+    REPEAT INDEX, VALUE in [A, B, C, D, E]
+        OUT = list.append(OUT, (STATE[INDEX] + VALUE) % 4294967296)
+    TAKE IT BACK OUT
+
+## The SHA-1 digest of the UTF-8 bytes of S in base64. Only for protocols that demand it,
+## as WebSocket does: SHA-1 no longer protects anything.
+TURN IT ON LEARN IT WELL SHA1_BASE64(S: string) string
+    STAY HERE ANDS = NIBBLE_ANDS()
+    STAY HERE BLOCKS = PADDED(bytes.encode(S))
+    LIQUID METAL STATE = [1732584193, 4023233417, 2562383102, 271733878, 3285377520]
+    LIQUID METAL START = 0
+    REPEAT START < bytes.length(BLOCKS)
+        STATE = SHA1_BLOCK(ANDS, STATE, SHA1_WORDS(ANDS, BLOCKS, START))
+        START += 64
+    LIQUID METAL DIGEST_OF = bytes.encode("")
+    REPEAT VALUE in STATE
+        DIGEST_OF = bytes.concat(DIGEST_OF, FOUR_BYTES(VALUE))
+    STAY HERE TEXT = bytes.baseEncode(DIGEST_OF, "base64")
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        # Unreachable: base64 is a valid mode.
+        TAKE IT BACK ""
+    TAKE IT BACK TEXT

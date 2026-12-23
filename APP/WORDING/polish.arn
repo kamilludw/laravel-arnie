@@ -31,6 +31,8 @@ TURN IT ON LEARN IT WELL POLISH() {string: string}
     OUT = map.put(OUT, "auth.password", "Obecne hasło jest błędne.")
     OUT = map.put(OUT, "auth.unverified", "Twój adres e-mail nie jest potwierdzony.")
     OUT = map.put(OUT, "auth.ability", "Ten token nie ma uprawnienia :ability.")
+    OUT = map.put(OUT, "broadcasting.channel", "Nie możesz słuchać tego kanału.")
+    OUT = map.put(OUT, "broadcasting.socket", "Identyfikator gniazda musi pochodzić od serwera rozgłaszania.")
     OUT = map.put(OUT, "auth.throttle", "Zbyt wiele prób. Spróbuj ponownie za :count sekundę.|Zbyt wiele prób. Spróbuj ponownie za :count sekundy.|Zbyt wiele prób. Spróbuj ponownie za :count sekund.")
     OUT = map.put(OUT, "auth.bad_verification", "Ten link wygasł albo należy do innego konta.")
     OUT = map.put(OUT, "auth.bad_reset", "Ten link wygasł, został już użyty albo jest dla innego adresu.")

@@ -1,0 +1,38 @@
+# What clients call this application when they connect. It is no secret.
+LEARN IT WELL BROADCASTS_AS() string
+    TAKE IT BACK "tasks"
+
+# KEY is the APP_KEY. The secret made from it is of no use for anything else.
+LEARN IT WELL BROADCASTER(KEY: string) BROADCASTING.APPLICATION
+    TAKE IT BACK BROADCASTING.APPLICATION(KEY = BROADCASTS_AS(), SECRET = SUPPORT.HMAC(KEY, "broadcasting"))
+
+LEARN IT WELL TASKS_CHANNEL(USER_ID: int) string
+    TAKE IT BACK "private-tasks.{USER_ID}"
+
+LEARN IT WELL NOTICES_CHANNEL(USER_ID: int) string
+    TAKE IT BACK "private-notices.{USER_ID}"
+
+# Let a user's client listen to a channel. It asks with its socket id and gets a signature
+# to show to the broadcasting server.
+LEARN IT WELL AUTHORISE_CHANNEL(OPTIONS: CONFIG, REQUEST: HTTP.REQUEST, USER: AUTH.USER) HTTP.RESPONSE
+    STAY HERE CHANNEL = VALIDATION.TEXT_AT(REQUEST.INPUT, "channel_name")
+    STAY HERE STOP = GATE.REFUSAL(CHANNEL_POLICY(WORDS_OF(REQUEST), USER, REQUEST.TOKEN != "", CHANNEL))
+    WHAT IF THIS IS A DREAM STOP != NO CHANCE
+        TAKE IT BACK STOP
+    STAY HERE GRANT = BROADCASTING.AUTHORISATION(BROADCASTER(OPTIONS.KEY), VALIDATION.TEXT_AT(REQUEST.INPUT, "socket_id"), CHANNEL, "")
+    WHAT IF THIS IS A DREAM GRANT == NO CHANCE
+        TAKE IT BACK REFUSED_FIELD(WORDS_OF(REQUEST), "socket_id", "broadcasting.socket")
+    TAKE IT BACK HTTP.JSON(200, GRANT)
+
+# Tell the clients on a channel. What happened stays so when that fails, so a failure is
+# only logged.
+DO IT LEARN IT WELL PUBLISH(DB: int, ITEM: BROADCASTING.NEWS, NOW: int) void
+    STAY HERE ERR = BROADCASTING.BROADCAST(DB, ITEM, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        SUPPORT.REPORT("not broadcast", "{ITEM.EVENT}: {SUPPORT.ERROR_NAME(ERR)}")
+    TAKE IT BACK
+
+# Tell the owner's other clients what happened to a task.
+DO IT LEARN IT WELL PUBLISH_TASK(DB: int, REQUEST: HTTP.REQUEST, OWNER: int, NAME: string, JSON_OF: string, NOW: int) void
+    PUBLISH(DB, BROADCASTING.NEWS(CHANNEL = TASKS_CHANNEL(OWNER), EVENT = NAME, DATA = JSON_OF, EXCEPT = REQUEST.SOCKET), NOW)
+    TAKE IT BACK

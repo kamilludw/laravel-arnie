@@ -20,6 +20,8 @@ build/artisan queue:work
 build/artisan schedule:work
 ```
 
+`build/artisan broadcasting:start --port=8080` is only needed for clients that want to hear of changes at once.
+
 Then open <http://127.0.0.1:8000>. The same routes answer programs with JSON. Register, open the link that arrives in `mail.eml`, then create an API token and use it:
 
 ```sh
@@ -45,6 +47,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | Request input from query, form, multipart form and JSON, trimmed, blank to null, cookies, uploaded files, downloads | `LARAVEL/HTTP` |
 | Translations with placeholders and plurals, `Accept-Language` | `LARAVEL/LANG` |
 | Notifications by mail and in the database | `LARAVEL/NOTIFICATION` |
+| Broadcasting: public, private and presence channels, client events, `toOthers`, a WebSocket server for the Pusher protocol like Reverb | `LARAVEL/BROADCASTING` |
 | `required nullable string integer boolean min max in email confirmed`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
 | Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
@@ -63,6 +66,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | `artisan migrate`, `migrate:status`, `migrate:rollback`, `route:list`, `key:generate` | `artisan.arn` |
 | `queue:work`, `queue:restart`, `queue:monitor`, `queue:failed`, `queue:retry`, `queue:forget`, `queue:prune-failed`, `queue:clear` | `artisan.arn` |
 | `schedule:work`, `schedule:run`, `schedule:list` | `artisan.arn` |
+| `broadcasting:start` | `artisan.arn` |
 
 | Route | Access |
 |---|---|
@@ -71,7 +75,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, `POST /forgot-password`, `POST /reset-password` | anyone |
 | `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int`, `GET /notifications`, `POST /notifications/read` | session |
 | `POST /tokens` | session, verified address |
-| `GET /user`, `/tasks` resource, `/tasks/:int/attachments` to list, upload, download and delete | session or API token |
+| `GET /user`, `POST /broadcasting/auth`, `/tasks` resource, `/tasks/:int/attachments` to list, upload, download and delete | session or API token |
 
 ## Models
 
@@ -140,6 +144,31 @@ NOTIFICATION.NOTIFY(DB, USER.ID, "token-created", NAME, NOW)
 * A letter becomes a mail with a text and an HTML version. It loads nothing from the network.
 * `NOTIFY` leaves a notice for a user, with a kind and one text. The words come when it is read, in the language of the reader.
 * The account page and `GET /notifications` show the latest 20 notices: password changes and new API tokens. The scheduler deletes them after 90 days.
+
+## Broadcasting
+
+```
+BROADCASTING.BROADCAST(DB, BROADCASTING.NEWS(CHANNEL = "private-tasks.1", EVENT = "task.deleted", DATA = "\{\"id\":7\}", EXCEPT = REQUEST.SOCKET), NOW)
+```
+
+`broadcasting:start` serves WebSockets and speaks the Pusher protocol, version 5 to 7, which Laravel Echo uses. It is tested with plain WebSocket clients, not with Echo itself. A client connects to `ws://127.0.0.1:8080/app/tasks?protocol=7`, is told its socket id and then subscribes:
+
+```js
+const { auth } = await post('/broadcasting/auth', { socket_id, channel_name: 'private-tasks.1' })
+socket.send(JSON.stringify({ event: 'pusher:subscribe', data: { channel: 'private-tasks.1', auth } }))
+```
+
+| Channel | Events | Who may listen |
+|---|---|---|
+| `private-tasks.ID` of the user | `task.created`, `task.updated`, `task.deleted` | the user, and API tokens with `tasks:read` |
+| `private-notices.ID` of the user | `notice.left` | the user |
+
+* Events wait in the database, so one that is broadcast in a transaction leaves when that commits, and never if it is rolled back. Clients have it about 30 ms later.
+* A client that sends its socket id as `X-Socket-ID` does not hear of its own changes.
+* Nothing is kept for clients that are away. After connecting again they should load the current state.
+* A server takes 1,000 clients, an event 10,000 bytes, a client 100 channels and ten client events a second. A silent client is asked for a sign of life after 60 seconds and dropped after 90.
+* A signature is only for one socket id and channel. Whoever listens keeps listening until the connection ends, even after a logout or password change, as in Laravel.
+* Anyone may listen to a channel without the prefix `private-` or `presence-`. The application uses none.
 
 ## Queues
 
@@ -232,7 +261,7 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `APP_KEY` | none, required | signs links, at least 32 characters. The same for every server and worker. A new one makes the links already sent useless |
+| `APP_KEY` | none, required | signs links and the right to listen to channels, at least 32 characters. The same for every server, worker and broadcasting server. A new one makes the links already sent useless |
 | `STORAGE_PATH` | `storage` | where uploads are kept. The same directory for every server and worker |
 | `APP_URL` | `http://127.0.0.1:8000` | worker: where browsers find the application |
 | `MAIL_MAILER` | `file` | worker: `file` keeps only the latest message, in `mail.eml`. `smtp` sends through a relay on this machine |
@@ -248,7 +277,8 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * **Back up `tasks.db` and `STORAGE_PATH` together.**
 * **Run at least one `queue:work`,** or no mail is sent and no deleted file goes. Several share the work.
 * **Run one `schedule:work`,** or call `schedule:run` from cron every minute. Without it expired sessions, tokens and rate limits are never deleted and the database only grows.
-* **Run `queue:restart` after an upgrade.** Workers finish their job and stop, the scheduler stops too, and the supervisor starts the new version. arnie cannot catch signals, so killing a worker interrupts its job, which runs again after 90 seconds.
+* **Pass `/app/` on to `broadcasting:start`,** with the `Upgrade` and `Connection` headers. It listens on 127.0.0.1 only. Allow it more than 1,000 open files with `ulimit -n`. Each server passes on every event, so several can share the clients, but a presence channel only knows the members on its own server.
+* **Run `queue:restart` after an upgrade.** Workers finish their job and stop, the scheduler and the broadcasting server stop too, clients of the latter are told to connect again, and the supervisor starts the new version. arnie cannot catch signals, so killing a worker interrupts its job, which runs again after 90 seconds.
 * **Run server, workers and scheduler under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
 * **Start it with `umask 077`**, and `build/artisan migrate` too. `tasks.db` is created in the working directory with default permissions.
 * The server runs pending migrations when it starts. `build/artisan migrate:rollback --force` undoes the last batch and deletes its data, so stop the server first.

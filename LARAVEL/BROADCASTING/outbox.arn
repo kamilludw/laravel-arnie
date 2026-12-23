@@ -1,0 +1,63 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.MODEL
+
+I HAVE DETAILED FILES LARAVEL.SCHEMA
+
+## An event for everyone who listens to CHANNEL. DATA is JSON. The client whose socket id is
+## in EXCEPT does not get it, because it caused the event and knows.
+TURN IT ON WHAT'S IN THIS NEWS
+    CHANNEL: string
+    EVENT: string
+    DATA: string
+    EXCEPT: string
+
+## The statements that create the broadcasts table.
+TURN IT ON LEARN IT WELL TABLE() [string]
+    TAKE IT BACK SCHEMA.CREATE("broadcasts", [SCHEMA.ID(), SCHEMA.TEXT("channel"), SCHEMA.TEXT("event"), SCHEMA.TEXT("data"), SCHEMA.TEXT("except_socket"), SCHEMA.TIMESTAMP("created_at").INDEX()])
+
+LEARN IT WELL TEXT_CELL(TEXT: string) DATABASE.CELL
+    TAKE IT BACK DATABASE.CELL.TEXT(TEXT)
+
+## Send an event. It leaves within a fraction of a second, or when the transaction around
+## this call commits, and never if that is rolled back. DATA over 10,000 bytes is an Argument
+## error: send an id and let clients fetch the rest.
+TURN IT ON DO IT LEARN IT WELL BROADCAST(DB: int, ITEM: NEWS, NOW: int) IoError?
+    WHAT IF THIS IS A DREAM bytes.length(bytes.encode(ITEM.DATA)) > 10000
+        TAKE IT BACK IoError.Argument
+    STAY HERE _, ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE("broadcasts").INSERT([DATABASE.ASSIGN("channel", TEXT_CELL(ITEM.CHANNEL)), DATABASE.ASSIGN("event", TEXT_CELL(ITEM.EVENT)), DATABASE.ASSIGN("data", TEXT_CELL(ITEM.DATA)), DATABASE.ASSIGN("except_socket", TEXT_CELL(ITEM.EXCEPT)), DATABASE.ASSIGN("created_at", DATABASE.CELL.NUMBER(NOW))]))
+    TAKE IT BACK ERR
+
+## Delete the events sent before BEFORE.
+TURN IT ON DO IT LEARN IT WELL PRUNE(DB: int, BEFORE: int) IoError?
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("broadcasts").WHERE("created_at", DATABASE.OPERATOR.LESS, DATABASE.CELL.NUMBER(BEFORE)).DELETE())
+    TAKE IT BACK ERR
+
+# The id of the newest event there ever was, even if it is deleted by now.
+DO IT LEARN IT WELL NEWEST(DB: int) (int, IoError?)
+    STAY HERE ID, ERR = DATABASE.FETCH_NUMBER(DB, DATABASE.STATEMENT(SQL = "select coalesce(max(seq), 0) from sqlite_sequence where name = 'broadcasts'", BINDINGS = [], WIDTH = 1))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK ID, NO CHANCE
+
+LEARN IT WELL TEXT_IN(CELL: DATABASE.CELL) string
+    STAY HERE TEXT = MODEL.TEXT_IN(CELL)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        # Unreachable: no column can be null.
+        TAKE IT BACK ""
+    TAKE IT BACK TEXT
+
+# The events after AFTER, oldest first, and the id of the last one. Writers take turns, so
+# ids become visible in order and none can be missed.
+DO IT LEARN IT WELL SINCE(DB: int, AFTER: int) ([NEWS], int, IoError?)
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("broadcasts").WHERE("id", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(AFTER)).ORDER_BY("id", AFFIRMATIVE).LIMIT(100).SELECT(["id", "channel", "event", "data", "except_socket"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK [], AFTER, ERR
+    LIQUID METAL LAST = AFTER
+    LIQUID METAL OUT: [NEWS] = []
+    REPEAT ROW in ROWS
+        STAY HERE ID = MODEL.NUMBER_IN(ROW.CELLS[0])
+        WHAT IF THIS IS A DREAM ID != NO CHANCE
+            LAST = ID
+        OUT = list.append(OUT, NEWS(CHANNEL = TEXT_IN(ROW.CELLS[1]), EVENT = TEXT_IN(ROW.CELLS[2]), DATA = TEXT_IN(ROW.CELLS[3]), EXCEPT = TEXT_IN(ROW.CELLS[4])))
+    TAKE IT BACK OUT, LAST, NO CHANCE

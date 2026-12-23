@@ -10,6 +10,8 @@ TURN IT ON LEARN IT WELL ENGLISH() {string: string}
     OUT = map.put(OUT, "auth.password", "Current password is wrong.")
     OUT = map.put(OUT, "auth.unverified", "Your email address is not verified.")
     OUT = map.put(OUT, "auth.ability", "This token lacks the ability :ability.")
+    OUT = map.put(OUT, "broadcasting.channel", "You may not listen to this channel.")
+    OUT = map.put(OUT, "broadcasting.socket", "The socket id must be the one from the broadcasting server.")
     OUT = map.put(OUT, "auth.throttle", "Too many attempts. Try again in :count second.|Too many attempts. Try again in :count seconds.")
     OUT = map.put(OUT, "auth.bad_verification", "This link has expired or belongs to another account.")
     OUT = map.put(OUT, "auth.bad_reset", "This link has expired, was used already or is for another address.")
