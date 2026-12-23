@@ -2,10 +2,38 @@ I HAVE DETAILED FILES APP
 
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
+I HAVE DETAILED FILES LARAVEL.MAIL
+
+# Where the latest message ends up.
+LEARN IT WELL LETTERBOX() string
+    TAKE IT BACK "build/app_test.eml"
+
+# The latest message to TO, or nothing.
+DO IT LEARN IT WELL LETTER_TO(TO: string) string
+    STAY HERE DATA, ERR = ioRead(LETTERBOX())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK ""
+    STAY HERE TEXT = string.decode(DATA)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM string.search(TEXT, "\r\nTo: {TO}\r\n") == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK TEXT
+
+DO IT LEARN IT WELL EMPTY_LETTERBOX() bool
+    TAKE IT BACK ioReplace(LETTERBOX(), bytes.encode("")) == NO CHANCE
+
+# The path and query of the link in the latest message to TO.
+DO IT LEARN IT WELL LINK_TO(TO: string) string
+    REPEAT LINE in string.split(LETTER_TO(TO), "\r\n")
+        WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "https://app.test/")
+            TAKE IT BACK string.cut(LINE, "https://app.test")[1]
+    TAKE IT BACK ""
+
 DO IT LEARN IT WELL EXCHANGE(DB: int, METHOD: string, TARGET: string, HEADERS: string, BODY: string) string
     STAY HERE SIZE = bytes.length(bytes.encode(BODY))
     STAY HERE WIRE = "{METHOD} {TARGET} HTTP/1.1\r\nHost: t\r\n{HEADERS}Content-Type: application/json\r\nContent-Length: {SIZE}\r\n\r\n{BODY}"
-    STAY HERE OPTIONS = APP.CONFIG(COST = 4, SECURE = AFFIRMATIVE, TRUST_PROXY = AFFIRMATIVE)
+    STAY HERE OPTIONS = APP.CONFIG(COST = 4, SECURE = AFFIRMATIVE, TRUST_PROXY = AFFIRMATIVE, KEY = "test key", URL = "https://app.test", MAILER = MAIL.MAILER.FILE(LETTERBOX()), MAIL_FROM = "app@app.test")
     STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, DO IT(PATH: string, ID: int) bytes => APP.HANDLE(DB, OPTIONS, PATH, ID))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK "recorder failed"
@@ -188,9 +216,9 @@ COME OVER AND FIND OUT "register logs in, hides the hash and refuses bad input"
         STAY HERE DB = OPENED
         NO FEAR READY(DB)
         STAY HERE RAW = EXCHANGE(DB, "POST", "/register", GUEST(DB), ACCOUNT("Me@Example.com"))
-        NO FEAR BRIEF(RAW) == "201 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\"\}\}"
+        NO FEAR BRIEF(RAW) == "201 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\",\"email_verified_at\":null\}\}"
         NO FEAR string.search(RAW, "Cache-Control: no-store") != NO CHANCE
-        NO FEAR CALL(DB, "GET", "/user", VISITOR(RAW), "") == "200 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\"\}\}"
+        NO FEAR CALL(DB, "GET", "/user", VISITOR(RAW), "") == "200 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\",\"email_verified_at\":null\}\}"
         NO FEAR CALL(DB, "POST", "/register", GUEST(DB), ACCOUNT("me@example.com")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"email\":[\"email is already registered.\"]\}\}"
         NO FEAR CALL(DB, "POST", "/register", GUEST(DB), "\{\"name\":\"Al\",\"email\":\"x\",\"password\":\"short\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"email\":[\"email must be an email address.\"],\"password\":[\"password must be at least 8 characters.\",\"password does not match its confirmation.\"]\}\}"
 
@@ -214,7 +242,7 @@ COME OVER AND FIND OUT "login replaces the session and logout ends it"
         STAY HERE FIRST = MEMBER(DB, "me@example.com")
         STAY HERE BEFORE = GUEST(DB)
         STAY HERE RAW = EXCHANGE(DB, "POST", "/login", BEFORE, CREDENTIALS("ME@example.com", "pass word"))
-        NO FEAR BRIEF(RAW) == "200 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\"\}\}"
+        NO FEAR BRIEF(RAW) == "200 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\",\"email_verified_at\":null\}\}"
         STAY HERE ME = VISITOR(RAW)
         NO FEAR ME != BEFORE && string.hasPrefix(CALL(DB, "GET", "/user", BEFORE, ""), "401")
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200")
@@ -456,7 +484,7 @@ COME OVER AND FIND OUT "every migration can be undone"
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         NO FEAR READY(DB)
-        NO FEAR UNDONE(DB) == 9
+        NO FEAR UNDONE(DB) == 11
         NO FEAR SESSIONS(DB) == -1
         NO FEAR READY(DB)
 
@@ -467,3 +495,92 @@ COME OVER AND FIND OUT "a database failure is a 500 without details"
         STAY HERE DB = OPENED
         NO FEAR CALL(DB, "GET", "/tasks", "Cookie: session=x\r\n", "") == "500 \{\"message\":\"Server Error\"\}"
         NO FEAR CALL(DB, "GET", "/tasks", "Authorization: Bearer x\r\n", "") == "500 \{\"message\":\"Server Error\"\}"
+
+COME OVER AND FIND OUT "a new user confirms their address with the link they are sent"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE LINK = LINK_TO("me@example.com")
+        NO FEAR string.hasPrefix(LINK, "/email/verify/1/") && string.search(LINK, "me@") == NO CHANCE
+        STAY HERE OTHER = MEMBER(DB, "b@example.com")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", LINK, OTHER, ""), "403 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", LINK, "", ""), "401 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", string.replace(LINK, "expires=1", "expires=2"), ME, ""), "403 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", string.split(LINK, "?")[0], ME, ""), "403 ")
+        NO FEAR string.search(CALL(DB, "GET", "/user", ME, ""), "\"email_verified_at\":null") != NO CHANCE
+        STAY HERE DONE = CALL(DB, "GET", LINK, ME, "")
+        NO FEAR string.hasPrefix(DONE, "200 \{\"data\":\{\"id\":1,") && string.search(DONE, "\"email_verified_at\":\"2") != NO CHANCE
+        NO FEAR CALL(DB, "GET", "/user", ME, "") == DONE && CALL(DB, "GET", LINK, ME, "") == DONE
+        NO FEAR string.search(CALL(DB, "GET", "/user", OTHER, ""), "\"email_verified_at\":null") != NO CHANCE
+
+COME OVER AND FIND OUT "the confirmation can be sent again, but only so often"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        LIQUID METAL SENT = 0
+        REPEAT SENT < 6
+            SENT += 1
+            NO FEAR EMPTY_LETTERBOX()
+            NO FEAR string.hasPrefix(CALL(DB, "POST", "/email/verification-notification", ME, ""), "202 ")
+            NO FEAR LINK_TO("me@example.com") != ""
+        NO FEAR EMPTY_LETTERBOX()
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/email/verification-notification", ME, ""), "429 ") && LINK_TO("me@example.com") == ""
+        STAY HERE OTHER = MEMBER(DB, "b@example.com")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", LINK_TO("b@example.com"), OTHER, ""), "200 ")
+        NO FEAR EMPTY_LETTERBOX()
+        NO FEAR CALL(DB, "POST", "/email/verification-notification", OTHER, "") == "204 " && LETTER_TO("b@example.com") == ""
+
+LEARN IT WELL TOKEN_IN(LINK: string) string
+    STAY HERE PARTS = string.formDecode(string.replace(LINK, "/reset-password?", ""))
+    WHAT IF THIS IS A DREAM list.length(PARTS) != 5
+        TAKE IT BACK "no token"
+    TAKE IT BACK PARTS[2]
+
+LEARN IT WELL RESET(TOKEN: string, EMAIL: string, NEW: string) string
+    TAKE IT BACK "\{\"token\":\"{TOKEN}\",\"email\":\"{EMAIL}\",\"password\":\"{NEW}\",\"password_confirmation\":\"{NEW}\"\}"
+
+COME OVER AND FIND OUT "a forgotten password is reset once, which ends every login"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE OTHER = MEMBER(DB, "b@example.com")
+        STAY HERE BEARER = BEARER_WITH(DB, ME, "*")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"ME@example.com\"\}"), "200 ")
+        STAY HERE OLD = TOKEN_IN(LINK_TO("me@example.com"))
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"me@example.com\"\}"), "200 ")
+        STAY HERE TOKEN = TOKEN_IN(LINK_TO("me@example.com"))
+        NO FEAR string.length(TOKEN) == 54 && TOKEN != OLD
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(OLD, "me@example.com", "new pass word")), "422 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "b@example.com", "new pass word")), "422 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "me@example.com", "short")), "422 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "Me@example.com", "new pass word")), "200 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "me@example.com", "third password")), "422 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "401 ") && string.hasPrefix(CALL(DB, "GET", "/user", BEARER, ""), "401 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", OTHER, ""), "200 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("me@example.com", "pass word")), "422 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("me@example.com", "new pass word")), "200 ")
+
+COME OVER AND FIND OUT "asking for a reset does not reveal who has an account"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB) && string.length(MEMBER(DB, "me@example.com")) > 0 && EMPTY_LETTERBOX()
+        LIQUID METAL ASKED = 0
+        REPEAT ASKED < 5
+            ASKED += 1
+            NO FEAR CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"no@example.com\"\}") == CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"me@example.com\"\}")
+        NO FEAR LETTER_TO("no@example.com") == "" && LETTER_TO("me@example.com") != ""
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"no@example.com\"\}"), "429 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"ME@example.com\"\}"), "429 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"x\"\}"), "422 ")

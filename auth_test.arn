@@ -6,7 +6,7 @@ DO IT LEARN IT WELL READY(DB: int) bool
     STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
     WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
         TAKE IT BACK NEGATIVE
-    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = AUTH.USERS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = AUTH.TOKENS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = AUTH.VERSION_UP(), DOWN = []), DATABASE.MIGRATION(NAME = "4", UP = AUTH.REMEMBER_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "5", UP = AUTH.ABILITIES_UP(), DOWN = [])])
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = AUTH.USERS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = AUTH.TOKENS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = AUTH.VERSION_UP(), DOWN = []), DATABASE.MIGRATION(NAME = "4", UP = AUTH.REMEMBER_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "5", UP = AUTH.ABILITIES_UP(), DOWN = []), DATABASE.MIGRATION(NAME = "6", UP = AUTH.VERIFIED_UP(), DOWN = []), DATABASE.MIGRATION(NAME = "7", UP = AUTH.RESETS_TABLE(), DOWN = [])])
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
@@ -48,7 +48,7 @@ DO IT LEARN IT WELL HASH_OF(DB: int) string
 
 # The user as version VERSION of their password knew them.
 LEARN IT WELL AS_OF(ID: int, VERSION: int) AUTH.USER
-    TAKE IT BACK AUTH.USER(ID = ID, NAME = "Al", EMAIL = "", VERSION = VERSION, ABILITIES = ["*"])
+    TAKE IT BACK AUTH.USER(ID = ID, NAME = "Al", EMAIL = "", VERSION = VERSION, ABILITIES = ["*"], VERIFIED_AT = NO CHANCE)
 
 DO IT LEARN IT WELL REMEMBERED(DB: int, USER: AUTH.USER) string
     STAY HERE TOKEN, ERR = AUTH.REMEMBER(DB, USER, 0, 1000)
@@ -215,6 +215,35 @@ COME OVER AND FIND OUT "a request that was running during a password change gain
         NO FEAR CHANGED(DB, AS_OF(1, 1), "new password", "their password") == "bad credentials"
         NO FEAR CHANGED(DB, AS_OF(9, 1), "pass word", "new password") == "missing"
         NO FEAR LOGIN(DB, "me@example.com", "new password", 4) == "1"
+
+DO IT LEARN IT WELL RESETTING(DB: int, EMAIL: string) string
+    STAY HERE TOKEN, ERR = AUTH.ISSUE_RESET(DB, EMAIL, 0, 1000)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK TOKEN
+
+DO IT LEARN IT WELL RESET(DB: int, EMAIL: string, TOKEN: string, NOW: int) string
+    STAY HERE ERR = AUTH.RESET_PASSWORD(DB, EMAIL, TOKEN, "new pass word", 4, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK "ok"
+
+COME OVER AND FIND OUT "a reset token dies with time, use and any password change"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB) && REGISTER(DB, "me@example.com") == "1 Al me@example.com"
+        NO FEAR RESETTING(DB, "no@example.com") == "missing"
+        STAY HERE FIRST = RESETTING(DB, "me@example.com")
+        NO FEAR RESET(DB, "me@example.com", FIRST, 1000) == "missing"
+        NO FEAR RESET(DB, "me@example.com", "", 0) == "missing"
+        NO FEAR CHANGED(DB, AS_OF(1, 1), "pass word", "other password") == "1 v2"
+        NO FEAR RESET(DB, "me@example.com", FIRST, 0) == "missing"
+        STAY HERE SECOND = RESETTING(DB, "me@example.com")
+        NO FEAR OWNER(DB, SECOND, 0) == "missing" && RECALLED(DB, SECOND, 0) == "missing"
+        NO FEAR RESET(DB, "me@example.com", SECOND, 999) == "ok" && RESUMED(DB, 1, 3) == "1 v3"
+        NO FEAR RESET(DB, "me@example.com", SECOND, 0) == "missing"
+        NO FEAR LOGIN(DB, "me@example.com", "new pass word", 4) == "1"
 
 COME OVER AND FIND OUT "undoing abilities deletes limited tokens instead of freeing them"
     STAY HERE DB, ERR = ioSqlOpen(":memory:")

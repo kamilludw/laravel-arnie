@@ -1,0 +1,80 @@
+# An hour in milliseconds.
+LEARN IT WELL LINK_LIFETIME() int
+    TAKE IT BACK 3600000
+
+# Send a message to USER's address or that of an account. The caller goes on without it,
+# so a failure is only logged.
+DO IT LEARN IT WELL NOTIFY(CALL: CONTEXT, TO: string, SUBJECT: string, TEXT: string) void
+    STAY HERE CAUSE = MAIL.SEND(CALL.OPTIONS.MAILER, MAIL.MESSAGE(FROM = CALL.OPTIONS.MAIL_FROM, TO = TO, SUBJECT = SUBJECT, TEXT = TEXT), CALL.NOW)
+    WHAT IF THIS IS A DREAM CAUSE != NO CHANCE
+        SUPPORT.REPORT("mail not sent", CAUSE)
+    TAKE IT BACK
+
+# The hash ties the link to the address, so it dies when the address changes.
+LEARN IT WELL VERIFY_PATH(USER: AUTH.USER) string
+    TAKE IT BACK "/email/verify/{USER.ID}/{SUPPORT.SHA256(USER.EMAIL)}"
+
+DO IT LEARN IT WELL SEND_VERIFICATION(CALL: CONTEXT, USER: AUTH.USER) void
+    STAY HERE LINK = ROUTING.SIGNED_URL(CALL.OPTIONS.KEY, VERIFY_PATH(USER), [], CALL.NOW + LINK_LIFETIME())
+    WHAT IF THIS IS A DREAM LINK == NO CHANCE
+        SUPPORT.REPORT("mail not sent", "no key to sign with")
+        TAKE IT BACK
+    NOTIFY(CALL, USER.EMAIL, "Confirm your email address", "Open this link in the browser where you are logged in to confirm your address:\n\n{CALL.OPTIONS.URL}{LINK}\n\nIt works for an hour. If you did not create an account, ignore this message.")
+    TAKE IT BACK
+
+DO IT LEARN IT WELL VERIFY(DB: int, CALL: CONTEXT, USER: AUTH.USER) HTTP.RESPONSE
+    STAY HERE PATH = string.split(CALL.REQUEST.TARGET, "?")[0]
+    WHAT IF THIS IS A DREAM PATH != VERIFY_PATH(USER) || !ROUTING.HAS_VALID_SIGNATURE(CALL.OPTIONS.KEY, CALL.REQUEST.TARGET, CALL.NOW)
+        TAKE IT BACK HTTP.ABORT(403, "This link has expired or belongs to another account.")
+    STAY HERE NEW, ERR = AUTH.VERIFY(DB, USER, CALL.NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK AUTH_ERROR("verification failed", ERR)
+    TAKE IT BACK DATA(200, USER_JSON(NEW))
+
+# Six messages an hour, or a stranger's address in an account could be flooded.
+DO IT LEARN IT WELL RESEND_VERIFICATION(DB: int, CALL: CONTEXT, USER: AUTH.USER) HTTP.RESPONSE
+    WHAT IF THIS IS A DREAM USER.VERIFIED_AT != NO CHANCE
+        TAKE IT BACK HTTP.NO_CONTENT()
+    STAY HERE BUSY = THROTTLE(DB, CALL, "verify|{USER.ID}", 6, 3600000)
+    WHAT IF THIS IS A DREAM BUSY != NO CHANCE
+        TAKE IT BACK BUSY
+    SEND_VERIFICATION(CALL, USER)
+    TAKE IT BACK HTTP.JSON(202, "\{\"message\":\"A link is on its way.\"\}")
+
+# The answer is the same whether or not the address has an account.
+DO IT LEARN IT WELL FORGOT_PASSWORD(DB: int, CALL: CONTEXT) HTTP.RESPONSE
+    STAY HERE FAILURES = VALIDATION.VALIDATE(CALL.REQUEST.INPUT, [EMAIL_RULE()])
+    WHAT IF THIS IS A DREAM list.length(FAILURES) > 0
+        TAKE IT BACK VALIDATION.FAILED(FAILURES)
+    STAY HERE EMAIL = SUPPORT.LOWER(VALIDATION.TEXT_AT(CALL.REQUEST.INPUT, "email"))
+    # Few enough that nobody can flood an address, and 20 a minute for each client.
+    STAY HERE BUSY = THROTTLE(DB, CALL, "forgot|{EMAIL}", 5, 3600000)
+    WHAT IF THIS IS A DREAM BUSY != NO CHANCE
+        TAKE IT BACK BUSY
+    STAY HERE CROWDED = THROTTLE(DB, CALL, "forgot-client|{CALL.REQUEST.CLIENT}", 20, 60000)
+    WHAT IF THIS IS A DREAM CROWDED != NO CHANCE
+        TAKE IT BACK CROWDED
+    STAY HERE REPLY = HTTP.JSON(200, "\{\"message\":\"If that address has an account, a link is on its way.\"\}")
+    STAY HERE TOKEN, ERR = AUTH.ISSUE_RESET(DB, EMAIL, CALL.NOW, LINK_LIFETIME())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == AUTH.PROBLEM.MISSING
+            TAKE IT BACK REPLY
+        TAKE IT BACK AUTH_ERROR("password reset failed", ERR)
+    NOTIFY(CALL, EMAIL, "Reset your password", "Open this link to choose a new password:\n\n{CALL.OPTIONS.URL}/reset-password?token={TOKEN}&email={string.queryEncode(EMAIL)}\n\nIt works once, for an hour. If you did not ask for it, ignore this message.")
+    TAKE IT BACK REPLY
+
+DO IT LEARN IT WELL RESET_PASSWORD(DB: int, CALL: CONTEXT) HTTP.RESPONSE
+    STAY HERE INPUT = CALL.REQUEST.INPUT
+    STAY HERE TOKEN_RULE = VALIDATION.CHECK(FIELD = "token", RULES = [VALIDATION.RULE.REQUIRED, VALIDATION.RULE.STRING])
+    STAY HERE FAILURES = VALIDATION.VALIDATE(INPUT, [TOKEN_RULE, EMAIL_RULE(), PASSWORD_RULE()])
+    WHAT IF THIS IS A DREAM list.length(FAILURES) > 0
+        TAKE IT BACK VALIDATION.FAILED(FAILURES)
+    STAY HERE BUSY = THROTTLE_HASHING(DB, CALL)
+    WHAT IF THIS IS A DREAM BUSY != NO CHANCE
+        TAKE IT BACK BUSY
+    STAY HERE ERR = AUTH.RESET_PASSWORD(DB, VALIDATION.TEXT_AT(INPUT, "email"), VALIDATION.TEXT_AT(INPUT, "token"), VALIDATION.TEXT_AT(INPUT, "password"), CALL.OPTIONS.COST, CALL.NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == AUTH.PROBLEM.MISSING
+            TAKE IT BACK VALIDATION.FAILED([VALIDATION.FAILURE(FIELD = "email", MESSAGES = ["This link has expired, was used already or is for another address."])])
+        TAKE IT BACK AUTH_ERROR("password reset failed", ERR)
+    TAKE IT BACK HTTP.JSON(200, "\{\"message\":\"The password is changed. Log in with the new one.\"\}")

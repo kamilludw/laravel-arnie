@@ -2,6 +2,8 @@ I HAVE DETAILED FILES APP
 
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
 DO IT LEARN IT WELL ARGUMENTS() [string]
     LIQUID METAL OUT: [string] = []
     REPEAT
@@ -14,6 +16,11 @@ DO IT LEARN IT WELL RUN(GIVEN: [string]) (string, bool)
     STAY HERE LINE = string.join(GIVEN, " ")
     WHAT IF THIS IS A DREAM LINE == "route:list"
         TAKE IT BACK APP.ROUTE_LIST(), AFFIRMATIVE
+    WHAT IF THIS IS A DREAM LINE == "key:generate"
+        STAY HERE KEY = SUPPORT.RANDOM_TOKEN()
+        WHAT IF THIS IS A DREAM KEY == NO CHANCE
+            TAKE IT BACK "No randomness.\n", NEGATIVE
+        TAKE IT BACK "{KEY}\n", AFFIRMATIVE
     WHAT IF THIS IS A DREAM !string.hasPrefix(LINE, "migrate")
         TAKE IT BACK APP.USAGE(), NEGATIVE
     # Opening creates the file, which would hide a wrong working directory.

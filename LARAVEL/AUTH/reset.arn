@@ -1,0 +1,39 @@
+## The statements that create the password reset table. Run them after VERSION_UP.
+TURN IT ON LEARN IT WELL RESETS_TABLE() [string]
+    TAKE IT BACK SCHEMA.CREATE("password_reset_tokens", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("user_id", "users").ON_DELETE(SCHEMA.ACTION.CASCADE).UNIQUE(), SCHEMA.INTEGER("user_version"), SCHEMA.STRING("token_hash", 64).UNIQUE(), SCHEMA.TIMESTAMP("expires_at").INDEX()])
+
+## Create a token that lets its holder set a new password for EMAIL within LIFETIME
+## milliseconds, or MISSING when nobody has that address. It replaces an earlier one and
+## works once, because it belongs to the current password. Only its hash is stored.
+TURN IT ON DO IT LEARN IT WELL ISSUE_RESET(DB: int, EMAIL: string, NOW: int, LIFETIME: int) (string, PROBLEM?)
+    STAY HERE TOKEN = SUPPORT.RANDOM_TOKEN()
+    WHAT IF THIS IS A DREAM TOKEN == NO CHANCE
+        TAKE IT BACK "", PROBLEM.FAILED("no randomness")
+    STAY HERE OWNER, _, FIND_ERR = LOAD(DB, BY_COLUMN("email", DATABASE.CELL.TEXT(SUPPORT.LOWER(EMAIL))))
+    WHAT IF THIS IS A DREAM FIND_ERR != NO CHANCE
+        TAKE IT BACK "", FIND_ERR
+    STAY HERE VALUES = [DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(OWNER.ID)), DATABASE.ASSIGN("user_version", DATABASE.CELL.NUMBER(OWNER.VERSION)), DATABASE.ASSIGN("token_hash", DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))), DATABASE.ASSIGN("expires_at", DATABASE.CELL.NUMBER(NOW + LIFETIME))]
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("password_reset_tokens").UPSERT(VALUES, ["user_id"], ["user_version", "token_hash", "expires_at"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "", FAILURE(ERR)
+    TAKE IT BACK TOKEN, NO CHANCE
+
+## Set a new password with a token from ISSUE_RESET and end every login and token of the
+## user. MISSING when the token is unknown, expired, used or meant for another address.
+## Validate NEW first, as for REGISTER.
+TURN IT ON DO IT LEARN IT WELL RESET_PASSWORD(DB: int, EMAIL: string, TOKEN: string, NEW: string, COST: int, NOW: int) PROBLEM?
+    STAY HERE OWNER, FIND_ERR = HOLDER(DB, "password_reset_tokens", "'*'", TOKEN, NOW)
+    WHAT IF THIS IS A DREAM FIND_ERR != NO CHANCE
+        TAKE IT BACK FIND_ERR
+    WHAT IF THIS IS A DREAM OWNER.EMAIL != SUPPORT.LOWER(EMAIL)
+        TAKE IT BACK PROBLEM.MISSING
+    STAY HERE HASH, HASH_ERR = HASHING.MAKE(NEW, COST)
+    WHAT IF THIS IS A DREAM HASH_ERR != NO CHANCE
+        TAKE IT BACK HASH_FAILURE(HASH_ERR)
+    STAY HERE DONE, ERR = REPLACE_HASH_ALONE(DB, OWNER, HASH, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK FAILURE(ERR)
+    WHAT IF THIS IS A DREAM !DONE
+        # Another process used the token, or changed the password, in the meantime.
+        TAKE IT BACK PROBLEM.MISSING
+    TAKE IT BACK NO CHANCE

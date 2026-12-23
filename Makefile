@@ -15,4 +15,5 @@ models:
 .PHONY: all models test $(TESTS)
 test: $(TESTS)
 $(TESTS):
+	@mkdir -p build
 	$(ARNIE) test $@

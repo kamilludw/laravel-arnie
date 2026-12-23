@@ -1,0 +1,82 @@
+I HAVE DETAILED FILES LARAVEL.MAIL
+
+LEARN IT WELL LETTER(TO: string, SUBJECT: string, TEXT: string) MAIL.MESSAGE
+    TAKE IT BACK MAIL.MESSAGE(FROM = "app@example.com", TO = TO, SUBJECT = SUBJECT, TEXT = TEXT)
+
+LEARN IT WELL WIRE(TO: string, SUBJECT: string, TEXT: string) string
+    STAY HERE OUT = MAIL.COMPOSE(LETTER(TO, SUBJECT, TEXT), "id", 1798037028850)
+    WHAT IF THIS IS A DREAM OUT == NO CHANCE
+        TAKE IT BACK "refused"
+    TAKE IT BACK OUT
+
+COME OVER AND FIND OUT "plain text stays readable"
+    NO FEAR WIRE("me@example.com", "Hello", "One\n.two") == "From: app@example.com\r\nTo: me@example.com\r\nSubject: Hello\r\nDate: 23 Dec 2026 14:43:48 +0000\r\nMessage-ID: <id@example.com>\r\nAuto-Submitted: auto-generated\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\nOne\r\n.two\r\n"
+
+COME OVER AND FIND OUT "other text and long lines become base64"
+    NO FEAR string.hasSuffix(WIRE("me@example.com", "x", "Żółw\n"), "Content-Transfer-Encoding: base64\r\n\r\nxbvDs8WCdw0K\r\n")
+    LIQUID METAL LONG = "a"
+    REPEAT string.length(LONG) < 1000
+        LONG = "{LONG}a"
+    REPEAT LINE in string.split(WIRE("me@example.com", "x", LONG), "\r\n")
+        NO FEAR string.length(LINE) <= 76
+
+COME OVER AND FIND OUT "a subject cannot add headers"
+    REPEAT SUBJECT in ["a\r\nBcc: b@example.com", "a\nBcc: b@example.com", "Żółw", "=?UTF-8?B?eA==?=", "a subject that is far too long to be left on a single line of the message header"]
+        STAY HERE HEAD = string.split(WIRE("me@example.com", SUBJECT, "x"), "\r\n\r\n")[0]
+        NO FEAR string.search(HEAD, "\r\nSubject: =?UTF-8?B?") != NO CHANCE && string.search(HEAD, "Bcc") == NO CHANCE
+        REPEAT LINE in string.split(HEAD, "\r\n")
+            NO FEAR string.length(LINE) <= 84 && string.search(LINE, "\n") == NO CHANCE
+
+COME OVER AND FIND OUT "only one bare address is accepted"
+    REPEAT TO in ["", "me", "a@example.com, b@example.com", "Me <a@example.com>", "a@example.com\r\nBcc: b@example.com", "a@example.com>\r\nRCPT TO:<b@example.com", " a@example.com"]
+        NO FEAR WIRE(TO, "x", "x") == "refused"
+
+# Lets DELIVER talk to a relay that has already said REPLIES. Returns the failed step, or
+# everything it was told.
+DO IT LEARN IT WELL TOLD(REPLIES: string, TEXT: string) string
+    STAY HERE LISTENER, LISTEN_ERR = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM LISTEN_ERR != NO CHANCE
+        TAKE IT BACK "no listener"
+    STAY HERE PORT, PORT_ERR = ioTcpPort(LISTENER)
+    WHAT IF THIS IS A DREAM PORT_ERR != NO CHANCE
+        TAKE IT BACK "no port"
+    STAY HERE CLIENT, CONNECT_ERR = ioTcpConnect(PORT, 1000)
+    WHAT IF THIS IS A DREAM CONNECT_ERR != NO CHANCE
+        TAKE IT BACK "no connection"
+    STAY HERE RELAY, ACCEPT_ERR = ioTcpAccept(LISTENER, 1000)
+    WHAT IF THIS IS A DREAM ACCEPT_ERR != NO CHANCE
+        TAKE IT BACK "not accepted"
+    STAY HERE COUNT, WRITE_ERR = ioTcpWrite(RELAY, bytes.encode(REPLIES), 1000)
+    WHAT IF THIS IS A DREAM WRITE_ERR != NO CHANCE
+        TAKE IT BACK "not written"
+    WHAT IF THIS IS A DREAM COUNT != bytes.length(bytes.encode(REPLIES))
+        TAKE IT BACK "partly written"
+    STAY HERE STEP = MAIL.DELIVER(CLIENT, "app@example.com", "me@example.com", TEXT, 200)
+    WHAT IF THIS IS A DREAM STEP != NO CHANCE
+        TAKE IT BACK "failed at {STEP}"
+    LIQUID METAL HEARD = bytes.encode("")
+    REPEAT !bytes.hasSuffix(HEARD, bytes.encode("QUIT\r\n"))
+        STAY HERE PART, READ_ERR = ioTcpRead(RELAY, 65536, 1000)
+        WHAT IF THIS IS A DREAM READ_ERR != NO CHANCE
+            TAKE IT BACK "not read"
+        WHAT IF THIS IS A DREAM bytes.length(PART) == 0
+            TAKE IT BACK "ended early"
+        HEARD = bytes.concat(HEARD, PART)
+    STAY HERE OUT = string.decode(HEARD)
+    WHAT IF THIS IS A DREAM OUT == NO CHANCE
+        TAKE IT BACK "not text"
+    TAKE IT BACK OUT
+
+COME OVER AND FIND OUT "a relay hears the whole conversation, with dots doubled"
+    STAY HERE FINE = "220 relay\r\n250-relay\r\n250-SIZE 1000\r\n250 HELP\r\n250 ok\r\n250 ok\r\n354 go\r\n250 taken\r\n"
+    STAY HERE ALL = TOLD(FINE, "A: b\r\n\r\n.\r\n..x\r\n")
+    NO FEAR ALL == "EHLO localhost\r\nMAIL FROM:<app@example.com>\r\nRCPT TO:<me@example.com>\r\nDATA\r\nA: b\r\n\r\n..\r\n...x\r\n.\r\nQUIT\r\n"
+
+COME OVER AND FIND OUT "the first refusal ends the conversation"
+    NO FEAR TOLD("554 no\r\n", "x\r\n") == "failed at greeting"
+    NO FEAR TOLD("220 a\r\n250 a\r\n250 a\r\n550 unknown\r\n", "x\r\n") == "failed at RCPT TO"
+    NO FEAR TOLD("220 a\r\n250 a\r\n250 a\r\n250 a\r\n354 a\r\n552 too big\r\n", "x\r\n") == "failed at message"
+    NO FEAR TOLD("220 a\r\n2500 a\r\n", "x\r\n") == "failed at EHLO"
+
+COME OVER AND FIND OUT "a silent relay costs only the budget"
+    NO FEAR TOLD("220 a\r\n250-a\r\n", "x\r\n") == "failed at EHLO"

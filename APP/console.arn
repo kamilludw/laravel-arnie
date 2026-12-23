@@ -50,7 +50,7 @@ DO IT LEARN IT WELL UNDO_MIGRATIONS(DB: int) (string, bool)
 
 ## How to call the console.
 TURN IT ON LEARN IT WELL USAGE() string
-    TAKE IT BACK "Usage: artisan migrate | migrate:status | migrate:rollback --force | route:list\n"
+    TAKE IT BACK "Usage: artisan migrate | migrate:status | migrate:rollback --force | route:list | key:generate\n"
 
 ## Run one console command. Returns the text to print and whether it worked.
 TURN IT ON DO IT LEARN IT WELL CONSOLE(DB: int, ARGUMENTS: [string]) (string, bool)

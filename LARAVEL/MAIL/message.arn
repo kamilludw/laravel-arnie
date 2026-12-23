@@ -1,0 +1,94 @@
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## A plain text message. FROM and TO are bare addresses.
+TURN IT ON WHAT'S IN THIS MESSAGE
+    FROM: string
+    TO: string
+    SUBJECT: string
+    TEXT: string
+
+## Whether TEXT is one bare address in ASCII, the only kind that COMPOSE accepts.
+TURN IT ON LEARN IT WELL IS_ADDRESS(TEXT: string) bool
+    STAY HERE PARTS = string.parseAddressList(TEXT)
+    TAKE IT BACK list.length(PARTS) == 2 && PARTS[0] == "" && PARTS[1] == TEXT
+
+LEARN IT WELL BASE64(TEXT: string) string
+    STAY HERE OUT = bytes.baseEncode(bytes.encode(TEXT), "base64")
+    WHAT IF THIS IS A DREAM OUT == NO CHANCE
+        # Unreachable: base64 is a valid mode.
+        TAKE IT BACK ""
+    TAKE IT BACK OUT
+
+# Whether TEXT may travel as it is: printable ASCII and line feeds.
+LEARN IT WELL IS_PLAIN(TEXT: string) bool
+    REPEAT CODE in string.codePoints(TEXT)
+        WHAT IF THIS IS A DREAM CODE != 10 && (CODE < 32 || CODE > 126)
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+# TEXT as encoded words of at most 75 characters, cut between code points. Base64 leaves
+# no line break that could start another header.
+LEARN IT WELL ENCODED_WORDS(TEXT: string) string
+    LIQUID METAL WORDS: [string] = []
+    LIQUID METAL PART = ""
+    REPEAT LETTER in string.split(TEXT, "")
+        WHAT IF THIS IS A DREAM bytes.length(bytes.encode("{PART}{LETTER}")) > 45
+            WORDS = list.append(WORDS, "=?UTF-8?B?{BASE64(PART)}?=")
+            PART = ""
+        PART = "{PART}{LETTER}"
+    TAKE IT BACK string.join(list.append(WORDS, "=?UTF-8?B?{BASE64(PART)}?="), "\r\n ")
+
+LEARN IT WELL SUBJECT_LINE(TEXT: string) string
+    WHAT IF THIS IS A DREAM IS_PLAIN(TEXT) && string.search(TEXT, "\n") == NO CHANCE && string.search(TEXT, "=?") == NO CHANCE && string.length(TEXT) <= 60
+        TAKE IT BACK TEXT
+    TAKE IT BACK ENCODED_WORDS(TEXT)
+
+LEARN IT WELL WRAPPED(TEXT: string) string
+    STAY HERE DATA = bytes.encode(TEXT)
+    LIQUID METAL LINES: [string] = []
+    LIQUID METAL AT = 0
+    REPEAT AT < bytes.length(DATA)
+        LIQUID METAL END = AT + 76
+        WHAT IF THIS IS A DREAM END > bytes.length(DATA)
+            END = bytes.length(DATA)
+        STAY HERE LINE = string.decode(bytes.slice(DATA, AT, END))
+        WHAT IF THIS IS A DREAM LINE != NO CHANCE
+            LINES = list.append(LINES, LINE)
+        AT = END
+    TAKE IT BACK string.join(LINES, "\r\n")
+
+LEARN IT WELL HAS_LONG_LINE(TEXT: string) bool
+    REPEAT LINE in string.split(TEXT, "\n")
+        WHAT IF THIS IS A DREAM bytes.length(bytes.encode(LINE)) > 900
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+# Unix milliseconds in the form that mail headers use, or NO CHANCE outside years 1 to 9999.
+LEARN IT WELL MAIL_DATE(NOW: int) string?
+    STAY HERE ISO = time.format(NOW)
+    WHAT IF THIS IS A DREAM ISO == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    STAY HERE HALVES = string.split(ISO, "T")
+    STAY HERE DAY = string.split(HALVES[0], "-")
+    STAY HERE MONTH = int.parse(DAY[1])
+    WHAT IF THIS IS A DREAM MONTH == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    STAY HERE NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    TAKE IT BACK "{DAY[2]} {NAMES[MONTH - 1]} {DAY[0]} {string.split(HALVES[1], ".")[0]} +0000"
+
+## The message as it goes over the wire. ID makes its Message-ID unique. Absent when an
+## address is not a bare one, so neither can smuggle in another recipient or header.
+TURN IT ON LEARN IT WELL COMPOSE(ITEM: MESSAGE, ID: string, NOW: int) string?
+    STAY HERE DATE = MAIL_DATE(NOW)
+    WHAT IF THIS IS A DREAM DATE == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM !IS_ADDRESS(ITEM.FROM) || !IS_ADDRESS(ITEM.TO)
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL ENCODING = "7bit"
+    LIQUID METAL BODY = string.replace(ITEM.TEXT, "\n", "\r\n")
+    WHAT IF THIS IS A DREAM !IS_PLAIN(ITEM.TEXT) || HAS_LONG_LINE(ITEM.TEXT)
+        ENCODING = "base64"
+        BODY = WRAPPED(BASE64(BODY))
+    STAY HERE DOMAIN = string.split(ITEM.FROM, "@")[1]
+    # Auto-Submitted keeps holiday replies from answering.
+    TAKE IT BACK "From: {ITEM.FROM}\r\nTo: {ITEM.TO}\r\nSubject: {SUBJECT_LINE(ITEM.SUBJECT)}\r\nDate: {DATE}\r\nMessage-ID: <{ID}@{DOMAIN}>\r\nAuto-Submitted: auto-generated\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: {ENCODING}\r\n\r\n{BODY}\r\n"

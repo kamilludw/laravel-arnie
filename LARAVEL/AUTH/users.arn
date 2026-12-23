@@ -8,13 +8,15 @@ I HAVE DETAILED FILES LARAVEL.SUPPORT
 
 ## A user without the password hash, so it cannot leak into a response. VERSION grows with
 ## every password change. Whatever was issued under an older version no longer works.
-## ABILITIES limits what an API token may do, see CAN.
+## ABILITIES limits what an API token may do, see CAN. VERIFIED_AT is when the user proved
+## that the address is theirs, in Unix milliseconds.
 TURN IT ON WHAT'S IN THIS USER
     ID: int
     NAME: string
     EMAIL: string
     VERSION: int
     ABILITIES: [string]
+    VERIFIED_AT: int?
 
 ## Whether the user, or the API token they came with, has an ability. `*` stands for all.
 TURN IT ON LEARN IT WELL CAN(WHO: USER, ABILITY: string) bool
@@ -46,6 +48,14 @@ TURN IT ON LEARN IT WELL VERSION_UP() [string]
 TURN IT ON LEARN IT WELL VERSION_DOWN() [string]
     TAKE IT BACK [SCHEMA.DROP_COLUMN("personal_access_tokens", "user_version"), SCHEMA.DROP_COLUMN("users", "version")]
 
+## The statements that record who has verified their address. Run them after USERS_TABLE.
+TURN IT ON LEARN IT WELL VERIFIED_UP() [string]
+    TAKE IT BACK SCHEMA.ADD("users", [SCHEMA.TIMESTAMP("email_verified_at").NULLABLE()])
+
+## The statements that undo VERIFIED_UP.
+TURN IT ON LEARN IT WELL VERIFIED_DOWN() [string]
+    TAKE IT BACK [SCHEMA.DROP_COLUMN("users", "email_verified_at")]
+
 LEARN IT WELL FAILURE(ERR: IoError) PROBLEM
     TAKE IT BACK PROBLEM.FAILED(SUPPORT.ERROR_NAME(ERR))
 
@@ -59,7 +69,7 @@ LEARN IT WELL HASH_FAILURE(ERR: HASHING.PROBLEM) PROBLEM
             TAKE IT BACK PROBLEM.FAILED("htpasswd")
 
 LEARN IT WELL NOBODY() USER
-    TAKE IT BACK USER(ID = 0, NAME = "", EMAIL = "", VERSION = 0, ABILITIES = [])
+    TAKE IT BACK USER(ID = 0, NAME = "", EMAIL = "", VERSION = 0, ABILITIES = [], VERIFIED_AT = NO CHANCE)
 
 LEARN IT WELL TEXT_IN(CELL: DATABASE.CELL) string
     HOW DO I LOOK CELL
@@ -84,13 +94,16 @@ LEARN IT WELL BY_COLUMN(COLUMN: string, VALUE: DATABASE.CELL) DATABASE.QUERY
 
 # Returns the user and the password hash.
 DO IT LEARN IT WELL LOAD(DB: int, QUERY: DATABASE.QUERY) (USER, string, PROBLEM?)
-    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, QUERY.SELECT(["id", "name", "email", "password", "version"]))
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, QUERY.SELECT(["id", "name", "email", "password", "version", "email_verified_at"]))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NOBODY(), "", FAILURE(ERR)
     WHAT IF THIS IS A DREAM list.length(ROWS) == 0
         TAKE IT BACK NOBODY(), "", PROBLEM.MISSING
     STAY HERE CELLS = ROWS[0].CELLS
-    TAKE IT BACK USER(ID = NUMBER_IN(CELLS[0]), NAME = TEXT_IN(CELLS[1]), EMAIL = TEXT_IN(CELLS[2]), VERSION = NUMBER_IN(CELLS[4]), ABILITIES = ["*"]), TEXT_IN(CELLS[3]), NO CHANCE
+    LIQUID METAL VERIFIED_AT: int? = NO CHANCE
+    WHAT IF THIS IS A DREAM CELLS[5] != DATABASE.CELL.NIL
+        VERIFIED_AT = NUMBER_IN(CELLS[5])
+    TAKE IT BACK USER(ID = NUMBER_IN(CELLS[0]), NAME = TEXT_IN(CELLS[1]), EMAIL = TEXT_IN(CELLS[2]), VERSION = NUMBER_IN(CELLS[4]), ABILITIES = ["*"], VERIFIED_AT = VERIFIED_AT), TEXT_IN(CELLS[3]), NO CHANCE
 
 ## Find a user by id, or MISSING.
 TURN IT ON DO IT LEARN IT WELL FIND(DB: int, ID: int) (USER, PROBLEM?)
@@ -151,7 +164,7 @@ TURN IT ON DO IT LEARN IT WELL REGISTER(DB: int, NAME: string, EMAIL: string, PA
     STAY HERE ID, ERR = ADD(DB, VALUES, ADDRESS)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NOBODY(), ERR
-    TAKE IT BACK USER(ID = ID, NAME = NAME, EMAIL = ADDRESS, VERSION = 1, ABILITIES = ["*"]), NO CHANCE
+    TAKE IT BACK USER(ID = ID, NAME = NAME, EMAIL = ADDRESS, VERSION = 1, ABILITIES = ["*"], VERIFIED_AT = NO CHANCE), NO CHANCE
 
 # A valid hash at the given cost whose password nobody knows.
 LEARN IT WELL DECOY(COST: int) string
@@ -203,7 +216,7 @@ DO IT LEARN IT WELL REPLACE_HASH(DB: int, OWNER: USER, HASH: string, NOW: int) (
         TAKE IT BACK NEGATIVE, UPDATE_ERR
     WHAT IF THIS IS A DREAM COUNT == 0
         TAKE IT BACK NEGATIVE, NO CHANCE
-    REPEAT NAME in ["personal_access_tokens", "remember_tokens"]
+    REPEAT NAME in ["personal_access_tokens", "remember_tokens", "password_reset_tokens"]
         STAY HERE _, DELETE_ERR = DATABASE.AFFECT(DB, DATABASE.TABLE(NAME).WHERE("user_id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(OWNER.ID)).DELETE())
         WHAT IF THIS IS A DREAM DELETE_ERR != NO CHANCE
             TAKE IT BACK NEGATIVE, DELETE_ERR
@@ -241,4 +254,16 @@ TURN IT ON DO IT LEARN IT WELL CHANGE_PASSWORD(DB: int, OWNER: USER, CURRENT: st
         TAKE IT BACK NOBODY(), FAILURE(ERR)
     WHAT IF THIS IS A DREAM !DONE
         TAKE IT BACK NOBODY(), PROBLEM.BAD_CREDENTIALS
-    TAKE IT BACK USER(ID = OWNER.ID, NAME = OWNER.NAME, EMAIL = OWNER.EMAIL, VERSION = OWNER.VERSION + 1, ABILITIES = OWNER.ABILITIES), NO CHANCE
+    TAKE IT BACK USER(ID = OWNER.ID, NAME = OWNER.NAME, EMAIL = OWNER.EMAIL, VERSION = OWNER.VERSION + 1, ABILITIES = OWNER.ABILITIES, VERIFIED_AT = OWNER.VERIFIED_AT), NO CHANCE
+
+## Record that the user's address is theirs and return the user with it. The first time
+## counts. MISSING when the address has changed since OWNER was loaded.
+TURN IT ON DO IT LEARN IT WELL VERIFY(DB: int, OWNER: USER, NOW: int) (USER, PROBLEM?)
+    STAY HERE MINE = BY_COLUMN("id", DATABASE.CELL.NUMBER(OWNER.ID)).WHERE("email", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(OWNER.EMAIL))
+    STAY HERE _, UPDATE_ERR = DATABASE.AFFECT(DB, MINE.WHERE("email_verified_at", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL).UPDATE([DATABASE.ASSIGN("email_verified_at", DATABASE.CELL.NUMBER(NOW)), DATABASE.ASSIGN("updated_at", DATABASE.CELL.NUMBER(NOW))]))
+    WHAT IF THIS IS A DREAM UPDATE_ERR != NO CHANCE
+        TAKE IT BACK NOBODY(), FAILURE(UPDATE_ERR)
+    STAY HERE FOUND, _, ERR = LOAD(DB, MINE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NOBODY(), ERR
+    TAKE IT BACK FOUND, NO CHANCE

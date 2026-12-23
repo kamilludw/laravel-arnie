@@ -49,7 +49,7 @@ DO IT LEARN IT WELL HOLDER(DB: int, TABLE: string, ABILITIES: string, TOKEN: str
     STAY HERE FOUND, FIND_ERR = RESUME(DB, NUMBER_IN(ROWS[0].CELLS[0]), NUMBER_IN(ROWS[0].CELLS[1]))
     WHAT IF THIS IS A DREAM FIND_ERR != NO CHANCE
         TAKE IT BACK NOBODY(), FIND_ERR
-    TAKE IT BACK USER(ID = FOUND.ID, NAME = FOUND.NAME, EMAIL = FOUND.EMAIL, VERSION = FOUND.VERSION, ABILITIES = string.split(TEXT_IN(ROWS[0].CELLS[2]), " ")), NO CHANCE
+    TAKE IT BACK USER(ID = FOUND.ID, NAME = FOUND.NAME, EMAIL = FOUND.EMAIL, VERSION = FOUND.VERSION, ABILITIES = string.split(TEXT_IN(ROWS[0].CELLS[2]), " "), VERIFIED_AT = FOUND.VERIFIED_AT), NO CHANCE
 
 ## The owner of an API token with its abilities, or MISSING when it is unknown, revoked or expired.
 TURN IT ON DO IT LEARN IT WELL BY_TOKEN(DB: int, TOKEN: string, NOW: int) (USER, PROBLEM?)
@@ -77,9 +77,9 @@ TURN IT ON DO IT LEARN IT WELL REVOKE_TOKEN(DB: int, USER_ID: int, ID: int) PROB
         TAKE IT BACK PROBLEM.MISSING
     TAKE IT BACK NO CHANCE
 
-## Delete the API and remember tokens that expired.
+## Delete the API, remember and password reset tokens that expired.
 TURN IT ON DO IT LEARN IT WELL SWEEP_TOKENS(DB: int, NOW: int) IoError?
-    REPEAT NAME in ["personal_access_tokens", "remember_tokens"]
+    REPEAT NAME in ["personal_access_tokens", "remember_tokens", "password_reset_tokens"]
         STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE(NAME).WHERE("expires_at", DATABASE.OPERATOR.AT_MOST, DATABASE.CELL.NUMBER(NOW)).DELETE())
         WHAT IF THIS IS A DREAM ERR != NO CHANCE
             TAKE IT BACK ERR

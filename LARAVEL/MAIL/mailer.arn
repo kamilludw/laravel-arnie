@@ -1,0 +1,109 @@
+## Where mail goes. FILE keeps only the latest message, at the path given. SMTP hands
+## messages to a relay on this port of this machine. arnie can reach no other host, so the
+## relay does the rest: TLS, signing and trying again.
+TURN IT ON WHAT THE HELL ARE YOU MAILER
+    FILE(string)
+    SMTP(int)
+
+# Milliseconds left until DEADLINE on the monotonic clock, zero when it has passed.
+DO IT LEARN IT WELL LEFT(DEADLINE: int) int
+    STAY HERE NOW = time.monotonic()
+    WHAT IF THIS IS A DREAM NOW == NO CHANCE
+        TAKE IT BACK 0
+    WHAT IF THIS IS A DREAM NOW >= DEADLINE
+        TAKE IT BACK 0
+    TAKE IT BACK DEADLINE - NOW
+
+# One reply line. Reading single bytes leaves whatever follows it in the socket.
+DO IT LEARN IT WELL READ_LINE(CONNECTION: int, DEADLINE: int) string?
+    LIQUID METAL DATA = bytes.encode("")
+    REPEAT bytes.length(DATA) < 1000
+        STAY HERE PART, ERR = ioTcpRead(CONNECTION, 1, LEFT(DEADLINE))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK NO CHANCE
+        WHAT IF THIS IS A DREAM bytes.length(PART) == 0
+            TAKE IT BACK NO CHANCE
+        DATA = bytes.concat(DATA, PART)
+        WHAT IF THIS IS A DREAM bytes.hasSuffix(DATA, bytes.encode("\r\n"))
+            TAKE IT BACK string.decode(DATA)
+    TAKE IT BACK NO CHANCE
+
+# Whether the relay answers with CODE. A reply can have several lines, `250-` marks all
+# but the last.
+DO IT LEARN IT WELL ANSWERS(CONNECTION: int, DEADLINE: int, CODE: string) bool
+    LIQUID METAL COUNT = 0
+    REPEAT COUNT < 100
+        STAY HERE LINE = READ_LINE(CONNECTION, DEADLINE)
+        WHAT IF THIS IS A DREAM LINE == NO CHANCE
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM !string.hasPrefix(LINE, "{CODE}-")
+            TAKE IT BACK string.hasPrefix(LINE, "{CODE} ") || LINE == "{CODE}\r\n"
+        COUNT += 1
+    TAKE IT BACK NEGATIVE
+
+DO IT LEARN IT WELL SAY(CONNECTION: int, DEADLINE: int, TEXT: string) bool
+    LIQUID METAL DATA = bytes.encode(TEXT)
+    REPEAT bytes.length(DATA) > 0
+        LIQUID METAL SIZE = bytes.length(DATA)
+        WHAT IF THIS IS A DREAM SIZE > 65536
+            SIZE = 65536
+        STAY HERE COUNT, ERR = ioTcpWrite(CONNECTION, bytes.slice(DATA, 0, SIZE), LEFT(DEADLINE))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM COUNT == 0
+            TAKE IT BACK NEGATIVE
+        DATA = bytes.slice(DATA, COUNT, bytes.length(DATA))
+    TAKE IT BACK AFFIRMATIVE
+
+# A line with a single dot ends the message, so every line that starts with one gets
+# another.
+LEARN IT WELL STUFFED(WIRE: string) string
+    TAKE IT BACK string.replace(WIRE, "\r\n.", "\r\n..")
+
+## Hand over a composed message on an open connection to a relay, within BUDGET
+## milliseconds. Returns the step that failed, absent when the relay took the message.
+TURN IT ON DO IT LEARN IT WELL DELIVER(CONNECTION: int, FROM: string, TO: string, WIRE: string, BUDGET: int) string?
+    STAY HERE START = time.monotonic()
+    WHAT IF THIS IS A DREAM START == NO CHANCE
+        TAKE IT BACK "clock"
+    STAY HERE DEADLINE = START + BUDGET
+    WHAT IF THIS IS A DREAM !ANSWERS(CONNECTION, DEADLINE, "220")
+        TAKE IT BACK "greeting"
+    WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "EHLO localhost\r\n") || !ANSWERS(CONNECTION, DEADLINE, "250")
+        TAKE IT BACK "EHLO"
+    WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "MAIL FROM:<{FROM}>\r\n") || !ANSWERS(CONNECTION, DEADLINE, "250")
+        TAKE IT BACK "MAIL FROM"
+    WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "RCPT TO:<{TO}>\r\n") || !ANSWERS(CONNECTION, DEADLINE, "250")
+        TAKE IT BACK "RCPT TO"
+    WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "DATA\r\n") || !ANSWERS(CONNECTION, DEADLINE, "354")
+        TAKE IT BACK "DATA"
+    WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "{STUFFED(WIRE)}.\r\n") || !ANSWERS(CONNECTION, DEADLINE, "250")
+        TAKE IT BACK "message"
+    # The relay has the message, so a failed goodbye changes nothing.
+    WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "QUIT\r\n")
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK NO CHANCE
+
+## Send a message now. Returns the cause for the log when that fails, absent otherwise.
+## The caller waits for the relay, at most ten seconds.
+TURN IT ON DO IT LEARN IT WELL SEND(TRANSPORT: MAILER, ITEM: MESSAGE, NOW: int) string?
+    STAY HERE ID = SUPPORT.RANDOM_TOKEN()
+    WHAT IF THIS IS A DREAM ID == NO CHANCE
+        TAKE IT BACK "no randomness"
+    STAY HERE WIRE = COMPOSE(ITEM, ID, NOW)
+    WHAT IF THIS IS A DREAM WIRE == NO CHANCE
+        TAKE IT BACK "bad address"
+    HOW DO I LOOK TRANSPORT
+        FILE(PATH)
+            STAY HERE WRITE_ERR = ioReplace(PATH, bytes.encode(WIRE))
+            WHAT IF THIS IS A DREAM WRITE_ERR != NO CHANCE
+                TAKE IT BACK "file {SUPPORT.ERROR_NAME(WRITE_ERR)}"
+            TAKE IT BACK NO CHANCE
+        SMTP(PORT)
+            STAY HERE CONNECTION, ERR = ioTcpConnect(PORT, 2000)
+            WHAT IF THIS IS A DREAM ERR != NO CHANCE
+                TAKE IT BACK "no relay on port {PORT}"
+            STAY HERE STEP = DELIVER(CONNECTION, ITEM.FROM, ITEM.TO, WIRE, 8000)
+            WHAT IF THIS IS A DREAM STEP != NO CHANCE
+                TAKE IT BACK "relay refused at {STEP}"
+            TAKE IT BACK NO CHANCE
