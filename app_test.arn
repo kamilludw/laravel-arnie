@@ -51,6 +51,16 @@ LEARN IT WELL CREDENTIALS(EMAIL: string, PASSWORD: string) string
 DO IT LEARN IT WELL MEMBER(DB: int, EMAIL: string) string
     TAKE IT BACK VISITOR(EXCHANGE(DB, "POST", "/register", GUEST(DB), ACCOUNT(EMAIL)))
 
+LEARN IT WELL REMEMBER_ME(EMAIL: string, FLAG: string) string
+    TAKE IT BACK "\{\"email\":\"{EMAIL}\",\"password\":\"pass word\",\"remember\":{FLAG}\}"
+
+LEARN IT WELL NEW_PASSWORD(CURRENT: string, NEW: string) string
+    TAKE IT BACK "\{\"current_password\":\"{CURRENT}\",\"password\":\"{NEW}\",\"password_confirmation\":\"{NEW}\"\}"
+
+# A browser that lost its session but kept the remember cookie.
+LEARN IT WELL KEPT(RAW: string) string
+    TAKE IT BACK "Cookie: remember={COOKIE_IN(RAW, "remember")}\r\n"
+
 DO IT LEARN IT WELL READY(DB: int) bool
     STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
     WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
@@ -295,12 +305,96 @@ COME OVER AND FIND OUT "API tokens work without cookies but cannot manage tokens
         NO FEAR CALL(DB, "DELETE", "/tokens/1", ME, "") == "204 "
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", BEARER, ""), "401")
 
+COME OVER AND FIND OUT "remember me brings back a lost session until logout"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR COOKIE_IN(EXCHANGE(DB, "POST", "/register", GUEST(DB), ACCOUNT("me@example.com")), "remember") == ""
+        NO FEAR COOKIE_IN(EXCHANGE(DB, "POST", "/login", GUEST(DB), REMEMBER_ME("me@example.com", "false")), "remember") == ""
+        STAY HERE IN = EXCHANGE(DB, "POST", "/login", GUEST(DB), REMEMBER_ME("me@example.com", "\"on\""))
+        NO FEAR string.search(IN, "Set-Cookie: remember={COOKIE_IN(IN, "remember")}; Path=/; Max-Age=34560000; SameSite=Lax; HttpOnly; Secure\r\n") != NO CHANCE
+        NO FEAR COOKIE_IN(EXCHANGE(DB, "GET", "/user", VISITOR(IN), ""), "remember") == ""
+        STAY HERE BACK = EXCHANGE(DB, "GET", "/user", KEPT(IN), "")
+        NO FEAR string.hasPrefix(BRIEF(BACK), "200 \{\"data\":\{\"id\":1,")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", VISITOR(BACK), "\{\"title\":\"x\"\}"), "201")
+        # The remember cookie alone does not excuse a write from the CSRF check.
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", KEPT(IN), "\{\"title\":\"x\"\}"), "419")
+        STAY HERE LEAVING = string.replace(VISITOR(BACK), "Cookie: ", "Cookie: remember={COOKIE_IN(IN, "remember")}; ")
+        STAY HERE OUT = EXCHANGE(DB, "POST", "/logout", LEAVING, "")
+        NO FEAR string.search(OUT, "Set-Cookie: remember=; Path=/; Max-Age=0;") != NO CHANCE
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", KEPT(IN), ""), "401")
+
+COME OVER AND FIND OUT "logout works when only the remember cookie is left"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE IN = EXCHANGE(DB, "POST", "/register", GUEST(DB), string.replace(ACCOUNT("me@example.com"), "\}", ",\"remember\":true\}"))
+        STAY HERE NEW_GUEST = string.replace(GUEST(DB), "Cookie: ", "Cookie: remember={COOKIE_IN(IN, "remember")}; ")
+        NO FEAR CALL(DB, "POST", "/logout", NEW_GUEST, "") == "204 "
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", KEPT(IN), ""), "401")
+
+COME OVER AND FIND OUT "a login replaces whoever the browser remembered"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR MEMBER(DB, "a@example.com") != "" && MEMBER(DB, "b@example.com") != ""
+        STAY HERE A = EXCHANGE(DB, "POST", "/login", GUEST(DB), REMEMBER_ME("a@example.com", "true"))
+        STAY HERE SHARED = string.replace(GUEST(DB), "Cookie: ", "Cookie: remember={COOKIE_IN(A, "remember")}; ")
+        STAY HERE B = EXCHANGE(DB, "POST", "/login", SHARED, REMEMBER_ME("b@example.com", "false"))
+        NO FEAR string.hasPrefix(BRIEF(B), "200 \{\"data\":\{\"id\":2,")
+        NO FEAR string.search(B, "Set-Cookie: remember=; Path=/; Max-Age=0;") != NO CHANCE
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", KEPT(A), ""), "401")
+
+COME OVER AND FIND OUT "changing the password keeps this browser and ends all others"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE OTHER = EXCHANGE(DB, "POST", "/register", GUEST(DB), string.replace(ACCOUNT("me@example.com"), "\}", ",\"remember\":true\}"))
+        STAY HERE HERE_IN = EXCHANGE(DB, "POST", "/login", GUEST(DB), REMEMBER_ME("me@example.com", "true"))
+        STAY HERE ME = string.replace(VISITOR(HERE_IN), "Cookie: ", "Cookie: remember={COOKIE_IN(HERE_IN, "remember")}; ")
+        STAY HERE MADE = CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"laptop\"\}")
+        STAY HERE BEARER = "Authorization: Bearer {string.split(string.cut(MADE, "\"token\":\"")[1], "\"")[0]}\r\n"
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", BEARER, ""), "200")
+        NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", BEARER, NEW_PASSWORD("pass word", "new password")), "419")
+        STAY HERE DONE = EXCHANGE(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new password"))
+        NO FEAR BRIEF(DONE) == "204 "
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", VISITOR(DONE), ""), "200")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", KEPT(DONE), ""), "200")
+        REPEAT OLD in [ME, KEPT(HERE_IN), VISITOR(OTHER), KEPT(OTHER), BEARER]
+            NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", OLD, ""), "401")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("me@example.com", "pass word")), "422")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("me@example.com", "new password")), "200")
+
+COME OVER AND FIND OUT "a password change needs the current password, five guesses a minute"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", GUEST(DB), NEW_PASSWORD("pass word", "new password")), "401")
+        NO FEAR CALL(DB, "PUT", "/user/password", ME, "\{\"password\":\"short\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"current_password\":[\"current_password is required.\"],\"password\":[\"password must be at least 8 characters.\",\"password does not match its confirmation.\"]\}\}"
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 5
+            COUNT += 1
+            NO FEAR CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("wrong", "new password")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"current_password\":[\"current_password is wrong.\"]\}\}"
+        NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new password")), "429")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200")
+
 COME OVER AND FIND OUT "every migration can be undone"
     STAY HERE DB, ERR = ioSqlOpen(":memory:")
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         NO FEAR READY(DB)
-        NO FEAR UNDONE(DB) == 5
+        NO FEAR UNDONE(DB) == 8
         NO FEAR SESSIONS(DB) == -1
         NO FEAR READY(DB)
 

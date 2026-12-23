@@ -1,0 +1,28 @@
+## The statements that create the remember tokens table. Run them after USERS_TABLE. Each
+## browser has its own token: one per user, as in Laravel, would have to be stored
+## readable to reach a second browser, and logging out would forget them all.
+TURN IT ON LEARN IT WELL REMEMBER_TABLE() [string]
+    TAKE IT BACK SCHEMA.CREATE("remember_tokens", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("user_id", "users").ON_DELETE(SCHEMA.ACTION.CASCADE).INDEX(), SCHEMA.INTEGER("user_version"), SCHEMA.STRING("token_hash", 64).UNIQUE(), SCHEMA.TIMESTAMP("expires_at").INDEX()])
+
+## Create a token that logs its browser in again for LIFETIME milliseconds. Only its hash
+## is stored.
+TURN IT ON DO IT LEARN IT WELL REMEMBER(DB: int, OWNER: USER, NOW: int, LIFETIME: int) (string, PROBLEM?)
+    STAY HERE TOKEN = SUPPORT.RANDOM_TOKEN()
+    WHAT IF THIS IS A DREAM TOKEN == NO CHANCE
+        TAKE IT BACK "", PROBLEM.FAILED("no randomness")
+    STAY HERE _, ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE("remember_tokens").INSERT([DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(OWNER.ID)), DATABASE.ASSIGN("user_version", DATABASE.CELL.NUMBER(OWNER.VERSION)), DATABASE.ASSIGN("token_hash", DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))), DATABASE.ASSIGN("expires_at", DATABASE.CELL.NUMBER(NOW + LIFETIME))]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "", FAILURE(ERR)
+    TAKE IT BACK TOKEN, NO CHANCE
+
+## The user a remember token belongs to, or MISSING when it is unknown or expired.
+TURN IT ON DO IT LEARN IT WELL RECALL(DB: int, TOKEN: string, NOW: int) (USER, PROBLEM?)
+    STAY HERE FOUND, ERR = HOLDER(DB, "remember_tokens", TOKEN, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NOBODY(), ERR
+    TAKE IT BACK FOUND, NO CHANCE
+
+## Make a remember token useless. An unknown one is no error.
+TURN IT ON DO IT LEARN IT WELL FORGET(DB: int, TOKEN: string) IoError?
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("remember_tokens").WHERE("token_hash", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))).DELETE())
+    TAKE IT BACK ERR

@@ -6,7 +6,7 @@ DO IT LEARN IT WELL READY(DB: int) bool
     STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
     WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
         TAKE IT BACK NEGATIVE
-    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = AUTH.USERS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = AUTH.TOKENS_TABLE(), DOWN = [])])
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = AUTH.USERS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = AUTH.TOKENS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = AUTH.VERSION_UP(), DOWN = []), DATABASE.MIGRATION(NAME = "4", UP = AUTH.REMEMBER_TABLE(), DOWN = [])])
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
@@ -46,8 +46,42 @@ DO IT LEARN IT WELL HASH_OF(DB: int) string
         NIL
             TAKE IT BACK ""
 
+# The user as version VERSION of their password knew them.
+LEARN IT WELL AS_OF(ID: int, VERSION: int) AUTH.USER
+    TAKE IT BACK AUTH.USER(ID = ID, NAME = "Al", EMAIL = "", VERSION = VERSION)
+
+DO IT LEARN IT WELL REMEMBERED(DB: int, USER: AUTH.USER) string
+    STAY HERE TOKEN, ERR = AUTH.REMEMBER(DB, USER, 0, 1000)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK TOKEN
+
+DO IT LEARN IT WELL RECALLED(DB: int, TOKEN: string, NOW: int) string
+    STAY HERE USER, ERR = AUTH.RECALL(DB, TOKEN, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK "{USER.ID} v{USER.VERSION}"
+
+DO IT LEARN IT WELL CHANGED(DB: int, USER: AUTH.USER, CURRENT: string, NEW: string) string
+    STAY HERE LATER, ERR = AUTH.CHANGE_PASSWORD(DB, USER, CURRENT, NEW, 4, 5)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK "{LATER.ID} v{LATER.VERSION}"
+
+DO IT LEARN IT WELL RESUMED(DB: int, ID: int, VERSION: int) string
+    STAY HERE USER, ERR = AUTH.RESUME(DB, ID, VERSION)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK "{USER.ID} v{USER.VERSION}"
+
+DO IT LEARN IT WELL COUNTED(DB: int, TABLE: string) int
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE(TABLE).SELECT(["id"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK list.length(ROWS)
+
 DO IT LEARN IT WELL ISSUED(DB: int, USER: int) string
-    STAY HERE GRANT, ERR = AUTH.ISSUE_TOKEN(DB, USER, "laptop", 0, 1000)
+    STAY HERE GRANT, ERR = AUTH.ISSUE_TOKEN(DB, AS_OF(USER, 1), "laptop", 0, 1000)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NAMED(ERR)
     TAKE IT BACK GRANT.TOKEN
@@ -64,7 +98,7 @@ DO IT LEARN IT WELL REVOKED(DB: int, USER: int, ID: int) string
         TAKE IT BACK NAMED(ERR)
     TAKE IT BACK "ok"
 
-DO IT LEARN IT WELL LISTED(DB: int, USER: int, NOW: int) string
+DO IT LEARN IT WELL LISTED(DB: int, USER: AUTH.USER, NOW: int) string
     STAY HERE ITEMS, ERR = AUTH.TOKENS_OF(DB, USER, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NAMED(ERR)
@@ -118,10 +152,66 @@ COME OVER AND FIND OUT "tokens identify their owner until they expire or are rev
         NO FEAR OWNER(DB, TOKEN, 999) == "2"
         NO FEAR OWNER(DB, TOKEN, 1000) == "missing"
         NO FEAR OWNER(DB, "nope", 0) == "missing" && OWNER(DB, "", 0) == "missing"
-        NO FEAR LISTED(DB, 2, 999) == "1 laptop 1000;"
-        NO FEAR LISTED(DB, 1, 999) == "" && LISTED(DB, 2, 1000) == ""
+        NO FEAR LISTED(DB, AS_OF(2, 1), 999) == "1 laptop 1000;"
+        NO FEAR LISTED(DB, AS_OF(1, 1), 999) == "" && LISTED(DB, AS_OF(2, 1), 1000) == ""
         NO FEAR REVOKED(DB, 1, 1) == "missing"
         NO FEAR OWNER(DB, TOKEN, 1) == "2"
         NO FEAR REVOKED(DB, 2, 1) == "ok"
         NO FEAR OWNER(DB, TOKEN, 1) == "missing"
         NO FEAR ISSUED(DB, 99) == "failed"
+
+COME OVER AND FIND OUT "a remember token recalls its user until it expires or is forgotten"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REGISTER(DB, "me@example.com") == "1 Al me@example.com"
+        STAY HERE PHONE = REMEMBERED(DB, AS_OF(1, 1))
+        STAY HERE LAPTOP = REMEMBERED(DB, AS_OF(1, 1))
+        NO FEAR string.length(PHONE) == 54 && PHONE != LAPTOP
+        NO FEAR RECALLED(DB, PHONE, 999) == "1 v1" && RECALLED(DB, LAPTOP, 999) == "1 v1"
+        NO FEAR RECALLED(DB, PHONE, 1000) == "missing"
+        NO FEAR RECALLED(DB, "", 0) == "missing" && RECALLED(DB, "nope", 0) == "missing"
+        NO FEAR OWNER(DB, PHONE, 0) == "missing"
+        NO FEAR RECALLED(DB, ISSUED(DB, 1), 0) == "missing"
+        NO FEAR AUTH.FORGET(DB, PHONE) == NO CHANCE
+        NO FEAR RECALLED(DB, PHONE, 0) == "missing" && RECALLED(DB, LAPTOP, 0) == "1 v1"
+        NO FEAR AUTH.SWEEP_TOKENS(DB, 999) == NO CHANCE
+        NO FEAR COUNTED(DB, "remember_tokens") == 1 && COUNTED(DB, "personal_access_tokens") == 1
+        NO FEAR AUTH.SWEEP_TOKENS(DB, 1000) == NO CHANCE
+        NO FEAR COUNTED(DB, "remember_tokens") == 0 && COUNTED(DB, "personal_access_tokens") == 0
+
+COME OVER AND FIND OUT "a new password ends every older login and token of that user only"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REGISTER(DB, "a@example.com") == "1 Al a@example.com"
+        NO FEAR REGISTER(DB, "b@example.com") == "2 Al b@example.com"
+        STAY HERE API = ISSUED(DB, 1)
+        STAY HERE KEPT = REMEMBERED(DB, AS_OF(1, 1))
+        STAY HERE OTHER = ISSUED(DB, 2)
+        STAY HERE OTHER_KEPT = REMEMBERED(DB, AS_OF(2, 1))
+        NO FEAR CHANGED(DB, AS_OF(1, 1), "wrong", "new password") == "bad credentials"
+        NO FEAR RESUMED(DB, 1, 1) == "1 v1" && OWNER(DB, API, 1) == "1"
+        NO FEAR CHANGED(DB, AS_OF(1, 1), "pass word", "new password") == "1 v2"
+        NO FEAR RESUMED(DB, 1, 1) == "missing" && RESUMED(DB, 1, 2) == "1 v2"
+        NO FEAR OWNER(DB, API, 1) == "missing" && RECALLED(DB, KEPT, 1) == "missing"
+        NO FEAR OWNER(DB, OTHER, 1) == "2" && RECALLED(DB, OTHER_KEPT, 1) == "2 v1"
+        NO FEAR LOGIN(DB, "a@example.com", "pass word", 4) == "bad credentials"
+        NO FEAR LOGIN(DB, "a@example.com", "new password", 4) == "1"
+        NO FEAR LOGIN(DB, "b@example.com", "pass word", 4) == "2"
+
+COME OVER AND FIND OUT "a request that was running during a password change gains nothing"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REGISTER(DB, "me@example.com") == "1 Al me@example.com"
+        NO FEAR CHANGED(DB, AS_OF(1, 1), "pass word", "new password") == "1 v2"
+        NO FEAR OWNER(DB, ISSUED(DB, 1), 1) == "missing"
+        NO FEAR LISTED(DB, AS_OF(1, 2), 1) == ""
+        NO FEAR RECALLED(DB, REMEMBERED(DB, AS_OF(1, 1)), 1) == "missing"
+        NO FEAR CHANGED(DB, AS_OF(1, 1), "new password", "their password") == "bad credentials"
+        NO FEAR CHANGED(DB, AS_OF(9, 1), "pass word", "new password") == "missing"
+        NO FEAR LOGIN(DB, "me@example.com", "new password", 4) == "1"

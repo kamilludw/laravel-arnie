@@ -97,3 +97,22 @@ TURN IT ON LEARN IT WELL INPUT(TARGET: string, CONTENT_TYPE: string, BODY: strin
     WHAT IF THIS IS A DREAM TYPE == "application/x-www-form-urlencoded"
         TAKE IT BACK FORM_FIELDS(FIELDS, BODY)
     TAKE IT BACK FIELDS
+
+## Whether a field is switched on: true, 1, "on" or "yes". Everything else is off, so use
+## it for checkboxes and not for validation.
+TURN IT ON LEARN IT WELL IS_ON(FIELDS: {string: FIELD}, NAME: string) bool
+    STAY HERE FOUND = FIELDS[NAME]
+    WHAT IF THIS IS A DREAM FOUND == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    HOW DO I LOOK FOUND.VALUE
+        BOOLEAN(FLAG)
+            TAKE IT BACK FLAG
+        NUMBER(N)
+            TAKE IT BACK N == 1
+        TEXT(S)
+            STAY HERE WORD = SUPPORT.LOWER(S)
+            TAKE IT BACK WORD == "1" || WORD == "true" || WORD == "on" || WORD == "yes"
+        NIL
+            TAKE IT BACK NEGATIVE
+        OTHER(_)
+            TAKE IT BACK NEGATIVE

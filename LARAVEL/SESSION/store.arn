@@ -4,13 +4,19 @@ I HAVE DETAILED FILES LARAVEL.SCHEMA
 
 I HAVE DETAILED FILES LARAVEL.SUPPORT
 
+## Who is logged in. VERSION is the user's when they logged in: a caller that finds
+## another one now must treat the visitor as a guest.
+TURN IT ON WHAT'S IN THIS LOGIN
+    USER: int
+    VERSION: int
+
 ## A visitor's session during one request. ROW is absent until the first save. FLASHED
 ## came from the previous request and NEXT goes to the following one.
 TURN IT ON WHAT'S IN THIS SESSION
     ROW: int?
     TOKEN: string
     CSRF: string
-    USER: int?
+    LOGIN: LOGIN?
     DATA: {string: string}
     FLASHED: {string: string}
     NEXT: {string: string}
@@ -18,6 +24,16 @@ TURN IT ON WHAT'S IN THIS SESSION
 ## The statements that create the sessions table. Deleting a user ends their sessions.
 TURN IT ON LEARN IT WELL TABLE(USERS: string) [string]
     TAKE IT BACK SCHEMA.CREATE("sessions", [SCHEMA.ID(), SCHEMA.STRING("token_hash", 64).UNIQUE(), SCHEMA.STRING("csrf", 64), SCHEMA.FOREIGN_ID("user_id", USERS).NULLABLE().ON_DELETE(SCHEMA.ACTION.CASCADE).INDEX(), SCHEMA.TEXT("data"), SCHEMA.TEXT("flash"), SCHEMA.TIMESTAMP("last_activity").INDEX()])
+
+## The statements that make a session remember the user's version. Run them after TABLE.
+TURN IT ON LEARN IT WELL VERSION_UP() [string]
+    # Nullable, so a session without a version is a guest's.
+    STAY HERE ADDED = SCHEMA.ADD("sessions", [SCHEMA.INTEGER("user_version").NULLABLE()])
+    TAKE IT BACK [ADDED[0], "update sessions set user_version = 1 where user_id is not null"]
+
+## The statement that undoes VERSION_UP.
+TURN IT ON LEARN IT WELL VERSION_DOWN() [string]
+    TAKE IT BACK [SCHEMA.DROP_COLUMN("sessions", "user_version")]
 
 LEARN IT WELL ENCODED(VALUES: {string: string}) string
     LIQUID METAL TOKENS = ["\{"]
@@ -61,16 +77,23 @@ LEARN IT WELL NUMBER_IN(CELL: DATABASE.CELL) int?
         NIL
             TAKE IT BACK NO CHANCE
 
-LEARN IT WELL USER_CELL(USER: int?) DATABASE.CELL
+LEARN IT WELL LOGIN_IN(USER: int?, VERSION: int?) LOGIN?
     WHAT IF THIS IS A DREAM USER == NO CHANCE
-        TAKE IT BACK DATABASE.CELL.NIL
-    TAKE IT BACK DATABASE.CELL.NUMBER(USER)
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM VERSION == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK LOGIN(USER = USER, VERSION = VERSION)
+
+LEARN IT WELL LOGIN_CHANGES(WHO: LOGIN?) [DATABASE.ASSIGNMENT]
+    WHAT IF THIS IS A DREAM WHO == NO CHANCE
+        TAKE IT BACK [DATABASE.ASSIGN("user_id", DATABASE.CELL.NIL), DATABASE.ASSIGN("user_version", DATABASE.CELL.NIL)]
+    TAKE IT BACK [DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(WHO.USER)), DATABASE.ASSIGN("user_version", DATABASE.CELL.NUMBER(WHO.VERSION))]
 
 LEARN IT WELL SESSIONS() DATABASE.QUERY
     TAKE IT BACK DATABASE.TABLE("sessions")
 
 LEARN IT WELL NOTHING() SESSION
-    TAKE IT BACK SESSION(ROW = NO CHANCE, TOKEN = "", CSRF = "", USER = NO CHANCE, DATA = {}, FLASHED = {}, NEXT = {})
+    TAKE IT BACK SESSION(ROW = NO CHANCE, TOKEN = "", CSRF = "", LOGIN = NO CHANCE, DATA = {}, FLASHED = {}, NEXT = {})
 
 DO IT LEARN IT WELL FRESH(DATA: {string: string}, NEXT: {string: string}) (SESSION, IoError?)
     STAY HERE TOKEN = SUPPORT.RANDOM_TOKEN()
@@ -79,7 +102,7 @@ DO IT LEARN IT WELL FRESH(DATA: {string: string}, NEXT: {string: string}) (SESSI
         TAKE IT BACK NOTHING(), IoError.Read
     WHAT IF THIS IS A DREAM CSRF == NO CHANCE
         TAKE IT BACK NOTHING(), IoError.Read
-    TAKE IT BACK SESSION(ROW = NO CHANCE, TOKEN = TOKEN, CSRF = CSRF, USER = NO CHANCE, DATA = DATA, FLASHED = {}, NEXT = NEXT), NO CHANCE
+    TAKE IT BACK SESSION(ROW = NO CHANCE, TOKEN = TOKEN, CSRF = CSRF, LOGIN = NO CHANCE, DATA = DATA, FLASHED = {}, NEXT = NEXT), NO CHANCE
 
 ## Load the session for a cookie token. An empty, unknown or expired token gives a new
 ## session with a new token: adopting the visitor's token would allow session fixation.
@@ -87,7 +110,7 @@ DO IT LEARN IT WELL FRESH(DATA: {string: string}, NEXT: {string: string}) (SESSI
 TURN IT ON DO IT LEARN IT WELL OPEN(DB: int, TOKEN: string, NOW: int, LIFETIME: int) (SESSION, IoError?)
     LIQUID METAL ROWS: [DATABASE.ROW] = []
     WHAT IF THIS IS A DREAM TOKEN != ""
-        STAY HERE FOUND, ERR = DATABASE.FETCH(DB, SESSIONS().WHERE("token_hash", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))).WHERE("last_activity", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW - LIFETIME)).SELECT(["id", "csrf", "user_id", "data", "flash"]))
+        STAY HERE FOUND, ERR = DATABASE.FETCH(DB, SESSIONS().WHERE("token_hash", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))).WHERE("last_activity", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW - LIFETIME)).SELECT(["id", "csrf", "user_id", "user_version", "data", "flash"]))
         WHAT IF THIS IS A DREAM ERR != NO CHANCE
             TAKE IT BACK NOTHING(), ERR
         ROWS = FOUND
@@ -97,14 +120,16 @@ TURN IT ON DO IT LEARN IT WELL OPEN(DB: int, TOKEN: string, NOW: int, LIFETIME: 
             TAKE IT BACK NOTHING(), NEW_ERR
         TAKE IT BACK NEW, NO CHANCE
     STAY HERE CELLS = ROWS[0].CELLS
-    TAKE IT BACK SESSION(ROW = NUMBER_IN(CELLS[0]), TOKEN = TOKEN, CSRF = TEXT_IN(CELLS[1]), USER = NUMBER_IN(CELLS[2]), DATA = DECODED(TEXT_IN(CELLS[3])), FLASHED = DECODED(TEXT_IN(CELLS[4])), NEXT = {}), NO CHANCE
+    TAKE IT BACK SESSION(ROW = NUMBER_IN(CELLS[0]), TOKEN = TOKEN, CSRF = TEXT_IN(CELLS[1]), LOGIN = LOGIN_IN(NUMBER_IN(CELLS[2]), NUMBER_IN(CELLS[3])), DATA = DECODED(TEXT_IN(CELLS[4])), FLASHED = DECODED(TEXT_IN(CELLS[5])), NEXT = {}), NO CHANCE
 
 ## Store the session at the end of a request and return whether it is still alive. If
 ## another request has ended it meanwhile, nothing is written, so a slow request cannot
 ## bring a logged-out session back. Do not send its cookie then: it would replace the
 ## visitor's newer one.
 TURN IT ON DO IT LEARN IT WELL SAVE(DB: int, ITEM: SESSION, NOW: int) (bool, IoError?)
-    STAY HERE CHANGES = [DATABASE.ASSIGN("user_id", USER_CELL(ITEM.USER)), DATABASE.ASSIGN("data", DATABASE.CELL.TEXT(ENCODED(ITEM.DATA))), DATABASE.ASSIGN("flash", DATABASE.CELL.TEXT(ENCODED(ITEM.NEXT))), DATABASE.ASSIGN("last_activity", DATABASE.CELL.NUMBER(NOW))]
+    LIQUID METAL CHANGES = LOGIN_CHANGES(ITEM.LOGIN)
+    REPEAT CHANGE in [DATABASE.ASSIGN("data", DATABASE.CELL.TEXT(ENCODED(ITEM.DATA))), DATABASE.ASSIGN("flash", DATABASE.CELL.TEXT(ENCODED(ITEM.NEXT))), DATABASE.ASSIGN("last_activity", DATABASE.CELL.NUMBER(NOW))]
+        CHANGES = list.append(CHANGES, CHANGE)
     STAY HERE ROW = ITEM.ROW
     WHAT IF THIS IS A DREAM ROW != NO CHANCE
         STAY HERE COUNT, UPDATE_ERR = DATABASE.AFFECT(DB, SESSIONS().WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ROW)).UPDATE(CHANGES))

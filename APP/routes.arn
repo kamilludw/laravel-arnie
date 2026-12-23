@@ -1,11 +1,12 @@
 LEARN IT WELL ROUTES() [ROUTING.ROUTE]
-    STAY HERE ACCOUNT = [ROUTING.GET("/sanctum/csrf-cookie", "csrf.cookie"), ROUTING.POST("/register", "register"), ROUTING.POST("/login", "login"), ROUTING.POST("/logout", "logout"), ROUTING.GET("/user", "user"), ROUTING.GET("/tokens", "tokens.index"), ROUTING.POST("/tokens", "tokens.store"), ROUTING.DELETE("/tokens/:int", "tokens.destroy")]
+    STAY HERE ACCOUNT = [ROUTING.GET("/sanctum/csrf-cookie", "csrf.cookie"), ROUTING.POST("/register", "register"), ROUTING.POST("/login", "login"), ROUTING.POST("/logout", "logout"), ROUTING.GET("/user", "user"), ROUTING.PUT("/user/password", "password.update"), ROUTING.GET("/tokens", "tokens.index"), ROUTING.POST("/tokens", "tokens.store"), ROUTING.DELETE("/tokens/:int", "tokens.destroy")]
     TAKE IT BACK ROUTING.RESOURCE(ACCOUNT, "tasks")
 
 # Every route not named here needs a user.
 LEARN IT WELL IS_OPEN_TO_GUESTS(NAME: string) bool
     TAKE IT BACK NAME == "csrf.cookie" || NAME == "register" || NAME == "login"
 
-# API tokens cannot manage tokens: a leaked one could otherwise replace itself for ever.
+# API tokens cannot manage tokens or the password: a leaked one could otherwise replace
+# itself for ever.
 LEARN IT WELL NEEDS_SESSION(NAME: string) bool
-    TAKE IT BACK IS_OPEN_TO_GUESTS(NAME) || NAME == "logout" || string.hasPrefix(NAME, "tokens.")
+    TAKE IT BACK IS_OPEN_TO_GUESTS(NAME) || NAME == "logout" || NAME == "password.update" || string.hasPrefix(NAME, "tokens.")

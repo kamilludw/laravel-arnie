@@ -35,13 +35,13 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
 | `RateLimiter` | `LARAVEL/LIMITER` |
-| Register, login, Sanctum-style API tokens | `LARAVEL/AUTH` |
+| Register, login, remember me, password change, Sanctum-style API tokens | `LARAVEL/AUTH` |
 | An application: routes, middleware, controllers | `APP`, `tasks.arn` |
 
 | Route | Access |
 |---|---|
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login` | anyone |
-| `POST /logout`, `GET /tokens`, `POST /tokens`, `DELETE /tokens/:int` | session |
+| `POST /logout`, `PUT /user/password`, `GET /tokens`, `POST /tokens`, `DELETE /tokens/:int` | session |
 | `GET /user`, `/tasks` resource | session or API token |
 
 ## Security
@@ -49,10 +49,12 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 * Passwords use bcrypt with cost 12. Ones over 72 bytes are refused, because bcrypt ignores the rest.
 * The database holds only SHA-256 digests of session and API tokens. Tokens carry 315 random bits.
 * Login replaces the session token. Logout deletes the session, and a request still running cannot bring it back.
+* Send `remember` with a login or registration to stay logged in for 400 days. Each browser has its own token, stored only as a digest, and logging out forgets that browser alone. Laravel keeps one readable token per user.
+* Changing the password ends every other session, remember token and API token of the user, including logins still running in another process. Laravel leaves API tokens alone.
 * A login for an unknown address takes as long as one for a known address.
-* Five login attempts a minute per address and client, 20 password hashes a minute per client.
+* Five login attempts a minute per address and client, five password changes a minute per user, 20 password hashes a minute per client.
 * Session writes need the CSRF token. Cookies are `SameSite=Lax`, and `Secure` unless switched off.
-* API tokens last 30 days and cannot create or revoke tokens.
+* API tokens last 30 days. They cannot create or revoke tokens or change the password.
 
 ## Running it
 
@@ -81,6 +83,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 
 ## Known limits
 
+* When a session has expired, the next write gets a 419 even if the browser is remembered. Fetch `/sanctum/csrf-cookie` and send it again.
 * One request at a time per process. A login holds it for about 0.35 seconds.
 * 32 idle connections block others for up to ten seconds. The proxy prevents this.
 * Bodies stop at 64 KiB in both directions. A larger response becomes a logged 500.

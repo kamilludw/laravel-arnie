@@ -123,3 +123,11 @@ COME OVER AND FIND OUT "an oversized body or invalid header becomes an empty 500
     STAY HERE INJECTED = EXCHANGE("GET /bad-header HTTP/1.1\r\nHost: t\r\n\r\n", NEGATIVE)
     NO FEAR string.hasPrefix(INJECTED, "HTTP/1.1 500")
     NO FEAR string.search(INJECTED, "X-Injected") == NO CHANCE
+
+COME OVER AND FIND OUT "a checkbox is on for true, 1, on and yes only"
+    STAY HERE ON = JSON_INPUT("\{\"a\":true,\"b\":1,\"c\":\"1\",\"d\":\"On\",\"e\":\"YES\",\"f\":\"true\"\}")
+    REPEAT NAME in ["a", "b", "c", "d", "e", "f"]
+        NO FEAR HTTP.IS_ON(ON, NAME)
+    STAY HERE OFF = JSON_INPUT("\{\"a\":false,\"b\":0,\"c\":\"0\",\"d\":\"off\",\"e\":null,\"f\":[true],\"g\":2,\"h\":\"\"\}")
+    REPEAT NAME in ["a", "b", "c", "d", "e", "f", "g", "h", "absent"]
+        NO FEAR !HTTP.IS_ON(OFF, NAME)
