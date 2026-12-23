@@ -48,7 +48,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | Translations with placeholders and plurals, `Accept-Language` | `LARAVEL/LANG` |
 | Notifications by mail and in the database | `LARAVEL/NOTIFICATION` |
 | Broadcasting: public, private and presence channels, client events, `toOthers`, a WebSocket server for the Pusher protocol like Reverb | `LARAVEL/BROADCASTING` |
-| `required required_if required_with required_without nullable string integer boolean min max between digits in same different confirmed email url uuid ip alpha:ascii alpha_num:ascii date before before_or_equal after after_or_equal unique exists`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
+| `required required_if required_unless required_with required_with_all required_without required_without_all present filled prohibited nullable accepted declined string integer boolean min max size gt gte lt lte between digits in not_in starts_with ends_with json same different confirmed email url uuid ip alpha:ascii alpha_num:ascii date before before_or_equal after after_or_equal unique exists`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
 | Query builder with joins, grouping, aggregates, distinct, unions, subqueries and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, `belongsToMany` with `attach`, `detach` and `sync`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
 | `paginate`, `simplePaginate`, `cursorPaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
@@ -319,6 +319,7 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * **`unique` and `exists` are a second step,** `VALIDATE_ROWS`, because `VALIDATE` cannot reach the database. They look only at fields that passed so far.
 * **`date` takes `2026-12-31`** or a time with its zone, not everything that PHP can read.
 * **`before` and `after` take a date or a field,** not `today`. Pass `time.format(NOW)` for that. When the other field holds no date, they fail.
+* **`gt` and its kin fail when the other field holds nothing to compare with.** They measure numbers beside `integer` and the length of text otherwise.
 * **Timestamps are Unix milliseconds** in integer columns.
 * **Session values are text.**
 

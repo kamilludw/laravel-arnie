@@ -244,3 +244,58 @@ COME OVER AND FIND OUT "ALPHA_ASCII and ALPHA_NUM_ASCII take nothing beyond thei
     NO FEAR ONE([VALIDATION.RULE.ALPHA_ASCII], "\{\"x\":\"a1\"\}") != "ok"
     REPEAT BAD in ["true", "false", "[]", "-1"]
         NO FEAR ONE([VALIDATION.RULE.ALPHA_NUM_ASCII], "\{\"x\":{BAD}\}") != "ok" && ONE([VALIDATION.RULE.ALPHA_ASCII], "\{\"x\":{BAD}\}") != "ok"
+
+COME OVER AND FIND OUT "a field can depend on every one of others or on a value"
+    STAY HERE WITH = [VALIDATION.RULE.REQUIRED_WITH_ALL("a,b")]
+    NO FEAR ONE(WITH, "\{\"a\":1\}") == "ok" && ONE(WITH, "\{\"a\":1,\"b\":2,\"x\":3\}") == "ok" && ONE(WITH, "\{\"a\":1,\"b\":2\}") == "X is required when a / b are all present."
+    STAY HERE WITHOUT = [VALIDATION.RULE.REQUIRED_WITHOUT_ALL("a,b")]
+    NO FEAR ONE(WITHOUT, "\{\"a\":1\}") == "ok" && ONE(WITHOUT, "\{\"x\":1\}") == "ok" && ONE(WITHOUT, "\{\"a\":null\}") == "X is required when a / b are all missing."
+    STAY HERE UNLESS = [VALIDATION.RULE.REQUIRED_UNLESS("a_b", "0")]
+    NO FEAR ONE(UNLESS, "\{\"a_b\":false\}") == "ok" && ONE(UNLESS, "\{\"a_b\":\"0\"\}") == "ok" && ONE(UNLESS, "\{\"x\":1\}") == "ok"
+    NO FEAR ONE(UNLESS, "\{\"a_b\":1\}") == "X is required unless a b is 0." && ONE(UNLESS, "\{\}") != "ok"
+
+COME OVER AND FIND OUT "ACCEPTED and DECLINED want an answer"
+    REPEAT YES in ["true", "1", "\"1\"", "\"true\"", "\"on\"", "\"yes\""]
+        NO FEAR ONE([VALIDATION.RULE.ACCEPTED], "\{\"x\":{YES}\}") == "ok" && ONE([VALIDATION.RULE.DECLINED], "\{\"x\":{YES}\}") == "X must be declined."
+    REPEAT NO in ["false", "0", "\"0\"", "\"false\"", "\"off\"", "\"no\""]
+        NO FEAR ONE([VALIDATION.RULE.DECLINED], "\{\"x\":{NO}\}") == "ok" && ONE([VALIDATION.RULE.ACCEPTED], "\{\"x\":{NO}\}") == "X must be accepted."
+    REPEAT NEITHER in ["\{\}", "\{\"x\":null\}", "\{\"x\":\"\"\}", "\{\"x\":2\}", "\{\"x\":[1]\}"]
+        NO FEAR ONE([VALIDATION.RULE.ACCEPTED], NEITHER) == "X must be accepted." && ONE([VALIDATION.RULE.DECLINED], NEITHER) == "X must be declined."
+
+COME OVER AND FIND OUT "a field can be unwanted, wanted or wanted with a value"
+    NO FEAR ONE([VALIDATION.RULE.PROHIBITED], "\{\}") == "ok" && ONE([VALIDATION.RULE.PROHIBITED], "\{\"x\":\"\"\}") == "ok" && ONE([VALIDATION.RULE.PROHIBITED], "\{\"x\":0\}") == "X is not allowed."
+    NO FEAR ONE([VALIDATION.RULE.PRESENT], "\{\}") == "X must be sent." && ONE([VALIDATION.RULE.PRESENT], "\{\"x\":null\}") == "ok" && ONE([VALIDATION.RULE.PRESENT], "\{\"x\":1\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.FILLED], "\{\}") == "ok" && ONE([VALIDATION.RULE.FILLED], "\{\"x\":null\}") == "X must have a value." && ONE([VALIDATION.RULE.FILLED], "\{\"x\":0\}") == "ok"
+
+COME OVER AND FIND OUT "sizes are compared with a number or with another field"
+    NO FEAR ONE([VALIDATION.RULE.SIZE(2)], "\{\"x\":\"żó\"\}") == "ok" && ONE([VALIDATION.RULE.SIZE(1)], "\{\"x\":\"żó\"\}") == "X must have 1 character." && ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.SIZE(2)], "\{\"x\":22\}") == "X must be 2."
+    # The value against three, as a number and as a text of that length.
+    REPEAT CASE in ["2 abc 12", "3 abc 123", "4 abc 1234"]
+        STAY HERE PARTS = string.split(CASE, " ")
+        STAY HERE NUMBER = "\{\"x\":{PARTS[0]},\"a\":\"3\"\}"
+        STAY HERE TEXT = "\{\"x\":\"{PARTS[2]}\",\"a\":\"{PARTS[1]}\"\}"
+        STAY HERE LESS = PARTS[0] == "2"
+        STAY HERE MORE = PARTS[0] == "4"
+        REPEAT OTHER in ["3", "a"]
+            NO FEAR (ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.GT(OTHER)], NUMBER) == "ok") == MORE && (ONE([VALIDATION.RULE.GT(OTHER)], TEXT) == "ok") == MORE
+            NO FEAR (ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.GTE(OTHER)], NUMBER) == "ok") == !LESS && (ONE([VALIDATION.RULE.GTE(OTHER)], TEXT) == "ok") == !LESS
+            NO FEAR (ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.LT(OTHER)], NUMBER) == "ok") == LESS && (ONE([VALIDATION.RULE.LT(OTHER)], TEXT) == "ok") == LESS
+            NO FEAR (ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.LTE(OTHER)], NUMBER) == "ok") == !MORE && (ONE([VALIDATION.RULE.LTE(OTHER)], TEXT) == "ok") == !MORE
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.GT("a")], "\{\"x\":1,\"a\":5\}") == "X must be greater than 5." && ONE([VALIDATION.RULE.GT("a")], "\{\"x\":\"b\",\"a\":\"c\"\}") == "X must have more than 1 character."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.LT("1")], "\{\"x\":1\}") == "X must be less than 1." && ONE([VALIDATION.RULE.LT("2")], "\{\"x\":\"bc\"\}") == "X must have less than 2 characters."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.GTE("2")], "\{\"x\":1\}") == "X must be at least 2." && ONE([VALIDATION.RULE.LTE("1")], "\{\"x\":\"bc\"\}") == "X must be at most 1 character."
+    REPEAT OTHER in ["null", "\"b\"", "[]"]
+        NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.LT("a_b")], "\{\"x\":1,\"a_b\":{OTHER}\}") == "X cannot be compared with a b."
+    REPEAT OTHER in ["null", "7", "[]"]
+        NO FEAR ONE([VALIDATION.RULE.LT("a_b")], "\{\"x\":\"\",\"y\":0,\"a_b\":{OTHER}\}") == "X cannot be compared with a b."
+
+COME OVER AND FIND OUT "both ends and unwanted values"
+    NO FEAR ONE([VALIDATION.RULE.STARTS_WITH("ab,cd")], "\{\"x\":\"cde\"\}") == "ok" && ONE([VALIDATION.RULE.STARTS_WITH("ab,cd")], "\{\"x\":\"xab\"\}") == "X must start with ab / cd."
+    NO FEAR ONE([VALIDATION.RULE.ENDS_WITH("ab,cd")], "\{\"x\":\"xab\"\}") == "ok" && ONE([VALIDATION.RULE.ENDS_WITH("ab,cd")], "\{\"x\":\"cde\"\}") == "X must end with ab / cd."
+    NO FEAR ONE([VALIDATION.RULE.NOT_IN("a,1")], "\{\"x\":\"b\"\}") == "ok" && ONE([VALIDATION.RULE.NOT_IN("a,1")], "\{\"x\":1\}") == "X is not an allowed value."
+
+COME OVER AND FIND OUT "JSON takes a text that holds one value"
+    REPEAT GOOD in ["1", "null", "[1, 2]", "\\\"a\\\"", "\{\\\"a\\\": []\}"]
+        NO FEAR ONE([VALIDATION.RULE.JSON], "\{\"x\":\"{GOOD}\"\}") == "ok"
+    REPEAT BAD in ["\"a\"", "\"[1,]\"", "\"1 2\"", "1", "\{\"a\":1\}", "[]", "true"]
+        NO FEAR ONE([VALIDATION.RULE.JSON], "\{\"x\":{BAD}\}") == "X must be JSON."
