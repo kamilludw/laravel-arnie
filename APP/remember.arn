@@ -26,7 +26,7 @@ LEARN IT WELL FORGETTING(CALL: CONTEXT, REPLY: HTTP.RESPONSE) HTTP.RESPONSE
 
 # Stands in for the user beside an error.
 LEARN IT WELL NO_ONE() AUTH.USER
-    TAKE IT BACK AUTH.USER(ID = 0, NAME = "", EMAIL = "", VERSION = 0)
+    TAKE IT BACK AUTH.USER(ID = 0, NAME = "", EMAIL = "", VERSION = 0, ABILITIES = [])
 
 # Log a guest in through the remember cookie. The cookie of an unknown token is left
 # alone: another request may have replaced it since this one was sent.

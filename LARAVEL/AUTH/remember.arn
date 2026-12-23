@@ -17,7 +17,7 @@ TURN IT ON DO IT LEARN IT WELL REMEMBER(DB: int, OWNER: USER, NOW: int, LIFETIME
 
 ## The user a remember token belongs to, or MISSING when it is unknown or expired.
 TURN IT ON DO IT LEARN IT WELL RECALL(DB: int, TOKEN: string, NOW: int) (USER, PROBLEM?)
-    STAY HERE FOUND, ERR = HOLDER(DB, "remember_tokens", TOKEN, NOW)
+    STAY HERE FOUND, ERR = HOLDER(DB, "remember_tokens", "'*'", TOKEN, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NOBODY(), ERR
     TAKE IT BACK FOUND, NO CHANCE

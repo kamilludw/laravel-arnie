@@ -1,0 +1,18 @@
+I HAVE DETAILED FILES LARAVEL.HTTP
+
+## What a policy answers. DENY gives the reason to the client. HIDE pretends that the
+## record does not exist.
+TURN IT ON WHAT THE HELL ARE YOU DECISION
+    ALLOW
+    DENY(string)
+    HIDE
+
+## The response to a decision that stops the request, absent for ALLOW.
+TURN IT ON LEARN IT WELL REFUSAL(ANSWER: DECISION) HTTP.RESPONSE?
+    HOW DO I LOOK ANSWER
+        ALLOW
+            TAKE IT BACK NO CHANCE
+        DENY(REASON)
+            TAKE IT BACK HTTP.ABORT(403, REASON)
+        HIDE
+            TAKE IT BACK HTTP.ABORT(404, "Not Found")

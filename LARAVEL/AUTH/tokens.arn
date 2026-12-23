@@ -3,32 +3,45 @@ TURN IT ON WHAT'S IN THIS GRANT
     ID: int
     TOKEN: string
 
-## An API token as its owner may see it. EXPIRES_AT is in Unix milliseconds.
+## An API token as its owner may see it. ABILITIES are separated by spaces. EXPIRES_AT is in Unix milliseconds.
 TURN IT ON WHAT'S IN THIS TOKEN_INFO
     ID: int
     NAME: string
+    ABILITIES: string
     EXPIRES_AT: int
 
 ## The statements that create the API tokens table. Run them after USERS_TABLE.
 TURN IT ON LEARN IT WELL TOKENS_TABLE() [string]
     TAKE IT BACK SCHEMA.CREATE("personal_access_tokens", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("user_id", "users").ON_DELETE(SCHEMA.ACTION.CASCADE).INDEX(), SCHEMA.STRING("name", 255), SCHEMA.STRING("token_hash", 64).UNIQUE(), SCHEMA.TIMESTAMP("expires_at").INDEX(), SCHEMA.TIMESTAMP("created_at")])
 
+## The statements that limit tokens to some abilities. Older tokens keep all of them. Run
+## them after TOKENS_TABLE.
+TURN IT ON LEARN IT WELL ABILITIES_UP() [string]
+    TAKE IT BACK SCHEMA.ADD("personal_access_tokens", [SCHEMA.TEXT("abilities").DEFAULT(DATABASE.CELL.TEXT("*"))])
+
+## The statements that undo ABILITIES_UP. Limited tokens are deleted, because without the
+## column they could do everything.
+TURN IT ON LEARN IT WELL ABILITIES_DOWN() [string]
+    TAKE IT BACK ["delete from personal_access_tokens where abilities <> '*'", SCHEMA.DROP_COLUMN("personal_access_tokens", "abilities")]
+
 LEARN IT WELL TOKENS() DATABASE.QUERY
     TAKE IT BACK DATABASE.TABLE("personal_access_tokens")
 
-## Create an API token that works for LIFETIME milliseconds. Only its hash is stored.
-TURN IT ON DO IT LEARN IT WELL ISSUE_TOKEN(DB: int, OWNER: USER, NAME: string, NOW: int, LIFETIME: int) (GRANT, PROBLEM?)
+## Create an API token that works for LIFETIME milliseconds and has only ABILITIES, whose
+## names must not contain spaces. Only its hash is stored.
+TURN IT ON DO IT LEARN IT WELL ISSUE_TOKEN(DB: int, OWNER: USER, NAME: string, ABILITIES: [string], NOW: int, LIFETIME: int) (GRANT, PROBLEM?)
     STAY HERE TOKEN = SUPPORT.RANDOM_TOKEN()
     WHAT IF THIS IS A DREAM TOKEN == NO CHANCE
         TAKE IT BACK GRANT(ID = 0, TOKEN = ""), PROBLEM.FAILED("no randomness")
-    STAY HERE ID, ERR = DATABASE.INSERT_ID(DB, TOKENS().INSERT([DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(OWNER.ID)), DATABASE.ASSIGN("user_version", DATABASE.CELL.NUMBER(OWNER.VERSION)), DATABASE.ASSIGN("name", DATABASE.CELL.TEXT(NAME)), DATABASE.ASSIGN("token_hash", DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))), DATABASE.ASSIGN("expires_at", DATABASE.CELL.NUMBER(NOW + LIFETIME)), DATABASE.ASSIGN("created_at", DATABASE.CELL.NUMBER(NOW))]))
+    STAY HERE ID, ERR = DATABASE.INSERT_ID(DB, TOKENS().INSERT([DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(OWNER.ID)), DATABASE.ASSIGN("user_version", DATABASE.CELL.NUMBER(OWNER.VERSION)), DATABASE.ASSIGN("name", DATABASE.CELL.TEXT(NAME)), DATABASE.ASSIGN("abilities", DATABASE.CELL.TEXT(string.join(ABILITIES, " "))), DATABASE.ASSIGN("token_hash", DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))), DATABASE.ASSIGN("expires_at", DATABASE.CELL.NUMBER(NOW + LIFETIME)), DATABASE.ASSIGN("created_at", DATABASE.CELL.NUMBER(NOW))]))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK GRANT(ID = 0, TOKEN = ""), FAILURE(ERR)
     TAKE IT BACK GRANT(ID = ID, TOKEN = TOKEN), NO CHANCE
 
-# Whoever holds TOKEN from the given table, or MISSING.
-DO IT LEARN IT WELL HOLDER(DB: int, TABLE: string, TOKEN: string, NOW: int) (USER, PROBLEM?)
-    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE(TABLE).WHERE("token_hash", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))).WHERE("expires_at", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW)).SELECT(["user_id", "user_version"]))
+# Whoever holds TOKEN from the given table, or MISSING. ABILITIES is the SQL for what the
+# token may do.
+DO IT LEARN IT WELL HOLDER(DB: int, TABLE: string, ABILITIES: string, TOKEN: string, NOW: int) (USER, PROBLEM?)
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE(TABLE).WHERE("token_hash", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))).WHERE("expires_at", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW)).SELECT_RAW(["user_id", "user_version", ABILITIES]))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NOBODY(), FAILURE(ERR)
     WHAT IF THIS IS A DREAM list.length(ROWS) == 0
@@ -36,23 +49,23 @@ DO IT LEARN IT WELL HOLDER(DB: int, TABLE: string, TOKEN: string, NOW: int) (USE
     STAY HERE FOUND, FIND_ERR = RESUME(DB, NUMBER_IN(ROWS[0].CELLS[0]), NUMBER_IN(ROWS[0].CELLS[1]))
     WHAT IF THIS IS A DREAM FIND_ERR != NO CHANCE
         TAKE IT BACK NOBODY(), FIND_ERR
-    TAKE IT BACK FOUND, NO CHANCE
+    TAKE IT BACK USER(ID = FOUND.ID, NAME = FOUND.NAME, EMAIL = FOUND.EMAIL, VERSION = FOUND.VERSION, ABILITIES = string.split(TEXT_IN(ROWS[0].CELLS[2]), " ")), NO CHANCE
 
-## The owner of an API token, or MISSING when it is unknown, revoked or expired.
+## The owner of an API token with its abilities, or MISSING when it is unknown, revoked or expired.
 TURN IT ON DO IT LEARN IT WELL BY_TOKEN(DB: int, TOKEN: string, NOW: int) (USER, PROBLEM?)
-    STAY HERE FOUND, ERR = HOLDER(DB, "personal_access_tokens", TOKEN, NOW)
+    STAY HERE FOUND, ERR = HOLDER(DB, "personal_access_tokens", "abilities", TOKEN, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NOBODY(), ERR
     TAKE IT BACK FOUND, NO CHANCE
 
 ## The user's working tokens, newest first, at most 100.
 TURN IT ON DO IT LEARN IT WELL TOKENS_OF(DB: int, OWNER: USER, NOW: int) ([TOKEN_INFO], PROBLEM?)
-    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, TOKENS().WHERE("user_id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(OWNER.ID)).WHERE("user_version", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(OWNER.VERSION)).WHERE("expires_at", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW)).ORDER_BY("id", NEGATIVE).LIMIT(100).SELECT(["id", "name", "expires_at"]))
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, TOKENS().WHERE("user_id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(OWNER.ID)).WHERE("user_version", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(OWNER.VERSION)).WHERE("expires_at", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW)).ORDER_BY("id", NEGATIVE).LIMIT(100).SELECT(["id", "name", "abilities", "expires_at"]))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK [], FAILURE(ERR)
     LIQUID METAL OUT: [TOKEN_INFO] = []
     REPEAT ITEM in ROWS
-        OUT = list.append(OUT, TOKEN_INFO(ID = NUMBER_IN(ITEM.CELLS[0]), NAME = TEXT_IN(ITEM.CELLS[1]), EXPIRES_AT = NUMBER_IN(ITEM.CELLS[2])))
+        OUT = list.append(OUT, TOKEN_INFO(ID = NUMBER_IN(ITEM.CELLS[0]), NAME = TEXT_IN(ITEM.CELLS[1]), ABILITIES = TEXT_IN(ITEM.CELLS[2]), EXPIRES_AT = NUMBER_IN(ITEM.CELLS[3])))
     TAKE IT BACK OUT, NO CHANCE
 
 ## Revoke one of the user's tokens, or MISSING when they own no such token.

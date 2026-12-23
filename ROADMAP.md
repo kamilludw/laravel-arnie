@@ -5,15 +5,13 @@ What is left of Laravel, in the order the parts depend on each other.
 ## Next
 
 1. **Mail**, then email verification and password reset, which need it.
-2. **Signed URLs.** They need an HMAC over the SHA-256 here.
-3. **Encryption.** Blocked: arnie has no cipher.
-4. **Cache locks and tags.**
-5. **Events**, then **queues** with a database driver, retries and failed jobs, then the **scheduler**.
-6. **Authorisation:** gates and policies.
-7. **File storage and uploads.** Uploads are limited by arnie's 64 KiB request bodies.
-8. **Views:** a Blade-like template compiler with escaping by default.
-9. **Notifications, localisation, broadcasting.**
-10. **More databases.** Blocked: arnie speaks only SQLite.
+2. **Encryption.** Blocked: arnie has no cipher.
+3. **Cache locks and tags.**
+4. **Events**, then **queues** with a database driver, retries and failed jobs, then the **scheduler**.
+5. **File storage and uploads.** Uploads are limited by arnie's 64 KiB request bodies.
+6. **Views:** a Blade-like template compiler with escaping by default.
+7. **Notifications, localisation, broadcasting.**
+8. **More databases.** Blocked: arnie speaks only SQLite.
 
 ## Left out of models
 

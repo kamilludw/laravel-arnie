@@ -285,6 +285,37 @@ COME OVER AND FIND OUT "session writes need the CSRF token, in a header or as _t
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", "{COOKIE}X-CSRF-TOKEN: {TOKEN}\r\n", "\{\"title\":\"x\"\}"), "201")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", COOKIE, "\{\"title\":\"x\",\"_token\":\"{TOKEN}\"\}"), "201")
 
+DO IT LEARN IT WELL BEARER_WITH(DB: int, COOKIE: string, ABILITIES: string) string
+    STAY HERE MADE = CALL(DB, "POST", "/tokens", COOKIE, "\{\"name\":\"t\",\"abilities\":\"{ABILITIES}\"\}")
+    WHAT IF THIS IS A DREAM !string.hasPrefix(MADE, "201")
+        TAKE IT BACK MADE
+    TAKE IT BACK "Authorization: Bearer {string.split(string.cut(MADE, "\"token\":\"")[1], "\"")[0]}\r\n"
+
+COME OVER AND FIND OUT "a token does only what its abilities allow"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE READER = BEARER_WITH(DB, ME, "tasks:read")
+        STAY HERE WRITER = BEARER_WITH(DB, ME, "tasks:write")
+        STAY HERE BOTH = BEARER_WITH(DB, ME, "tasks:read tasks:write")
+        STAY HERE NO_WRITE = "403 \{\"message\":\"This token lacks the ability tasks:write.\"\}"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", WRITER, "\{\"title\":\"x\"\}"), "201")
+        NO FEAR CALL(DB, "POST", "/tasks", READER, "\{\}") == NO_WRITE
+        NO FEAR CALL(DB, "PATCH", "/tasks/1", READER, "\{\"title\":\"y\"\}") == NO_WRITE
+        NO FEAR CALL(DB, "PUT", "/tasks/1", READER, "\{\"title\":\"y\"\}") == NO_WRITE
+        NO FEAR CALL(DB, "DELETE", "/tasks/1", READER, "") == NO_WRITE
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks/1", READER, ""), "200") && string.hasPrefix(CALL(DB, "GET", "/tasks", READER, ""), "200")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks/1", WRITER, ""), "403") && string.hasPrefix(CALL(DB, "GET", "/tasks", WRITER, ""), "403")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", READER, ""), "200")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks/1", BOTH, ""), "200") && CALL(DB, "DELETE", "/tasks/1", BOTH, "") == "204 "
+        REPEAT BAD in ["tasks", "tasks:read,tasks:write", "tasks:read  tasks:write"]
+            NO FEAR BEARER_WITH(DB, ME, BAD) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"abilities\":[\"abilities may be tasks:read and tasks:write, separated by a space.\"]\}\}"
+        # A blank list must not turn into full access.
+        NO FEAR string.hasPrefix(BEARER_WITH(DB, ME, ""), "422") && string.hasPrefix(BEARER_WITH(DB, ME, " "), "422")
+
 COME OVER AND FIND OUT "API tokens work without cookies but cannot manage tokens"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
     NO FEAR ERR == NO CHANCE
@@ -301,7 +332,7 @@ COME OVER AND FIND OUT "API tokens work without cookies but cannot manage tokens
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/tokens", BEARER, "\{\"name\":\"more\"\}"), "419")
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/tokens", BEARER, ""), "401")
         STAY HERE LISTED = CALL(DB, "GET", "/tokens", ME, "")
-        NO FEAR string.hasPrefix(LISTED, "200 \{\"data\":[\{\"id\":1,\"name\":\"laptop\",\"expires_at\":") && string.search(LISTED, "token") == NO CHANCE
+        NO FEAR string.hasPrefix(LISTED, "200 \{\"data\":[\{\"id\":1,\"name\":\"laptop\",\"abilities\":\"*\",\"expires_at\":") && string.search(LISTED, "token") == NO CHANCE
         NO FEAR CALL(DB, "DELETE", "/tokens/1", OTHER, "") == "404 \{\"message\":\"Not Found\"\}"
         NO FEAR CALL(DB, "DELETE", "/tokens/1", ME, "") == "204 "
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", BEARER, ""), "401")
@@ -425,7 +456,7 @@ COME OVER AND FIND OUT "every migration can be undone"
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         NO FEAR READY(DB)
-        NO FEAR UNDONE(DB) == 8
+        NO FEAR UNDONE(DB) == 9
         NO FEAR SESSIONS(DB) == -1
         NO FEAR READY(DB)
 

@@ -28,6 +28,8 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | Laravel | Here |
 |---|---|
 | `Route::apiResource`, groups with prefix, access and rate limit, 404, 405 with `Allow`, HEAD via GET | `LARAVEL/ROUTING` |
+| Signed URLs with expiry (HMAC-SHA-256) | `LARAVEL/ROUTING` |
+| Gates and policies: allow, deny with a reason, deny as not found | `LARAVEL/GATE` |
 | Request input from query, form and JSON, trimmed, blank to null, cookies | `LARAVEL/HTTP` |
 | `required nullable string integer boolean min max in email confirmed`, 422 body | `LARAVEL/VALIDATION` |
 | Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
@@ -38,8 +40,8 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
 | `RateLimiter` | `LARAVEL/LIMITER` |
-| Register, login, remember me, password change, Sanctum-style API tokens | `LARAVEL/AUTH` |
-| An application: routes, middleware, controllers | `APP`, `tasks.arn` |
+| Register, login, remember me, password change, Sanctum-style API tokens with abilities | `LARAVEL/AUTH` |
+| An application: routes, middleware, controllers, a policy | `APP`, `tasks.arn` |
 | `artisan migrate`, `migrate:status`, `migrate:rollback`, `route:list` | `artisan.arn` |
 
 | Route | Access |
@@ -75,6 +77,7 @@ That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_
 * Sixty requests a minute per user, over all their sessions and API tokens. Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
 * A route is for logged-in users unless its group says otherwise.
 * Session writes need the CSRF token. Cookies are `SameSite=Lax`, and `Secure` unless switched off.
+* An API token can be limited to `tasks:read` or `tasks:write` with `abilities`, separated by a space. Without `abilities` it can do everything its owner can with tasks. A request beyond them gets a 403.
 * API tokens last 30 days. They cannot create or revoke tokens or change the password.
 
 ## Running it

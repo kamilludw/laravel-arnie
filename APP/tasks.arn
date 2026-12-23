@@ -85,8 +85,18 @@ DO IT LEARN IT WELL DESTROY(DB: int, TASK: MODELS.TASK) HTTP.RESPONSE
         TAKE IT BACK NOT_FOUND()
     TAKE IT BACK HTTP.NO_CONTENT()
 
-# Route model binding: the actions below get the task itself, or nobody runs.
-DO IT LEARN IT WELL ON_TASK(DB: int, REQUEST: HTTP.REQUEST, USER: AUTH.USER, NAME: string, ID: int) HTTP.RESPONSE
+# Every tasks route passes the policy here. The ones for a single task get the task itself,
+# as with route model binding.
+DO IT LEARN IT WELL TASK_ACTION(DB: int, REQUEST: HTTP.REQUEST, USER: AUTH.USER, NAME: string, ID: int?) HTTP.RESPONSE
+    STAY HERE STOP = GATE.REFUSAL(TASK_POLICY(USER, NAME))
+    WHAT IF THIS IS A DREAM STOP != NO CHANCE
+        TAKE IT BACK STOP
+    WHAT IF THIS IS A DREAM NAME == "tasks.index"
+        TAKE IT BACK INDEX(DB, REQUEST, USER)
+    WHAT IF THIS IS A DREAM NAME == "tasks.store"
+        TAKE IT BACK STORE(DB, REQUEST, USER)
+    WHAT IF THIS IS A DREAM ID == NO CHANCE
+        TAKE IT BACK NOT_FOUND()
     STAY HERE TASK, ERR = MODELS.FIND_TASK(DB, TASKS_OF(USER), ID)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK IO_ERROR(NAME, ERR)
