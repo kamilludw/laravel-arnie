@@ -52,7 +52,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | Query builder with joins, grouping, aggregates, distinct, unions, subqueries and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, `belongsToMany` with `attach`, `detach` and `sync`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
 | `paginate`, `simplePaginate`, `cursorPaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
-| `Cache` with the database store: `get put add increment remember forget flush`, atomic locks, tags | `LARAVEL/CACHE` |
+| `Cache` with the database store: `get many pull put putMany add increment remember forget flush`, atomic locks, tags | `LARAVEL/CACHE` |
 | Schema builder: columns, modifiers, indexes, foreign keys | `LARAVEL/SCHEMA` |
 | `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |

@@ -25,7 +25,7 @@ SMS, Slack and other channels, one notification class for several channels, a pr
 
 ## Left out of the cache
 
-Other stores, `flexible`, `pull`, `many` and `putMany`.
+Other stores, and `flexible`, which makes a new value after the response is sent. arnie cannot work on after a response.
 
 ## Left out of file storage
 

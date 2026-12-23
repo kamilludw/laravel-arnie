@@ -228,3 +228,60 @@ COME OVER AND FIND OUT "tags that cannot be told apart are refused"
         NO FEAR READY(DB)
         NO FEAR CACHE.PUT_TAGGED(DB, [""], "a", "1", 0, 100) != NO CHANCE && CACHE.PUT_TAGGED(DB, ["a\nb"], "a", "1", 0, 100) != NO CHANCE
         NO FEAR CACHE.FLUSH_TAGS(DB, [""]) != NO CHANCE && READ(DB, "a", 0) == "nothing"
+
+DO IT LEARN IT WELL PULLED(DB: int, KEY: string, NOW: int) string
+    STAY HERE VALUE, ERR = CACHE.PULL(DB, KEY, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM VALUE == NO CHANCE
+        TAKE IT BACK "nothing"
+    TAKE IT BACK "<{VALUE}>"
+
+COME OVER AND FIND OUT "a pulled value is gone, and an expired one cannot be pulled"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR CACHE.PUT(DB, "a", "", 0, 100) == NO CHANCE && CACHE.PUT(DB, "b", "2", 0, NO CHANCE) == NO CHANCE
+        NO FEAR PULLED(DB, "a", 100) == "nothing" && PULLED(DB, "a", 99) == "<>" && PULLED(DB, "a", 99) == "nothing"
+        NO FEAR READ(DB, "b", 0) == "<2>" && PULLED(DB, "b", 0) == "<2>" && READ(DB, "b", 0) == "nothing"
+
+# The values of KEYS that exist, each after its key.
+DO IT LEARN IT WELL SEVERAL(DB: int, KEYS: [string], NOW: int) string
+    STAY HERE FOUND, ERR = CACHE.MANY(DB, KEYS, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    LIQUID METAL OUT = "{map.length(FOUND)}:"
+    REPEAT KEY in KEYS
+        STAY HERE VALUE = FOUND[KEY]
+        WHAT IF THIS IS A DREAM VALUE != NO CHANCE
+            OUT = "{OUT} {KEY}={VALUE}"
+    TAKE IT BACK OUT
+
+COME OVER AND FIND OUT "several values are stored and read at once"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR CACHE.PUT_TAGGED(DB, ["x"], "a", "old", 0, NO CHANCE) == NO CHANCE && CACHE.PUT(DB, "z", "26", 0, 50) == NO CHANCE
+        NO FEAR CACHE.PUT_MANY(DB, {"a": "1", "b\"\\": "", "c": "null", "ż": "\n\{\}'"}, 0, 100) == NO CHANCE
+        NO FEAR SEVERAL(DB, ["a", "b\"\\", "c", "ż", "z", "gone"], 49) == "5: a=1 b\"\\= c=null ż=\n\{\}' z=26"
+        NO FEAR SEVERAL(DB, ["a", "z"], 50) == "1: a=1" && SEVERAL(DB, ["a", "z"], 100) == "0:" && SEVERAL(DB, [], 0) == "0:"
+        # The new value lost the tag of the old one.
+        NO FEAR CACHE.FLUSH_TAGS(DB, ["x"]) == NO CHANCE && READ(DB, "a", 0) == "<1>"
+        NO FEAR CACHE.PUT_MANY(DB, {}, 0, 100) == NO CHANCE && CACHE.PUT_MANY(DB, {"for ever": "1"}, 0, NO CHANCE) == NO CHANCE && READ(DB, "for ever", 9000000000000) == "<1>"
+
+COME OVER AND FIND OUT "a hundred values fit in one call"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        LIQUID METAL VALUES: {string: string} = {}
+        LIQUID METAL KEYS: [string] = []
+        REPEAT list.length(KEYS) < 100
+            KEYS = list.append(KEYS, "k{list.length(KEYS)}")
+            VALUES = map.put(VALUES, "k{list.length(KEYS) - 1}", "v")
+        NO FEAR CACHE.PUT_MANY(DB, VALUES, 0, 100) == NO CHANCE && string.hasPrefix(SEVERAL(DB, KEYS, 0), "100: k0=v k1=v ")

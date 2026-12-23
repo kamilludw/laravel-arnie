@@ -1,5 +1,7 @@
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
+I HAVE DETAILED FILES LARAVEL.HTTP
+
 I HAVE DETAILED FILES LARAVEL.SCHEMA
 
 I HAVE DETAILED FILES LARAVEL.SUPPORT
@@ -14,6 +16,11 @@ LEARN IT WELL ENTRY(KEY: string) DATABASE.QUERY
 
 LEARN IT WELL VALID(NOW: int) DATABASE.CONDITION
     TAKE IT BACK DATABASE.ANY([DATABASE.COMPARE("expires_at", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL), DATABASE.COMPARE("expires_at", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW))])
+
+LEARN IT WELL EXPIRY(NOW: int, LIFETIME: int?) DATABASE.CELL
+    WHAT IF THIS IS A DREAM LIFETIME == NO CHANCE
+        TAKE IT BACK DATABASE.CELL.NIL
+    TAKE IT BACK DATABASE.CELL.NUMBER(NOW + LIFETIME)
 
 LEARN IT WELL TEXT_IN(CELL: DATABASE.CELL) string
     HOW DO I LOOK CELL
@@ -33,10 +40,44 @@ TURN IT ON DO IT LEARN IT WELL GET(DB: int, KEY: string, NOW: int) (string?, IoE
         TAKE IT BACK NO CHANCE, NO CHANCE
     TAKE IT BACK TEXT_IN(ROWS[0].CELLS[0]), NO CHANCE
 
+## Read the values of KEYS. One without a value, or with an expired one, is not in the result.
+TURN IT ON DO IT LEARN IT WELL MANY(DB: int, KEYS: [string], NOW: int) ({string: string}, IoError?)
+    LIQUID METAL WANTED: [DATABASE.CELL] = []
+    REPEAT KEY in KEYS
+        WANTED = list.append(WANTED, DATABASE.CELL.TEXT(KEY))
+    LIQUID METAL OUT: {string: string} = {}
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("cache").MATCHING(DATABASE.AMONG("key", WANTED)).MATCHING(VALID(NOW)).SELECT(["key", "value"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK OUT, ERR
+    REPEAT ROW in ROWS
+        OUT = map.put(OUT, TEXT_IN(ROW.CELLS[0]), TEXT_IN(ROW.CELLS[1]))
+    TAKE IT BACK OUT, NO CHANCE
+
+## Read a value and remove it. Of several processes that try at once, only one gets it.
+TURN IT ON DO IT LEARN IT WELL PULL(DB: int, KEY: string, NOW: int) (string?, IoError?)
+    # One statement, so nothing can happen between reading and removing.
+    STAY HERE REMOVAL = ENTRY(KEY).MATCHING(VALID(NOW)).DELETE()
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.STATEMENT(SQL = "{REMOVAL.SQL} returning value", BINDINGS = REMOVAL.BINDINGS, WIDTH = 1))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE, ERR
+    WHAT IF THIS IS A DREAM list.length(ROWS) == 0
+        TAKE IT BACK NO CHANCE, NO CHANCE
+    TAKE IT BACK TEXT_IN(ROWS[0].CELLS[0]), NO CHANCE
+
 ## Store a value for LIFETIME milliseconds, or for ever when LIFETIME is absent. It loses
 ## the tags it had.
 TURN IT ON DO IT LEARN IT WELL PUT(DB: int, KEY: string, VALUE: string, NOW: int, LIFETIME: int?) IoError?
     TAKE IT BACK PUT_TAGGED(DB, [], KEY, VALUE, NOW, LIFETIME)
+
+## PUT for several values at once: all are stored or none.
+TURN IT ON DO IT LEARN IT WELL PUT_MANY(DB: int, VALUES: {string: string}, NOW: int, LIFETIME: int?) IoError?
+    LIQUID METAL MEMBERS: [HTTP.MEMBER] = []
+    REPEAT KEY, VALUE in VALUES
+        MEMBERS = list.append(MEMBERS, HTTP.PAIR(KEY, HTTP.VALUE.TEXT(VALUE)))
+    # `where true` keeps SQLite from reading `on conflict` as part of a join.
+    STAY HERE SQL = "insert into cache (key, value, expires_at, tags) select key, value, ?, '' from json_each(?) where true on conflict (key) do update set value = excluded.value, expires_at = excluded.expires_at, tags = excluded.tags"
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.STATEMENT(SQL = SQL, BINDINGS = [EXPIRY(NOW, LIFETIME), DATABASE.CELL.TEXT(HTTP.OBJECT(MEMBERS))], WIDTH = 0))
+    TAKE IT BACK ERR
 
 ## ADD for use inside a transaction from DATABASE.BEGIN, without which two processes could
 ## both succeed.
