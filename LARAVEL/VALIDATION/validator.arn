@@ -1,0 +1,159 @@
+I HAVE DETAILED FILES LARAVEL.HTTP
+
+## A validation rule. IN takes comma separated values. MIN and MAX compare the value
+## when INTEGER is among the field's rules and the text length otherwise.
+TURN IT ON WHAT THE HELL ARE YOU RULE
+    REQUIRED
+    NULLABLE
+    STRING
+    INTEGER
+    BOOLEAN
+    MIN(int)
+    MAX(int)
+    IN(string)
+
+## The rules for one input field.
+TURN IT ON WHAT'S IN THIS CHECK
+    FIELD: string
+    RULES: [RULE]
+
+## The messages for one failed field, never empty.
+TURN IT ON WHAT'S IN THIS FAILURE
+    FIELD: string
+    MESSAGES: [string]
+
+LEARN IT WELL HAS(RULES: [RULE], WANTED: RULE) bool
+    REPEAT ITEM in RULES
+        WHAT IF THIS IS A DREAM ITEM == WANTED
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+LEARN IT WELL TEXT_OF(INPUT: HTTP.VALUE) string
+    HOW DO I LOOK INPUT
+        TEXT(S)
+            TAKE IT BACK S
+        NUMBER(N)
+            TAKE IT BACK string.fromInt(N)
+        BOOLEAN(FLAG)
+            WHAT IF THIS IS A DREAM FLAG
+                TAKE IT BACK "1"
+            TAKE IT BACK ""
+        NIL
+            TAKE IT BACK ""
+        OTHER(RAW)
+            TAKE IT BACK RAW
+
+## The integer held by a number or numeric text.
+TURN IT ON LEARN IT WELL INTEGER_OF(INPUT: HTTP.VALUE) int?
+    HOW DO I LOOK INPUT
+        TEXT(S)
+            TAKE IT BACK int.parse(S)
+        NUMBER(N)
+            TAKE IT BACK N
+        BOOLEAN(_)
+            TAKE IT BACK NO CHANCE
+        NIL
+            TAKE IT BACK NO CHANCE
+        OTHER(_)
+            TAKE IT BACK NO CHANCE
+
+## The flag held by a boolean or by 0 or 1 as a number or text.
+TURN IT ON LEARN IT WELL BOOLEAN_OF(INPUT: HTTP.VALUE) bool?
+    HOW DO I LOOK INPUT
+        BOOLEAN(FLAG)
+            TAKE IT BACK FLAG
+        TEXT(S)
+            WHAT IF THIS IS A DREAM S == "0" || S == "1"
+                TAKE IT BACK S == "1"
+            TAKE IT BACK NO CHANCE
+        NUMBER(N)
+            WHAT IF THIS IS A DREAM N == 0 || N == 1
+                TAKE IT BACK N == 1
+            TAKE IT BACK NO CHANCE
+        NIL
+            TAKE IT BACK NO CHANCE
+        OTHER(_)
+            TAKE IT BACK NO CHANCE
+
+LEARN IT WELL IS_TEXT(INPUT: HTTP.VALUE) bool
+    TAKE IT BACK INPUT == HTTP.VALUE.TEXT(TEXT_OF(INPUT))
+
+LEARN IT WELL TYPE_MESSAGE(FIELD: string, INPUT: HTTP.VALUE, RULES: [RULE]) string
+    WHAT IF THIS IS A DREAM HAS(RULES, RULE.STRING) && !IS_TEXT(INPUT)
+        TAKE IT BACK "{FIELD} must be text."
+    WHAT IF THIS IS A DREAM HAS(RULES, RULE.INTEGER) && INTEGER_OF(INPUT) == NO CHANCE
+        TAKE IT BACK "{FIELD} must be a whole number."
+    WHAT IF THIS IS A DREAM HAS(RULES, RULE.BOOLEAN) && BOOLEAN_OF(INPUT) == NO CHANCE
+        TAKE IT BACK "{FIELD} must be true or false."
+    TAKE IT BACK ""
+
+LEARN IT WELL LIMIT_MESSAGE(FIELD: string, INPUT: HTTP.VALUE, NUMERIC: bool, LIMIT: RULE) string
+    LIQUID METAL SIZE = string.length(TEXT_OF(INPUT))
+    LIQUID METAL UNIT = " characters"
+    WHAT IF THIS IS A DREAM NUMERIC
+        STAY HERE NUMBER = INTEGER_OF(INPUT)
+        WHAT IF THIS IS A DREAM NUMBER != NO CHANCE
+            SIZE = NUMBER
+            UNIT = ""
+    HOW DO I LOOK LIMIT
+        MIN(LOW)
+            WHAT IF THIS IS A DREAM SIZE < LOW
+                TAKE IT BACK "{FIELD} must be at least {LOW}{UNIT}."
+        MAX(HIGH)
+            WHAT IF THIS IS A DREAM SIZE > HIGH
+                TAKE IT BACK "{FIELD} must be at most {HIGH}{UNIT}."
+        IN(CHOICES)
+            REPEAT CHOICE in string.split(CHOICES, ",")
+                WHAT IF THIS IS A DREAM CHOICE == TEXT_OF(INPUT)
+                    TAKE IT BACK ""
+            TAKE IT BACK "{FIELD} is not an allowed value."
+        REQUIRED
+            TAKE IT BACK ""
+        NULLABLE
+            TAKE IT BACK ""
+        STRING
+            TAKE IT BACK ""
+        INTEGER
+            TAKE IT BACK ""
+        BOOLEAN
+            TAKE IT BACK ""
+    TAKE IT BACK ""
+
+LEARN IT WELL MESSAGES(ITEM: CHECK, FIELD: HTTP.FIELD?) [string]
+    LIQUID METAL INPUT = HTTP.VALUE.NIL
+    WHAT IF THIS IS A DREAM FIELD != NO CHANCE
+        INPUT = FIELD.VALUE
+    WHAT IF THIS IS A DREAM INPUT == HTTP.VALUE.NIL
+        WHAT IF THIS IS A DREAM HAS(ITEM.RULES, RULE.REQUIRED)
+            TAKE IT BACK ["{ITEM.FIELD} is required."]
+        WHAT IF THIS IS A DREAM FIELD == NO CHANCE || HAS(ITEM.RULES, RULE.NULLABLE)
+            TAKE IT BACK []
+    # A size message about a value of the wrong type would only add noise.
+    STAY HERE WRONG_TYPE = TYPE_MESSAGE(ITEM.FIELD, INPUT, ITEM.RULES)
+    WHAT IF THIS IS A DREAM WRONG_TYPE != ""
+        TAKE IT BACK [WRONG_TYPE]
+    LIQUID METAL OUT: [string] = []
+    REPEAT LIMIT in ITEM.RULES
+        STAY HERE MESSAGE = LIMIT_MESSAGE(ITEM.FIELD, INPUT, HAS(ITEM.RULES, RULE.INTEGER), LIMIT)
+        WHAT IF THIS IS A DREAM MESSAGE != ""
+            OUT = list.append(OUT, MESSAGE)
+    TAKE IT BACK OUT
+
+## Check input against every rule. An empty list means it passed.
+TURN IT ON LEARN IT WELL VALIDATE(INPUT: {string: HTTP.FIELD}, CHECKS: [CHECK]) [FAILURE]
+    LIQUID METAL OUT: [FAILURE] = []
+    REPEAT ITEM in CHECKS
+        STAY HERE FOUND = MESSAGES(ITEM, INPUT[ITEM.FIELD])
+        WHAT IF THIS IS A DREAM list.length(FOUND) > 0
+            OUT = list.append(OUT, FAILURE(FIELD = ITEM.FIELD, MESSAGES = FOUND))
+    TAKE IT BACK OUT
+
+## Turn failures into a 422 response with a summary and the messages by field.
+TURN IT ON LEARN IT WELL FAILED(FAILURES: [FAILURE]) HTTP.RESPONSE
+    LIQUID METAL MEMBERS: [HTTP.MEMBER] = []
+    REPEAT ITEM in FAILURES
+        MEMBERS = list.append(MEMBERS, HTTP.PAIR(ITEM.FIELD, HTTP.VALUE.OTHER(HTTP.STRINGS(ITEM.MESSAGES))))
+    LIQUID METAL SUMMARY = "{list.length(FAILURES)} fields need attention."
+    WHAT IF THIS IS A DREAM list.length(FAILURES) == 1
+        SUMMARY = "1 field needs attention."
+    TAKE IT BACK HTTP.JSON(422, HTTP.OBJECT([HTTP.PAIR("message", HTTP.VALUE.TEXT(SUMMARY)), HTTP.PAIR("errors", HTTP.VALUE.OTHER(HTTP.OBJECT(MEMBERS)))]))

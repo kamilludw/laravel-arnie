@@ -1,0 +1,51 @@
+I HAVE DETAILED FILES LARAVEL.ROUTING
+
+LEARN IT WELL ROUTES() [ROUTING.ROUTE]
+    LIQUID METAL ALL = ROUTING.RESOURCE([], "tasks")
+    ALL = list.append(ALL, ROUTING.GET("/", "home"))
+    ALL = list.append(ALL, ROUTING.GET("/tasks/export", "tasks.export"))
+    TAKE IT BACK ALL
+
+LEARN IT WELL NAME_OF(METHOD: string, TARGET: string) string
+    TAKE IT BACK OUTCOME(ROUTES(), METHOD, TARGET)
+
+LEARN IT WELL OUTCOME(TABLE: [ROUTING.ROUTE], METHOD: string, TARGET: string) string
+    STAY HERE HIT, MISS = ROUTING.RESOLVE(TABLE, METHOD, TARGET)
+    WHAT IF THIS IS A DREAM MISS != NO CHANCE
+        HOW DO I LOOK MISS
+            NOT_FOUND
+                TAKE IT BACK "404"
+            NOT_ALLOWED(ALLOW)
+                TAKE IT BACK "405 {ALLOW}"
+            BAD_TABLE(METHOD_NAME)
+                TAKE IT BACK "bad {METHOD_NAME}"
+    TAKE IT BACK "{HIT.NAME}({string.join(HIT.PARAMETERS, ",")})"
+
+COME OVER AND FIND OUT "resource routes"
+    NO FEAR NAME_OF("GET", "/tasks") == "tasks.index()"
+    NO FEAR NAME_OF("POST", "/tasks") == "tasks.store()"
+    NO FEAR NAME_OF("GET", "/tasks/7") == "tasks.show(7)"
+    NO FEAR NAME_OF("PUT", "/tasks/7") == "tasks.update(7)"
+    NO FEAR NAME_OF("PATCH", "/tasks/7") == "tasks.update(7)"
+    NO FEAR NAME_OF("DELETE", "/tasks/7") == "tasks.destroy(7)"
+
+COME OVER AND FIND OUT "literal beats parameter, query and trailing slash are ignored"
+    NO FEAR NAME_OF("GET", "/tasks/export") == "tasks.export()"
+    NO FEAR NAME_OF("GET", "/tasks/?page=2") == "tasks.index()"
+    NO FEAR NAME_OF("GET", "/") == "home()"
+
+COME OVER AND FIND OUT "HEAD uses GET routes"
+    NO FEAR NAME_OF("HEAD", "/tasks/7") == "tasks.show(7)"
+
+COME OVER AND FIND OUT "unknown path is 404"
+    NO FEAR NAME_OF("GET", "/nope") == "404"
+    NO FEAR NAME_OF("GET", "/tasks/abc") == "404"
+    NO FEAR NAME_OF("GET", "/tasks/%ff") == "404"
+
+COME OVER AND FIND OUT "wrong method is 405 with the allowed methods"
+    NO FEAR NAME_OF("POST", "/tasks/7") == "405 GET, HEAD, PUT, PATCH, DELETE"
+    NO FEAR NAME_OF("DELETE", "/tasks") == "405 GET, HEAD, POST"
+
+COME OVER AND FIND OUT "duplicate or malformed definitions are reported, not hidden as 404"
+    NO FEAR OUTCOME([ROUTING.GET("/a", "x"), ROUTING.GET("/a", "y")], "GET", "/a") == "bad GET"
+    NO FEAR OUTCOME([ROUTING.GET("a//", "x")], "GET", "/b") == "bad GET"

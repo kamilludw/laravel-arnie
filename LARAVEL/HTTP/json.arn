@@ -1,0 +1,48 @@
+## One member of a JSON object.
+TURN IT ON WHAT'S IN THIS MEMBER
+    NAME: string
+    VALUE: VALUE
+
+## Name a value for OBJECT.
+TURN IT ON LEARN IT WELL PAIR(NAME: string, VALUE_OF: VALUE) MEMBER
+    TAKE IT BACK MEMBER(NAME = NAME, VALUE = VALUE_OF)
+
+LEARN IT WELL JSON_TEXT(TOKENS: [string]) string
+    STAY HERE TEXT = string.jsonEncode(TOKENS)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        # Unreachable: callers pass one string token or tokens cut from parsed JSON.
+        TAKE IT BACK "null"
+    TAKE IT BACK TEXT
+
+LEARN IT WELL VALUE_TEXT(VALUE_OF: VALUE) string
+    HOW DO I LOOK VALUE_OF
+        TEXT(S)
+            TAKE IT BACK JSON_TEXT(["s:{S}"])
+        NUMBER(N)
+            TAKE IT BACK string.fromInt(N)
+        BOOLEAN(FLAG)
+            WHAT IF THIS IS A DREAM FLAG
+                TAKE IT BACK "true"
+            TAKE IT BACK "false"
+        NIL
+            TAKE IT BACK "null"
+        OTHER(RAW)
+            TAKE IT BACK RAW
+
+## Encode an object. Text is escaped. OTHER must already be JSON.
+TURN IT ON LEARN IT WELL OBJECT(MEMBERS: [MEMBER]) string
+    LIQUID METAL PARTS: [string] = []
+    REPEAT ITEM in MEMBERS
+        PARTS = list.append(PARTS, "{JSON_TEXT(["s:{ITEM.NAME}"])}:{VALUE_TEXT(ITEM.VALUE)}")
+    TAKE IT BACK "\{{string.join(PARTS, ",")}\}"
+
+## Encode a list of already encoded JSON values.
+TURN IT ON LEARN IT WELL ARRAY(ITEMS: [string]) string
+    TAKE IT BACK "[{string.join(ITEMS, ",")}]"
+
+## Encode a list of plain strings.
+TURN IT ON LEARN IT WELL STRINGS(ITEMS: [string]) string
+    LIQUID METAL PARTS: [string] = []
+    REPEAT ITEM in ITEMS
+        PARTS = list.append(PARTS, JSON_TEXT(["s:{ITEM}"]))
+    TAKE IT BACK ARRAY(PARTS)

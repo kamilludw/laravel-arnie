@@ -1,0 +1,82 @@
+## A request after body parsing. TOKEN is the bearer token, or empty.
+TURN IT ON WHAT'S IN THIS REQUEST
+    METHOD: string
+    TARGET: string
+    PATH: string
+    TOKEN: string
+    INPUT: {string: FIELD}
+
+## A response header.
+TURN IT ON WHAT'S IN THIS HEADER
+    NAME: string
+    VALUE: string
+
+## A complete response.
+TURN IT ON WHAT'S IN THIS RESPONSE
+    STATUS: int
+    HEADERS: [HEADER]
+    BODY: string
+
+## Respond with JSON text.
+TURN IT ON LEARN IT WELL JSON(STATUS: int, BODY: string) RESPONSE
+    TAKE IT BACK RESPONSE(STATUS = STATUS, HEADERS = [HEADER(NAME = "Content-Type", VALUE = "application/json")], BODY = BODY)
+
+## Respond 204.
+TURN IT ON LEARN IT WELL NO_CONTENT() RESPONSE
+    TAKE IT BACK RESPONSE(STATUS = 204, HEADERS = [], BODY = "")
+
+## Respond with an error status and a JSON message.
+TURN IT ON LEARN IT WELL ABORT(STATUS: int, MESSAGE: string) RESPONSE
+    TAKE IT BACK JSON(STATUS, OBJECT([PAIR("message", VALUE.TEXT(MESSAGE))]))
+
+## Copy a response with one more header.
+TURN IT ON LEARN IT WELL WITH_HEADER(BASE: RESPONSE, NAME: string, VALUE_OF: string) RESPONSE
+    TAKE IT BACK RESPONSE(STATUS = BASE.STATUS, HEADERS = list.append(BASE.HEADERS, HEADER(NAME = NAME, VALUE = VALUE_OF)), BODY = BASE.BODY)
+
+LEARN IT WELL BEARER(AUTHORIZATION: string) string
+    WHAT IF THIS IS A DREAM string.hasPrefix(AUTHORIZATION, "Bearer ")
+        TAKE IT BACK string.cut(AUTHORIZATION, " ")[1]
+    TAKE IT BACK ""
+
+## Read the current server exchange into a REQUEST.
+TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string) (REQUEST, IoError?)
+    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", INPUT = {})
+    STAY HERE METHOD, METHOD_ERR = ioHttpMethod(ID)
+    WHAT IF THIS IS A DREAM METHOD_ERR != NO CHANCE
+        TAKE IT BACK BLANK, METHOD_ERR
+    STAY HERE CONTENT_TYPE, TYPE_ERR = ioHttpHeader(ID, "Content-Type")
+    WHAT IF THIS IS A DREAM TYPE_ERR != NO CHANCE
+        TAKE IT BACK BLANK, TYPE_ERR
+    STAY HERE AUTHORIZATION, AUTH_ERR = ioHttpHeader(ID, "Authorization")
+    WHAT IF THIS IS A DREAM AUTH_ERR != NO CHANCE
+        TAKE IT BACK BLANK, AUTH_ERR
+    STAY HERE BODY, BODY_ERR = ioHttpBody(ID)
+    WHAT IF THIS IS A DREAM BODY_ERR != NO CHANCE
+        TAKE IT BACK BLANK, BODY_ERR
+    LIQUID METAL TEXT = ""
+    STAY HERE DECODED = string.decode(BODY)
+    WHAT IF THIS IS A DREAM DECODED != NO CHANCE
+        TEXT = DECODED
+    STAY HERE PATH = string.split(TARGET, "?")[0]
+    TAKE IT BACK REQUEST(METHOD = METHOD, TARGET = TARGET, PATH = PATH, TOKEN = BEARER(AUTHORIZATION), INPUT = INPUT(TARGET, CONTENT_TYPE, TEXT)), NO CHANCE
+
+DO IT LEARN IT WELL SEND_HEAD(ID: int, RESPONSE_OF: RESPONSE) IoError?
+    STAY HERE _, STATUS_ERR = ioHttpStatus(ID, RESPONSE_OF.STATUS)
+    WHAT IF THIS IS A DREAM STATUS_ERR != NO CHANCE
+        TAKE IT BACK STATUS_ERR
+    REPEAT ITEM in RESPONSE_OF.HEADERS
+        STAY HERE _, HEADER_ERR = ioHttpAddHeader(ID, ITEM.NAME, ITEM.VALUE)
+        WHAT IF THIS IS A DREAM HEADER_ERR != NO CHANCE
+            TAKE IT BACK HEADER_ERR
+    TAKE IT BACK NO CHANCE
+
+## Apply status and headers to the server exchange and return the body bytes.
+## An invalid status or header turns the response into a bare 500.
+TURN IT ON DO IT LEARN IT WELL SEND(ID: int, RESPONSE_OF: RESPONSE) bytes
+    STAY HERE ERR = SEND_HEAD(ID, RESPONSE_OF)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TAKE IT BACK bytes.encode(RESPONSE_OF.BODY)
+    STAY HERE _, STATUS_ERR = ioHttpStatus(ID, 500)
+    WHAT IF THIS IS A DREAM STATUS_ERR != NO CHANCE
+        TAKE IT BACK bytes.encode("")
+    TAKE IT BACK bytes.encode("")

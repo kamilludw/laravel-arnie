@@ -1,0 +1,80 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+LEARN IT WELL SHAPE(ITEM: DATABASE.STATEMENT) string
+    TAKE IT BACK "{ITEM.SQL} [{list.length(ITEM.BINDINGS)}]"
+
+COME OVER AND FIND OUT "select compiles in clause order"
+    STAY HERE Q = DATABASE.TABLE("tasks").WHERE("done", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(0)).WHERE("id", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(5)).ORDER_BY("id", NEGATIVE).LIMIT(10)
+    NO FEAR SHAPE(Q.SELECT(["id", "title"])) == "select \"id\", \"title\" from \"tasks\" where \"done\" = ? and \"id\" > ? order by \"id\" desc limit 10 [2]"
+
+COME OVER AND FIND OUT "a bare select has no clauses"
+    NO FEAR SHAPE(DATABASE.TABLE("tasks").SELECT(["id"])) == "select \"id\" from \"tasks\" [0]"
+
+COME OVER AND FIND OUT "comparison with null uses IS and binds nothing"
+    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("a", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL).SELECT(["a"])) == "select \"a\" from \"t\" where \"a\" is null [0]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("a", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.NIL).SELECT(["a"])) == "select \"a\" from \"t\" where \"a\" is not null [0]"
+
+COME OVER AND FIND OUT "identifiers cannot break out of their quotes"
+    NO FEAR SHAPE(DATABASE.TABLE("t\"; drop table x; --").SELECT(["a"])) == "select \"a\" from \"t\"\"; drop table x; --\" [0]"
+
+COME OVER AND FIND OUT "writes bind assignments before conditions"
+    STAY HERE SET = [DATABASE.ASSIGN("title", DATABASE.CELL.TEXT("x")), DATABASE.ASSIGN("done", DATABASE.CELL.NUMBER(1))]
+    STAY HERE ONE = DATABASE.TABLE("tasks").WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(7))
+    NO FEAR SHAPE(DATABASE.TABLE("tasks").INSERT(SET)) == "insert into \"tasks\" (\"title\", \"done\") values (?, ?) [2]"
+    STAY HERE CHANGE = ONE.UPDATE(SET)
+    NO FEAR SHAPE(CHANGE) == "update \"tasks\" set \"title\" = ?, \"done\" = ? where \"id\" = ? [3]"
+    NO FEAR CHANGE.BINDINGS[2] == DATABASE.CELL.NUMBER(7)
+    NO FEAR SHAPE(ONE.DELETE()) == "delete from \"tasks\" where \"id\" = ? [1]"
+
+LEARN IT WELL PLAN() [DATABASE.MIGRATION]
+    TAKE IT BACK [DATABASE.MIGRATION(NAME = "1_create_tasks", UP = "create table tasks (id integer primary key autoincrement, title text not null, note text)"), DATABASE.MIGRATION(NAME = "2_index_tasks", UP = "create index tasks_title on tasks (title)")]
+
+DO IT LEARN IT WELL STORY(DB: int) (string, IoError?)
+    STAY HERE FIRST, FIRST_ERR = DATABASE.MIGRATE(DB, PLAN())
+    WHAT IF THIS IS A DREAM FIRST_ERR != NO CHANCE
+        TAKE IT BACK "", FIRST_ERR
+    STAY HERE AGAIN, AGAIN_ERR = DATABASE.MIGRATE(DB, PLAN())
+    WHAT IF THIS IS A DREAM AGAIN_ERR != NO CHANCE
+        TAKE IT BACK "", AGAIN_ERR
+    STAY HERE HOSTILE = "x'); drop table tasks; --"
+    STAY HERE ID, INSERT_ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE("tasks").INSERT([DATABASE.ASSIGN("title", DATABASE.CELL.TEXT(HOSTILE)), DATABASE.ASSIGN("note", DATABASE.CELL.NIL)]))
+    WHAT IF THIS IS A DREAM INSERT_ERR != NO CHANCE
+        TAKE IT BACK "", INSERT_ERR
+    STAY HERE ROWS, SELECT_ERR = DATABASE.FETCH(DB, DATABASE.TABLE("tasks").SELECT(["id", "title", "note"]))
+    WHAT IF THIS IS A DREAM SELECT_ERR != NO CHANCE
+        TAKE IT BACK "", SELECT_ERR
+    WHAT IF THIS IS A DREAM ROWS[0].CELLS[1] != DATABASE.CELL.TEXT(HOSTILE) || ROWS[0].CELLS[2] != DATABASE.CELL.NIL
+        TAKE IT BACK "wrong cells", NO CHANCE
+    STAY HERE HIT, HIT_ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("tasks").WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ID)).DELETE())
+    WHAT IF THIS IS A DREAM HIT_ERR != NO CHANCE
+        TAKE IT BACK "", HIT_ERR
+    STAY HERE MISSED, MISSED_ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("tasks").WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ID)).DELETE())
+    WHAT IF THIS IS A DREAM MISSED_ERR != NO CHANCE
+        TAKE IT BACK "", MISSED_ERR
+    TAKE IT BACK "migrated {FIRST} then {AGAIN}, id {ID}, rows {list.length(ROWS)}, deleted {HIT} then {MISSED}", NO CHANCE
+
+DO IT LEARN IT WELL BROKEN(DB: int) string
+    STAY HERE BAD = list.append([PLAN()[0]], DATABASE.MIGRATION(NAME = "2_broken", UP = "create nonsense"))
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, BAD)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TAKE IT BACK "accepted"
+    # The good migration stays recorded, so a corrected plan resumes after it.
+    STAY HERE RESUMED, RESUME_ERR = DATABASE.MIGRATE(DB, PLAN())
+    WHAT IF THIS IS A DREAM RESUME_ERR != NO CHANCE
+        TAKE IT BACK "stuck"
+    TAKE IT BACK "resumed {RESUMED}"
+
+COME OVER AND FIND OUT "migrate, insert, fetch and delete on SQLite"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        STAY HERE TOLD, ERR = STORY(DB)
+        NO FEAR ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            NO FEAR TOLD == "migrated 2 then 0, id 1, rows 1, deleted 1 then 0"
+
+COME OVER AND FIND OUT "a failed migration is not recorded and the next run resumes"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR BROKEN(DB) == "resumed 1"

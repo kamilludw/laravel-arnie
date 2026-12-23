@@ -1,0 +1,7 @@
+## Bring the database up to date and return how many migrations ran.
+TURN IT ON DO IT LEARN IT WELL MIGRATE(DB: int) (int, IoError?)
+    STAY HERE PLAN = [DATABASE.MIGRATION(NAME = "2026_12_23_000001_create_tasks", UP = "create table tasks (id integer primary key autoincrement, title text not null, done integer not null default 0)")]
+    STAY HERE COUNT, ERR = DATABASE.MIGRATE(DB, PLAN)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK COUNT, NO CHANCE

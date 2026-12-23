@@ -1,0 +1,64 @@
+I HAVE DETAILED FILES LARAVEL.HTTP
+
+I HAVE DETAILED FILES LARAVEL.VALIDATION
+
+LEARN IT WELL TITLE() [VALIDATION.CHECK]
+    TAKE IT BACK [VALIDATION.CHECK(FIELD = "title", RULES = [VALIDATION.RULE.REQUIRED, VALIDATION.RULE.STRING, VALIDATION.RULE.MAX(5)])]
+
+LEARN IT WELL ONE(RULES: [VALIDATION.RULE], JSON: string) string
+    STAY HERE INPUT = HTTP.INPUT("/", "application/json", JSON)
+    STAY HERE ERRORS = VALIDATION.VALIDATE(INPUT, [VALIDATION.CHECK(FIELD = "x", RULES = RULES)])
+    WHAT IF THIS IS A DREAM list.length(ERRORS) == 0
+        TAKE IT BACK "ok"
+    TAKE IT BACK string.join(ERRORS[0].MESSAGES, " ")
+
+COME OVER AND FIND OUT "required fails for absent, null and blank"
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\}") == "x is required."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":null\}") == "x is required."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":\"  \"\}") == "x is required."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":0\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":false\}") == "ok"
+
+COME OVER AND FIND OUT "an absent optional field skips its rules but null needs NULLABLE"
+    NO FEAR ONE([VALIDATION.RULE.STRING], "\{\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.STRING], "\{\"x\":null\}") == "x must be text."
+    NO FEAR ONE([VALIDATION.RULE.NULLABLE, VALIDATION.RULE.STRING], "\{\"x\":null\}") == "ok"
+
+COME OVER AND FIND OUT "a required failure hides the other rules"
+    STAY HERE ERRORS = VALIDATION.VALIDATE(HTTP.INPUT("/", "", ""), TITLE())
+    NO FEAR list.length(ERRORS) == 1 && list.length(ERRORS[0].MESSAGES) == 1
+
+COME OVER AND FIND OUT "types"
+    NO FEAR ONE([VALIDATION.RULE.STRING], "\{\"x\":1\}") == "x must be text."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":\"12\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":\"1.5\"\}") == "x must be a whole number."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":true\}") == "x must be a whole number."
+    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":\"1\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":0\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":\"true\"\}") == "x must be true or false."
+    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":2\}") == "x must be true or false."
+
+COME OVER AND FIND OUT "size is length for text and value beside INTEGER"
+    NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MAX(3)], "\{\"x\":\"żółw\"\}") == "x must be at most 3 characters."
+    NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MAX(4)], "\{\"x\":\"żółw\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MIN(3)], "\{\"x\":\"ab\"\}") == "x must be at least 3 characters."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MAX(5)], "\{\"x\":\"6\"\}") == "x must be at most 5."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MIN(5)], "\{\"x\":5\}") == "ok"
+
+COME OVER AND FIND OUT "a failed type does not also report a size"
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MAX(1)], "\{\"x\":\"abc\"\}") == "x must be a whole number."
+
+COME OVER AND FIND OUT "IN compares the text form"
+    NO FEAR ONE([VALIDATION.RULE.IN("low,high")], "\{\"x\":\"high\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.IN("low,high")], "\{\"x\":\"lo\"\}") == "x is not an allowed value."
+    NO FEAR ONE([VALIDATION.RULE.IN("1,2")], "\{\"x\":2\}") == "ok"
+
+COME OVER AND FIND OUT "failure response is 422 with every field"
+    STAY HERE CHECKS = list.append(TITLE(), VALIDATION.CHECK(FIELD = "size", RULES = [VALIDATION.RULE.INTEGER]))
+    STAY HERE ERRORS = VALIDATION.VALIDATE(HTTP.INPUT("/", "application/json", "\{\"size\":\"x\"\}"), CHECKS)
+    STAY HERE RESPONSE = VALIDATION.FAILED(ERRORS)
+    NO FEAR RESPONSE.STATUS == 422
+    NO FEAR RESPONSE.BODY == "\{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"title is required.\"],\"size\":[\"size must be a whole number.\"]\}\}"
+
+COME OVER AND FIND OUT "a single failed field is summarised in the singular"
+    NO FEAR string.hasPrefix(VALIDATION.FAILED(VALIDATION.VALIDATE(HTTP.INPUT("/", "", ""), TITLE())).BODY, "\{\"message\":\"1 field needs attention.\"")

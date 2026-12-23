@@ -1,0 +1,98 @@
+## A named route. PATH segments are literals, `:int` or `:string`.
+TURN IT ON WHAT'S IN THIS ROUTE
+    METHOD: string
+    PATH: string
+    NAME: string
+
+## A matched route name with its path parameters in order.
+TURN IT ON WHAT'S IN THIS MATCH
+    NAME: string
+    PARAMETERS: [string]
+
+## Why no route matched. NOT_ALLOWED carries the Allow header value. BAD_TABLE names
+## the method whose definitions contain a duplicate or malformed path.
+TURN IT ON WHAT THE HELL ARE YOU MISS
+    NOT_FOUND
+    NOT_ALLOWED(string)
+    BAD_TABLE(string)
+
+## Define a GET route, which also answers HEAD.
+TURN IT ON LEARN IT WELL GET(PATH: string, NAME: string) ROUTE
+    TAKE IT BACK ROUTE(METHOD = "GET", PATH = PATH, NAME = NAME)
+
+## Define a POST route.
+TURN IT ON LEARN IT WELL POST(PATH: string, NAME: string) ROUTE
+    TAKE IT BACK ROUTE(METHOD = "POST", PATH = PATH, NAME = NAME)
+
+## Define a PUT route.
+TURN IT ON LEARN IT WELL PUT(PATH: string, NAME: string) ROUTE
+    TAKE IT BACK ROUTE(METHOD = "PUT", PATH = PATH, NAME = NAME)
+
+## Define a PATCH route.
+TURN IT ON LEARN IT WELL PATCH(PATH: string, NAME: string) ROUTE
+    TAKE IT BACK ROUTE(METHOD = "PATCH", PATH = PATH, NAME = NAME)
+
+## Define a DELETE route.
+TURN IT ON LEARN IT WELL DELETE(PATH: string, NAME: string) ROUTE
+    TAKE IT BACK ROUTE(METHOD = "DELETE", PATH = PATH, NAME = NAME)
+
+## Append the five API routes of a resource with an integer key.
+TURN IT ON LEARN IT WELL RESOURCE(ROUTES: [ROUTE], NAME: string) [ROUTE]
+    STAY HERE ALL = "/{NAME}"
+    STAY HERE ONE = "/{NAME}/:int"
+    LIQUID METAL OUT = ROUTES
+    REPEAT ITEM in [GET(ALL, "{NAME}.index"), POST(ALL, "{NAME}.store"), GET(ONE, "{NAME}.show"), PUT(ONE, "{NAME}.update"), PATCH(ONE, "{NAME}.update"), DELETE(ONE, "{NAME}.destroy")]
+        OUT = list.append(OUT, ITEM)
+    TAKE IT BACK OUT
+
+LEARN IT WELL PATHS(ROUTES: [ROUTE], METHOD: string) [string]
+    LIQUID METAL OUT: [string] = []
+    REPEAT ITEM in ROUTES
+        WHAT IF THIS IS A DREAM ITEM.METHOD == METHOD
+            OUT = list.append(OUT, ITEM.PATH)
+    TAKE IT BACK OUT
+
+LEARN IT WELL NAME_FOR(ROUTES: [ROUTE], METHOD: string, PATH: string) string
+    REPEAT ITEM in ROUTES
+        WHAT IF THIS IS A DREAM ITEM.METHOD == METHOD && ITEM.PATH == PATH
+            TAKE IT BACK ITEM.NAME
+    TAKE IT BACK ""
+
+LEARN IT WELL WITHOUT_TRAILING_SLASH(TARGET: string) string
+    STAY HERE PATH = string.split(TARGET, "?")[0]
+    WHAT IF THIS IS A DREAM PATH != "/" && string.hasSuffix(PATH, "/")
+        TAKE IT BACK string.cutLast(PATH, "/")[0]
+    TAKE IT BACK PATH
+
+LEARN IT WELL MATCHES(ROUTES: [ROUTE], METHOD: string, PATH: string) bool
+    STAY HERE HIT = string.route(PATH, PATHS(ROUTES, METHOD))
+    TAKE IT BACK list.length(HIT) > 0 && HIT[0] != ""
+
+LEARN IT WELL ALLOWED(ROUTES: [ROUTE], PATH: string) string
+    LIQUID METAL METHODS: [string] = []
+    REPEAT METHOD in ["GET", "POST", "PUT", "PATCH", "DELETE"]
+        WHAT IF THIS IS A DREAM MATCHES(ROUTES, METHOD, PATH)
+            METHODS = list.append(METHODS, METHOD)
+            WHAT IF THIS IS A DREAM METHOD == "GET"
+                METHODS = list.append(METHODS, "HEAD")
+    TAKE IT BACK string.join(METHODS, ", ")
+
+## Match a request against the table. Literals beat `:int`, which beats `:string`,
+## whatever the definition order.
+TURN IT ON LEARN IT WELL RESOLVE(ROUTES: [ROUTE], METHOD: string, TARGET: string) (MATCH, MISS?)
+    LIQUID METAL VERB = METHOD
+    WHAT IF THIS IS A DREAM METHOD == "HEAD"
+        VERB = "GET"
+    STAY HERE NONE = MATCH(NAME = "", PARAMETERS = [])
+    STAY HERE TABLE = PATHS(ROUTES, VERB)
+    # string.route gives an empty list for a bad table and for a bad target alike.
+    WHAT IF THIS IS A DREAM list.length(string.route("/", TABLE)) == 0
+        TAKE IT BACK NONE, MISS.BAD_TABLE(VERB)
+    STAY HERE PATH = WITHOUT_TRAILING_SLASH(TARGET)
+    STAY HERE HIT = string.route(PATH, TABLE)
+    WHAT IF THIS IS A DREAM list.length(HIT) > 0 && HIT[0] != ""
+        TAKE IT BACK MATCH(NAME = NAME_FOR(ROUTES, VERB, HIT[0]), PARAMETERS = HIT[1..list.length(HIT)]), NO CHANCE
+    STAY HERE ALLOW = ALLOWED(ROUTES, PATH)
+    WHAT IF THIS IS A DREAM ALLOW != ""
+        TAKE IT BACK NONE, MISS.NOT_ALLOWED(ALLOW)
+    TAKE IT BACK NONE, MISS.NOT_FOUND

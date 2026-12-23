@@ -1,0 +1,51 @@
+## A named schema change. UP is one SQL statement.
+TURN IT ON WHAT'S IN THIS MIGRATION
+    NAME: string
+    UP: string
+
+DO IT LEARN IT WELL IS_APPLIED(DB: int, NAME: string) (bool, IoError?)
+    STAY HERE ROWS, ERR = FETCH(DB, TABLE("migrations").WHERE("name", OPERATOR.EQUAL, CELL.TEXT(NAME)).SELECT(["name"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    TAKE IT BACK list.length(ROWS) > 0, NO CHANCE
+
+DO IT LEARN IT WELL CHANGE_AND_RECORD(DB: int, ITEM: MIGRATION) IoError?
+    STAY HERE UP_ERR = ioSqlExec(DB, ITEM.UP)
+    WHAT IF THIS IS A DREAM UP_ERR != NO CHANCE
+        TAKE IT BACK UP_ERR
+    STAY HERE _, RECORD_ERR = RUN(DB, TABLE("migrations").INSERT([ASSIGN("name", CELL.TEXT(ITEM.NAME))]))
+    WHAT IF THIS IS A DREAM RECORD_ERR != NO CHANCE
+        TAKE IT BACK RECORD_ERR
+    TAKE IT BACK ioSqlExec(DB, "commit")
+
+DO IT LEARN IT WELL APPLY(DB: int, ITEM: MIGRATION) IoError?
+    STAY HERE BEGIN_ERR = ioSqlExec(DB, "begin")
+    WHAT IF THIS IS A DREAM BEGIN_ERR != NO CHANCE
+        TAKE IT BACK BEGIN_ERR
+    STAY HERE ERR = CHANGE_AND_RECORD(DB, ITEM)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        # Report the original failure even when the rollback fails too.
+        STAY HERE ROLLBACK_ERR = ioSqlExec(DB, "rollback")
+        WHAT IF THIS IS A DREAM ROLLBACK_ERR != NO CHANCE
+            TAKE IT BACK ERR
+        TAKE IT BACK ERR
+    TAKE IT BACK NO CHANCE
+
+## Apply the migrations that have not run yet, in order, and return how many ran.
+## Each runs in its own transaction, so a failure keeps the earlier ones.
+TURN IT ON DO IT LEARN IT WELL MIGRATE(DB: int, PLAN: [MIGRATION]) (int, IoError?)
+    STAY HERE TABLE_ERR = ioSqlExec(DB, "create table if not exists migrations (name text primary key)")
+    WHAT IF THIS IS A DREAM TABLE_ERR != NO CHANCE
+        TAKE IT BACK 0, TABLE_ERR
+    LIQUID METAL COUNT = 0
+    REPEAT ITEM in PLAN
+        STAY HERE DONE, LOOKUP_ERR = IS_APPLIED(DB, ITEM.NAME)
+        WHAT IF THIS IS A DREAM LOOKUP_ERR != NO CHANCE
+            TAKE IT BACK COUNT, LOOKUP_ERR
+        WHAT IF THIS IS A DREAM DONE
+            GO ON
+        STAY HERE ERR = APPLY(DB, ITEM)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK COUNT, ERR
+        COUNT += 1
+    TAKE IT BACK COUNT, NO CHANCE

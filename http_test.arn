@@ -1,0 +1,76 @@
+I HAVE DETAILED FILES LARAVEL.HTTP
+
+LEARN IT WELL JSON_INPUT(BODY: string) {string: HTTP.FIELD}
+    TAKE IT BACK HTTP.INPUT("/tasks", "application/json; charset=utf-8", BODY)
+
+LEARN IT WELL READ(INPUT: {string: HTTP.FIELD}, NAME: string) HTTP.VALUE
+    STAY HERE FIELD = INPUT[NAME]
+    WHAT IF THIS IS A DREAM FIELD == NO CHANCE
+        TAKE IT BACK HTTP.VALUE.OTHER("absent")
+    TAKE IT BACK FIELD.VALUE
+
+COME OVER AND FIND OUT "JSON input keeps scalar types"
+    STAY HERE INPUT = JSON_INPUT("\{\"title\":\"Buy milk\",\"size\":3,\"done\":true,\"note\":null\}")
+    NO FEAR READ(INPUT, "title") == HTTP.VALUE.TEXT("Buy milk")
+    NO FEAR READ(INPUT, "size") == HTTP.VALUE.NUMBER(3)
+    NO FEAR READ(INPUT, "done") == HTTP.VALUE.BOOLEAN(AFFIRMATIVE)
+    NO FEAR READ(INPUT, "note") == HTTP.VALUE.NIL
+    NO FEAR map.length(INPUT) == 4
+
+COME OVER AND FIND OUT "a JSON string that looks like a literal stays text"
+    STAY HERE INPUT = JSON_INPUT("\{\"a\":\"null\",\"b\":\"true\",\"c\":\"7\"\}")
+    NO FEAR READ(INPUT, "a") == HTTP.VALUE.TEXT("null")
+    NO FEAR READ(INPUT, "b") == HTTP.VALUE.TEXT("true")
+    NO FEAR READ(INPUT, "c") == HTTP.VALUE.TEXT("7")
+
+COME OVER AND FIND OUT "nested JSON is one opaque value and later keys survive"
+    STAY HERE INPUT = JSON_INPUT("\{\"tags\":[1,\{\"x\":[2]\}],\"rate\":1.5,\"title\":\"ok\"\}")
+    NO FEAR READ(INPUT, "tags") == HTTP.VALUE.OTHER("[1,\{\"x\":[2]\}]")
+    NO FEAR READ(INPUT, "rate") == HTTP.VALUE.OTHER("1.5")
+    NO FEAR READ(INPUT, "title") == HTTP.VALUE.TEXT("ok")
+
+COME OVER AND FIND OUT "malformed or non-object JSON gives no input"
+    NO FEAR map.length(JSON_INPUT("\{\"a\":")) == 0
+    NO FEAR map.length(JSON_INPUT("[1,2]")) == 0
+    NO FEAR map.length(JSON_INPUT("")) == 0
+    NO FEAR map.length(JSON_INPUT("\{\}")) == 0
+
+COME OVER AND FIND OUT "strings are trimmed and blank becomes null"
+    STAY HERE INPUT = JSON_INPUT("\{\"a\":\"  hi \",\"b\":\"   \"\}")
+    NO FEAR READ(INPUT, "a") == HTTP.VALUE.TEXT("hi")
+    NO FEAR READ(INPUT, "b") == HTTP.VALUE.NIL
+
+COME OVER AND FIND OUT "form body wins over the query string"
+    STAY HERE INPUT = HTTP.INPUT("/tasks?page=2&title=query", "application/x-www-form-urlencoded", "title=from+form&x=%26")
+    NO FEAR READ(INPUT, "page") == HTTP.VALUE.TEXT("2")
+    NO FEAR READ(INPUT, "title") == HTTP.VALUE.TEXT("from form")
+    NO FEAR READ(INPUT, "x") == HTTP.VALUE.TEXT("&")
+
+COME OVER AND FIND OUT "a body of another type is not input"
+    NO FEAR map.length(HTTP.INPUT("/tasks", "text/plain", "title=x")) == 0
+
+COME OVER AND FIND OUT "JSON object encoding escapes text"
+    NO FEAR HTTP.OBJECT([HTTP.PAIR("a", HTTP.VALUE.TEXT("q\"\n")), HTTP.PAIR("b", HTTP.VALUE.NUMBER(-1)), HTTP.PAIR("c", HTTP.VALUE.BOOLEAN(NEGATIVE)), HTTP.PAIR("d", HTTP.VALUE.NIL)]) == "\{\"a\":\"q\\\"\\u000a\",\"b\":-1,\"c\":false,\"d\":null\}"
+
+COME OVER AND FIND OUT "abort has a JSON message body"
+    STAY HERE RESPONSE = HTTP.ABORT(404, "Not Found")
+    NO FEAR RESPONSE.STATUS == 404
+    NO FEAR RESPONSE.BODY == "\{\"message\":\"Not Found\"\}"
+    NO FEAR RESPONSE.HEADERS[0].NAME == "Content-Type"
+    NO FEAR RESPONSE.HEADERS[0].VALUE == "application/json"
+
+DO IT LEARN IT WELL ECHO(TARGET: string, ID: int) bytes
+    STAY HERE REQUEST, ERR = HTTP.CAPTURE(ID, TARGET)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK bytes.encode("capture failed")
+    TAKE IT BACK HTTP.SEND(ID, HTTP.WITH_HEADER(HTTP.JSON(201, HTTP.OBJECT([HTTP.PAIR("method", HTTP.VALUE.TEXT(REQUEST.METHOD)), HTTP.PAIR("path", HTTP.VALUE.TEXT(REQUEST.PATH)), HTTP.PAIR("token", HTTP.VALUE.TEXT(REQUEST.TOKEN))])), "X-Test", "yes"))
+
+COME OVER AND FIND OUT "capture and send round trip through the server contract"
+    STAY HERE WIRE = "PUT /a/b?c=1 HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer abc\r\n\r\n"
+    STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, ECHO)
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE TEXT = string.decode(OUT)
+        NO FEAR TEXT != NO CHANCE && string.hasPrefix(TEXT, "HTTP/1.1 201 ")
+        NO FEAR TEXT != NO CHANCE && string.search(TEXT, "X-Test: yes\r\n") != NO CHANCE
+        NO FEAR TEXT != NO CHANCE && string.hasSuffix(TEXT, "\{\"method\":\"PUT\",\"path\":\"/a/b\",\"token\":\"abc\"\}")

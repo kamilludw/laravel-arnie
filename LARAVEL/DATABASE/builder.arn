@@ -1,0 +1,134 @@
+## A database value.
+TURN IT ON WHAT THE HELL ARE YOU CELL
+    TEXT(string)
+    NUMBER(int)
+    NIL
+
+## A comparison in a WHERE clause.
+TURN IT ON WHAT THE HELL ARE YOU OPERATOR
+    EQUAL
+    DIFFERENT
+    LESS
+    GREATER
+    AT_MOST
+    AT_LEAST
+    LIKE
+
+## SQL with one binding per placeholder. WIDTH counts result columns, zero for writes.
+TURN IT ON WHAT'S IN THIS STATEMENT
+    SQL: string
+    BINDINGS: [CELL]
+    WIDTH: int
+
+## A column and its new value.
+TURN IT ON WHAT'S IN THIS ASSIGNMENT
+    COLUMN: string
+    VALUE: CELL
+
+## A query under construction. Start one with TABLE.
+TURN IT ON WHAT'S IN THIS QUERY
+    NAME: string
+    CONDITIONS: [string]
+    BINDINGS: [CELL]
+    ORDERS: [string]
+    MAXIMUM: int?
+
+## Chainable query steps, then one of SELECT, INSERT, UPDATE or DELETE to compile.
+## INSERT ignores conditions. UPDATE and DELETE without conditions affect every row.
+TURN IT ON TRUST ME BUILDER
+    LEARN IT WELL WHERE(COLUMN: string, COMPARE: OPERATOR, VALUE: CELL) QUERY
+    LEARN IT WELL ORDER_BY(COLUMN: string, ASCENDING: bool) QUERY
+    LEARN IT WELL LIMIT(COUNT: int) QUERY
+    LEARN IT WELL SELECT(COLUMNS: [string]) STATEMENT
+    LEARN IT WELL INSERT(VALUES: [ASSIGNMENT]) STATEMENT
+    LEARN IT WELL UPDATE(VALUES: [ASSIGNMENT]) STATEMENT
+    LEARN IT WELL DELETE() STATEMENT
+
+LEARN IT WELL QUOTED(NAME: string) string
+    TAKE IT BACK "\"{string.replace(NAME, "\"", "\"\"")}\""
+
+LEARN IT WELL SYMBOL(COMPARE: OPERATOR) string
+    HOW DO I LOOK COMPARE
+        EQUAL
+            TAKE IT BACK "="
+        DIFFERENT
+            TAKE IT BACK "<>"
+        LESS
+            TAKE IT BACK "<"
+        GREATER
+            TAKE IT BACK ">"
+        AT_MOST
+            TAKE IT BACK "<="
+        AT_LEAST
+            TAKE IT BACK ">="
+        LIKE
+            TAKE IT BACK "like"
+
+LEARN IT WELL FILTER(CONDITIONS: [string]) string
+    WHAT IF THIS IS A DREAM list.length(CONDITIONS) == 0
+        TAKE IT BACK ""
+    TAKE IT BACK " where {string.join(CONDITIONS, " and ")}"
+
+LEARN IT WELL WITH_CONDITION(BASE: QUERY, CONDITION: string, BINDINGS: [CELL]) QUERY
+    TAKE IT BACK QUERY(NAME = BASE.NAME, CONDITIONS = list.append(BASE.CONDITIONS, CONDITION), BINDINGS = BINDINGS, ORDERS = BASE.ORDERS, MAXIMUM = BASE.MAXIMUM)
+
+YOU ARE JOHN CONNOR BUILDER for QUERY
+    LEARN IT WELL WHERE(COLUMN: string, COMPARE: OPERATOR, VALUE: CELL) QUERY
+        # SQL never matches `= null`, so null equality needs its own operator.
+        WHAT IF THIS IS A DREAM VALUE == CELL.NIL && COMPARE == OPERATOR.EQUAL
+            TAKE IT BACK WITH_CONDITION(self, "{QUOTED(COLUMN)} is null", self.BINDINGS)
+        WHAT IF THIS IS A DREAM VALUE == CELL.NIL && COMPARE == OPERATOR.DIFFERENT
+            TAKE IT BACK WITH_CONDITION(self, "{QUOTED(COLUMN)} is not null", self.BINDINGS)
+        TAKE IT BACK WITH_CONDITION(self, "{QUOTED(COLUMN)} {SYMBOL(COMPARE)} ?", list.append(self.BINDINGS, VALUE))
+
+    LEARN IT WELL ORDER_BY(COLUMN: string, ASCENDING: bool) QUERY
+        LIQUID METAL DIRECTION = "desc"
+        WHAT IF THIS IS A DREAM ASCENDING
+            DIRECTION = "asc"
+        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = list.append(self.ORDERS, "{QUOTED(COLUMN)} {DIRECTION}"), MAXIMUM = self.MAXIMUM)
+
+    LEARN IT WELL LIMIT(COUNT: int) QUERY
+        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = self.ORDERS, MAXIMUM = COUNT)
+
+    LEARN IT WELL SELECT(COLUMNS: [string]) STATEMENT
+        LIQUID METAL NAMES: [string] = []
+        REPEAT COLUMN in COLUMNS
+            NAMES = list.append(NAMES, QUOTED(COLUMN))
+        LIQUID METAL SQL = "select {string.join(NAMES, ", ")} from {QUOTED(self.NAME)}{FILTER(self.CONDITIONS)}"
+        WHAT IF THIS IS A DREAM list.length(self.ORDERS) > 0
+            SQL = "{SQL} order by {string.join(self.ORDERS, ", ")}"
+        STAY HERE MAXIMUM = self.MAXIMUM
+        WHAT IF THIS IS A DREAM MAXIMUM != NO CHANCE
+            SQL = "{SQL} limit {MAXIMUM}"
+        TAKE IT BACK STATEMENT(SQL = SQL, BINDINGS = self.BINDINGS, WIDTH = list.length(COLUMNS))
+
+    LEARN IT WELL INSERT(VALUES: [ASSIGNMENT]) STATEMENT
+        LIQUID METAL NAMES: [string] = []
+        LIQUID METAL SLOTS: [string] = []
+        LIQUID METAL BINDINGS: [CELL] = []
+        REPEAT ITEM in VALUES
+            NAMES = list.append(NAMES, QUOTED(ITEM.COLUMN))
+            SLOTS = list.append(SLOTS, "?")
+            BINDINGS = list.append(BINDINGS, ITEM.VALUE)
+        TAKE IT BACK STATEMENT(SQL = "insert into {QUOTED(self.NAME)} ({string.join(NAMES, ", ")}) values ({string.join(SLOTS, ", ")})", BINDINGS = BINDINGS, WIDTH = 0)
+
+    LEARN IT WELL UPDATE(VALUES: [ASSIGNMENT]) STATEMENT
+        LIQUID METAL CHANGES: [string] = []
+        LIQUID METAL BINDINGS: [CELL] = []
+        REPEAT ITEM in VALUES
+            CHANGES = list.append(CHANGES, "{QUOTED(ITEM.COLUMN)} = ?")
+            BINDINGS = list.append(BINDINGS, ITEM.VALUE)
+        REPEAT BOUND in self.BINDINGS
+            BINDINGS = list.append(BINDINGS, BOUND)
+        TAKE IT BACK STATEMENT(SQL = "update {QUOTED(self.NAME)} set {string.join(CHANGES, ", ")}{FILTER(self.CONDITIONS)}", BINDINGS = BINDINGS, WIDTH = 0)
+
+    LEARN IT WELL DELETE() STATEMENT
+        TAKE IT BACK STATEMENT(SQL = "delete from {QUOTED(self.NAME)}{FILTER(self.CONDITIONS)}", BINDINGS = self.BINDINGS, WIDTH = 0)
+
+## Start a query on a table.
+TURN IT ON LEARN IT WELL TABLE(NAME: string) QUERY
+    TAKE IT BACK QUERY(NAME = NAME, CONDITIONS = [], BINDINGS = [], ORDERS = [], MAXIMUM = NO CHANCE)
+
+## Set a column in INSERT or UPDATE.
+TURN IT ON LEARN IT WELL ASSIGN(COLUMN: string, VALUE: CELL) ASSIGNMENT
+    TAKE IT BACK ASSIGNMENT(COLUMN = COLUMN, VALUE = VALUE)
