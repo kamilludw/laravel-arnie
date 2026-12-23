@@ -1,0 +1,38 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+## Whether the rows of a check may or must hold the value.
+TURN IT ON WHAT THE HELL ARE YOU PRESENCE
+    UNIQUE
+    EXISTS
+
+## A field to look up in COLUMN among the rows of QUERY. Leave a row out with a condition, such
+## as the one that is being changed.
+TURN IT ON WHAT'S IN THIS ROW_CHECK
+    FIELD: string
+    NEEDS: PRESENCE
+    QUERY: DATABASE.QUERY
+    COLUMN: string
+
+LEARN IT WELL HAS_FAILED(FAILURES: [FAILURE], FIELD: string) bool
+    REPEAT ITEM in FAILURES
+        WHAT IF THIS IS A DREAM ITEM.FIELD == FIELD
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+## Add what the database says to the FAILURES of VALIDATE. A field that is missing or has failed
+## already is not looked up. Another request can take a value right after this, so a column that
+## must stay unique needs a unique index as well.
+TURN IT ON DO IT LEARN IT WELL VALIDATE_ROWS(DB: int, WORDS: LANG.TRANSLATOR, INPUT: {string: HTTP.FIELD}, CHECKS: [ROW_CHECK], FAILURES: [FAILURE]) ([FAILURE], IoError?)
+    LIQUID METAL OUT = FAILURES
+    REPEAT ITEM in CHECKS
+        STAY HERE VALUE = VALUE_OR_NIL(INPUT[ITEM.FIELD])
+        WHAT IF THIS IS A DREAM VALUE == HTTP.VALUE.NIL || HAS_FAILED(OUT, ITEM.FIELD)
+            GO ON
+        STAY HERE FOUND, ERR = DATABASE.FETCH_NUMBER(DB, ITEM.QUERY.WHERE(ITEM.COLUMN, DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(TEXT_OF(VALUE))).EXISTS())
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK [], ERR
+        WHAT IF THIS IS A DREAM ITEM.NEEDS == PRESENCE.UNIQUE && FOUND == 1
+            OUT = list.append(OUT, FAILURE(FIELD = ITEM.FIELD, MESSAGES = [SAID(WORDS, ITEM.FIELD, "unique")]))
+        WHAT IF THIS IS A DREAM ITEM.NEEDS == PRESENCE.EXISTS && FOUND == 0
+            OUT = list.append(OUT, FAILURE(FIELD = ITEM.FIELD, MESSAGES = [SAID(WORDS, ITEM.FIELD, "exists")]))
+    TAKE IT BACK OUT, NO CHANCE

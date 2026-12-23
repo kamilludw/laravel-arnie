@@ -1,3 +1,5 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
 I HAVE DETAILED FILES LARAVEL.HTTP
 
 I HAVE DETAILED FILES LARAVEL.LANG
@@ -119,3 +121,75 @@ COME OVER AND FIND OUT "messages follow the translator, its names for fields and
     NO FEAR list.length(ERRORS) == 2
     NO FEAR ERRORS[0].MESSAGES[0] == "Pole imię: min. 22 znaki" && ERRORS[1].MESSAGES[0] == "Pole last name: min. 5 znaków"
     NO FEAR ONE([VALIDATION.RULE.MIN(1)], "\{\"x\":0\}") == "ok" && ONE([VALIDATION.RULE.MAX(1)], "\{\"x\":\"ab\"\}") == "X must be at most 1 character."
+
+COME OVER AND FIND OUT "SAME and DIFFERENT compare with another field exactly"
+    NO FEAR ONE([VALIDATION.RULE.SAME("other_one")], "\{\"x\":\"a\",\"other_one\":\"a\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.SAME("other_one")], "\{\"x\":\"1\",\"other_one\":1\}") == "X must be the same as other one."
+    NO FEAR ONE([VALIDATION.RULE.SAME("other_one")], "\{\"x\":\"a\"\}") == "X must be the same as other one."
+    NO FEAR ONE([VALIDATION.RULE.DIFFERENT("y")], "\{\"x\":\"a\",\"y\":\"a\"\}") == "X must be different from y."
+    NO FEAR ONE([VALIDATION.RULE.DIFFERENT("y")], "\{\"x\":\"a\",\"y\":\"b\"\}") == "ok" && ONE([VALIDATION.RULE.DIFFERENT("y")], "\{\"x\":\"a\"\}") == "ok"
+
+COME OVER AND FIND OUT "BETWEEN includes both ends, for lengths and for numbers"
+    REPEAT GOOD in ["ab", "abc", "żółw"]
+        NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.BETWEEN(2, 4)], "\{\"x\":\"{GOOD}\"\}") == "ok"
+    REPEAT BAD in ["a", "abcde"]
+        NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.BETWEEN(2, 4)], "\{\"x\":\"{BAD}\"\}") == "X must be between 2 and 4 characters."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.BETWEEN(2, 4)], "\{\"x\":2\}") == "ok" && ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.BETWEEN(2, 4)], "\{\"x\":\"4\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.BETWEEN(2, 4)], "\{\"x\":5\}") == "X must be between 2 and 4."
+
+COME OVER AND FIND OUT "DIGITS wants that many digits and nothing else"
+    NO FEAR ONE([VALIDATION.RULE.DIGITS(4)], "\{\"x\":\"0042\"\}") == "ok" && ONE([VALIDATION.RULE.DIGITS(4)], "\{\"x\":1234\}") == "ok"
+    REPEAT BAD in ["123", "12345", "12a4", "-123", "+123", "1.23", "١٢٣٤"]
+        NO FEAR ONE([VALIDATION.RULE.DIGITS(4)], "\{\"x\":\"{BAD}\"\}") == "X must have 4 digits."
+    NO FEAR ONE([VALIDATION.RULE.DIGITS(1)], "\{\"x\":true\}") == "X must have 1 digit."
+
+COME OVER AND FIND OUT "REQUIRED_IF asks for a field only when another has the value"
+    STAY HERE RULES = [VALIDATION.RULE.REQUIRED_IF("kind", "gift"), VALIDATION.RULE.STRING]
+    NO FEAR ONE(RULES, "\{\"kind\":\"gift\"\}") == "X is required when kind is gift."
+    NO FEAR ONE(RULES, "\{\"kind\":\"gift\",\"x\":\" \"\}") == "X is required when kind is gift."
+    NO FEAR ONE(RULES, "\{\"kind\":\"gift\",\"x\":\"a\"\}") == "ok"
+    NO FEAR ONE(RULES, "\{\"kind\":\"other\"\}") == "ok" && ONE(RULES, "\{\}") == "ok"
+    REPEAT SENT in ["true", "1", "\"1\""]
+        NO FEAR ONE([VALIDATION.RULE.NULLABLE, VALIDATION.RULE.REQUIRED_IF("kind", "1")], "\{\"kind\":{SENT},\"x\":null\}") == "X is required when kind is 1."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED_IF("kind", "0")], "\{\"kind\":false\}") == "X is required when kind is 0."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED_IF("kind", "")], "\{\}") == "ok"
+
+COME OVER AND FIND OUT "DATE takes a real day, alone or with a time and zone"
+    REPEAT GOOD in ["2026-12-23", "2028-02-29", "2026-12-23T10:00:00Z", "2026-12-23T10:00:00.250+01:00"]
+        NO FEAR ONE([VALIDATION.RULE.DATE], "\{\"x\":\"{GOOD}\"\}") == "ok"
+    REPEAT BAD in ["2026-02-29", "2026-13-01", "2026-1-1", "23.12.2026", "tomorrow", "2026-12-23T10:00:00", "2026-12-23 10:00:00Z", "2026-12-23T25:00:00Z"]
+        NO FEAR ONE([VALIDATION.RULE.DATE], "\{\"x\":\"{BAD}\"\}") == "X must be a date such as 2026-12-31."
+    NO FEAR ONE([VALIDATION.RULE.DATE], "\{\"x\":20261223\}") == "X must be a date such as 2026-12-31."
+    STAY HERE DAY = VALIDATION.DATE_OF(HTTP.VALUE.TEXT("1970-01-02"))
+    NO FEAR DAY != NO CHANCE && DAY == 86400000
+
+COME OVER AND FIND OUT "URL takes web addresses with a host and nothing that only looks like one"
+    REPEAT GOOD in ["http://example.com", "https://example.com:8080/a/b?c=d&e=%20#f", "HTTPS://EXAMPLE.COM", "http://127.0.0.1/", "https://a-b.example.com?x", "http://localhost"]
+        NO FEAR ONE([VALIDATION.RULE.URL], "\{\"x\":\"{GOOD}\"\}") == "ok"
+    REPEAT BAD in ["example.com", "//example.com", "javascript:alert(1)", "ftp://example.com", "http:/example.com", "http:example.com", "http://", "http:///a", "http://?a", "https://good.com@evil.com", "http://a..b", "http://.a", "http://a b.c", "http://a.b/ c", "http://a.b:x", "http://a.b:", "http://a.b:99999", "http://a.b:0", "http://a_b,c", "http://a.b/%zz", "http://-a.b", "http://a-.b"]
+        NO FEAR ONE([VALIDATION.RULE.URL], "\{\"x\":\"{BAD}\"\}") == "X must be a web address."
+
+DO IT LEARN IT WELL ROWS_IN(DB: int, JSON: string, CHECKS: [VALIDATION.ROW_CHECK], FAILURES: [VALIDATION.FAILURE]) string
+    STAY HERE FOUND, ERR = VALIDATION.VALIDATE_ROWS(DB, EN(), HTTP.INPUT("/", "application/json", JSON), CHECKS, FAILURES)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "error"
+    TAKE IT BACK PROBLEMS_OF(FOUND)
+
+COME OVER AND FIND OUT "values are looked up in the database, except those that failed already"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR ioSqlExec(DB, "create table people (id integer primary key, email text, team integer)") == NO CHANCE
+        NO FEAR ioSqlExec(DB, "insert into people values (1, 'al@b.c', 7), (2, 'bo@b.c', 8)") == NO CHANCE
+        STAY HERE PEOPLE = DATABASE.TABLE("people")
+        STAY HERE FREE = VALIDATION.ROW_CHECK(FIELD = "email", NEEDS = VALIDATION.PRESENCE.UNIQUE, QUERY = PEOPLE, COLUMN = "email")
+        STAY HERE KNOWN = VALIDATION.ROW_CHECK(FIELD = "leader_id", NEEDS = VALIDATION.PRESENCE.EXISTS, QUERY = PEOPLE.WHERE("team", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(7)), COLUMN = "id")
+        NO FEAR ROWS_IN(DB, "\{\"email\":\"cy@b.c\",\"leader_id\":1\}", [FREE, KNOWN], []) == ""
+        NO FEAR ROWS_IN(DB, "\{\"email\":\"al@b.c\",\"leader_id\":\"2\"\}", [FREE, KNOWN], []) == "email: Email is already in use.|leader_id: Leader id does not exist."
+        NO FEAR ROWS_IN(DB, "\{\"leader_id\":\"1\"\}", [FREE, KNOWN], []) == "" && ROWS_IN(DB, "\{\"email\":null\}", [FREE, KNOWN], []) == ""
+        # The owner of a row may keep its address.
+        STAY HERE ME = VALIDATION.ROW_CHECK(FIELD = "email", NEEDS = VALIDATION.PRESENCE.UNIQUE, QUERY = PEOPLE.WHERE("id", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.NUMBER(1)), COLUMN = "email")
+        NO FEAR ROWS_IN(DB, "\{\"email\":\"al@b.c\"\}", [ME], []) == "" && ROWS_IN(DB, "\{\"email\":\"bo@b.c\"\}", [ME], []) == "email: Email is already in use."
+        STAY HERE EARLIER = [VALIDATION.FAILURE(FIELD = "email", MESSAGES = ["Too short."])]
+        NO FEAR ROWS_IN(DB, "\{\"email\":\"al@b.c\",\"leader_id\":2\}", [FREE, KNOWN], EARLIER) == "email: Too short.|leader_id: Leader id does not exist."
+        NO FEAR ROWS_IN(DB, "\{\"email\":\"a\"\}", [VALIDATION.ROW_CHECK(FIELD = "email", NEEDS = VALIDATION.PRESENCE.UNIQUE, QUERY = DATABASE.TABLE("nowhere"), COLUMN = "email")], []) == "error"

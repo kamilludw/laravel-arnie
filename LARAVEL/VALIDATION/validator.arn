@@ -2,9 +2,15 @@ I HAVE DETAILED FILES LARAVEL.HTTP
 
 I HAVE DETAILED FILES LARAVEL.LANG
 
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
 ## A validation rule. IN takes comma separated values. MIN and MAX compare the value
 ## when INTEGER is among the field's rules and the text length otherwise. CONFIRMED
-## needs an equal field with `_confirmation` added to the name.
+## needs an equal field with `_confirmation` added to the name, and SAME one with the given
+## name. DIGITS counts them. BETWEEN includes both ends. REQUIRED_IF takes a field and the
+## text of the value that makes this one required, for a boolean 1 or 0. DATE is a day such as
+## 2026-12-31, or a time with its zone as in RFC 3339. URL is an http or https address without
+## a user name.
 TURN IT ON WHAT THE HELL ARE YOU RULE
     REQUIRED
     NULLABLE
@@ -18,6 +24,13 @@ TURN IT ON WHAT THE HELL ARE YOU RULE
     EMAIL
     PRINTABLE
     CONFIRMED
+    SAME(string)
+    DIFFERENT(string)
+    BETWEEN(int, int)
+    DIGITS(int)
+    REQUIRED_IF(string, string)
+    DATE
+    URL
 
 ## The rules for one input field.
 TURN IT ON WHAT'S IN THIS CHECK
@@ -45,6 +58,16 @@ TURN IT ON LEARN IT WELL LINES() {string: string}
     OUT = map.put(OUT, "validation.email", ":Attribute must be an email address.")
     OUT = map.put(OUT, "validation.printable", ":Attribute must not contain control characters.")
     OUT = map.put(OUT, "validation.confirmed", ":Attribute does not match its confirmation.")
+    OUT = map.put(OUT, "validation.same", ":Attribute must be the same as :other.")
+    OUT = map.put(OUT, "validation.different", ":Attribute must be different from :other.")
+    OUT = map.put(OUT, "validation.between.number", ":Attribute must be between :min and :max.")
+    OUT = map.put(OUT, "validation.between.text", ":Attribute must be between :min and :max characters.")
+    OUT = map.put(OUT, "validation.digits", ":Attribute must have :count digit.|:Attribute must have :count digits.")
+    OUT = map.put(OUT, "validation.required_if", ":Attribute is required when :other is :value.")
+    OUT = map.put(OUT, "validation.date", ":Attribute must be a date such as 2026-12-31.")
+    OUT = map.put(OUT, "validation.url", ":Attribute must be a web address.")
+    OUT = map.put(OUT, "validation.unique", ":Attribute is already in use.")
+    OUT = map.put(OUT, "validation.exists", ":Attribute does not exist.")
     OUT = map.put(OUT, "validation.in", ":Attribute is not an allowed value.")
     OUT = map.put(OUT, "validation.types", ":Attribute must be of type :types.")
     OUT = map.put(OUT, "validation.file_name", ":Attribute must have a name of at most :count character.|:Attribute must have a name of at most :count characters.")
@@ -52,12 +75,15 @@ TURN IT ON LEARN IT WELL LINES() {string: string}
     TAKE IT BACK OUT
 
 # FIELD as the messages call it.
-LEARN IT WELL NAMED(WORDS: LANG.TRANSLATOR, FIELD: string) {string: string}
+LEARN IT WELL LABEL_OF(WORDS: LANG.TRANSLATOR, FIELD: string) string
     STAY HERE KEY = "attributes.{FIELD}"
     STAY HERE LABEL = WORDS.GET(KEY, {})
     WHAT IF THIS IS A DREAM LABEL == KEY
-        TAKE IT BACK {"attribute": string.replace(FIELD, "_", " ")}
-    TAKE IT BACK {"attribute": LABEL}
+        TAKE IT BACK string.replace(FIELD, "_", " ")
+    TAKE IT BACK LABEL
+
+LEARN IT WELL NAMED(WORDS: LANG.TRANSLATOR, FIELD: string) {string: string}
+    TAKE IT BACK {"attribute": LABEL_OF(WORDS, FIELD)}
 
 LEARN IT WELL SAID(WORDS: LANG.TRANSLATOR, FIELD: string, RULE_KEY: string) string
     TAKE IT BACK WORDS.GET("validation.{RULE_KEY}", NAMED(WORDS, FIELD))
@@ -122,6 +148,13 @@ TURN IT ON LEARN IT WELL BOOLEAN_OF(INPUT: HTTP.VALUE) bool?
         OTHER(_)
             TAKE IT BACK NO CHANCE
 
+## The Unix milliseconds of a day, at midnight UTC, or of a time with its zone.
+TURN IT ON LEARN IT WELL DATE_OF(INPUT: HTTP.VALUE) int?
+    STAY HERE TEXT = TEXT_OF(INPUT)
+    WHAT IF THIS IS A DREAM string.length(TEXT) == 10
+        TAKE IT BACK time.parse("{TEXT}T00:00:00Z")
+    TAKE IT BACK time.parse(TEXT)
+
 LEARN IT WELL IS_TEXT(INPUT: HTTP.VALUE) bool
     TAKE IT BACK INPUT == HTTP.VALUE.TEXT(TEXT_OF(INPUT))
 
@@ -145,7 +178,45 @@ LEARN IT WELL IS_PRINTABLE(TEXT: string) bool
             TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
 
-LEARN IT WELL LIMIT_MESSAGE(WORDS: LANG.TRANSLATOR, FIELD: string, INPUT: HTTP.VALUE, CONFIRMATION: HTTP.VALUE, NUMERIC: bool, LIMIT: RULE) string
+LEARN IT WELL IS_DIGITS(TEXT: string, COUNT: int) bool
+    REPEAT POINT in string.codePoints(TEXT)
+        WHAT IF THIS IS A DREAM POINT < 48 || POINT > 57
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK string.length(TEXT) == COUNT
+
+LEARN IT WELL IS_PORT(TEXT: string) bool
+    STAY HERE PORT = int.parse(TEXT)
+    WHAT IF THIS IS A DREAM PORT == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK IS_DIGITS(TEXT, string.length(TEXT)) && PORT > 0 && PORT < 65536
+
+LEARN IT WELL IS_HOST(TEXT: string) bool
+    REPEAT LABEL in string.split(TEXT, ".")
+        WHAT IF THIS IS A DREAM LABEL == "" || string.hasPrefix(LABEL, "-") || string.hasSuffix(LABEL, "-")
+            TAKE IT BACK NEGATIVE
+        REPEAT POINT in string.codePoints(LABEL)
+            STAY HERE IS_LETTER = POINT >= 65 && POINT <= 90 || POINT >= 97 && POINT <= 122
+            WHAT IF THIS IS A DREAM !IS_LETTER && (POINT < 48 || POINT > 57) && POINT != 45
+                TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL IS_WEB_ADDRESS(TEXT: string) bool
+    STAY HERE PARTS = string.urlParse(TEXT)
+    WHAT IF THIS IS A DREAM list.length(PARTS) != 5 || !string.hasPrefix(PARTS[1], "//")
+        TAKE IT BACK NEGATIVE
+    STAY HERE SCHEME = SUPPORT.LOWER(PARTS[0])
+    WHAT IF THIS IS A DREAM SCHEME != "http:" && SCHEME != "https:"
+        TAKE IT BACK NEGATIVE
+    STAY HERE HOST_AND_PORT = string.split(string.cut(PARTS[1], "//")[1], ":")
+    WHAT IF THIS IS A DREAM list.length(HOST_AND_PORT) == 1
+        TAKE IT BACK IS_HOST(HOST_AND_PORT[0])
+    TAKE IT BACK list.length(HOST_AND_PORT) == 2 && IS_HOST(HOST_AND_PORT[0]) && IS_PORT(HOST_AND_PORT[1])
+
+LEARN IT WELL BESIDE(WORDS: LANG.TRANSLATOR, FIELD: string, RULE_KEY: string, OTHER: string) string
+    TAKE IT BACK WORDS.GET("validation.{RULE_KEY}", map.put(NAMED(WORDS, FIELD), "other", LABEL_OF(WORDS, OTHER)))
+
+LEARN IT WELL LIMIT_MESSAGE(WORDS: LANG.TRANSLATOR, FIELD: string, ALL: {string: HTTP.FIELD}, NUMERIC: bool, LIMIT: RULE) string
+    STAY HERE INPUT = VALUE_OR_NIL(ALL[FIELD])
     LIQUID METAL SIZE = string.length(TEXT_OF(INPUT))
     LIQUID METAL UNIT = "text"
     WHAT IF THIS IS A DREAM NUMERIC
@@ -170,8 +241,26 @@ LEARN IT WELL LIMIT_MESSAGE(WORDS: LANG.TRANSLATOR, FIELD: string, INPUT: HTTP.V
             WHAT IF THIS IS A DREAM !IS_PRINTABLE(TEXT_OF(INPUT))
                 TAKE IT BACK SAID(WORDS, FIELD, "printable")
         CONFIRMED
-            WHAT IF THIS IS A DREAM INPUT != CONFIRMATION
+            WHAT IF THIS IS A DREAM INPUT != VALUE_OR_NIL(ALL["{FIELD}_confirmation"])
                 TAKE IT BACK SAID(WORDS, FIELD, "confirmed")
+        SAME(OTHER)
+            WHAT IF THIS IS A DREAM INPUT != VALUE_OR_NIL(ALL[OTHER])
+                TAKE IT BACK BESIDE(WORDS, FIELD, "same", OTHER)
+        DIFFERENT(OTHER)
+            WHAT IF THIS IS A DREAM INPUT == VALUE_OR_NIL(ALL[OTHER])
+                TAKE IT BACK BESIDE(WORDS, FIELD, "different", OTHER)
+        BETWEEN(LOW, HIGH)
+            WHAT IF THIS IS A DREAM SIZE < LOW || SIZE > HIGH
+                TAKE IT BACK WORDS.GET("validation.between.{UNIT}", map.put(map.put(NAMED(WORDS, FIELD), "min", "{LOW}"), "max", "{HIGH}"))
+        DIGITS(COUNT)
+            WHAT IF THIS IS A DREAM INPUT == HTTP.VALUE.BOOLEAN(AFFIRMATIVE) || !IS_DIGITS(TEXT_OF(INPUT), COUNT)
+                TAKE IT BACK COUNTED(WORDS, FIELD, "digits", COUNT)
+        DATE
+            WHAT IF THIS IS A DREAM DATE_OF(INPUT) == NO CHANCE
+                TAKE IT BACK SAID(WORDS, FIELD, "date")
+        URL
+            WHAT IF THIS IS A DREAM !IS_WEB_ADDRESS(TEXT_OF(INPUT))
+                TAKE IT BACK SAID(WORDS, FIELD, "url")
         IN(CHOICES)
             REPEAT CHOICE in string.split(CHOICES, ",")
                 WHAT IF THIS IS A DREAM CHOICE == TEXT_OF(INPUT)
@@ -187,6 +276,8 @@ LEARN IT WELL LIMIT_MESSAGE(WORDS: LANG.TRANSLATOR, FIELD: string, INPUT: HTTP.V
             TAKE IT BACK ""
         BOOLEAN
             TAKE IT BACK ""
+        REQUIRED_IF(_, _)
+            TAKE IT BACK ""
     TAKE IT BACK ""
 
 LEARN IT WELL VALUE_OR_NIL(FIELD: HTTP.FIELD?) HTTP.VALUE
@@ -194,11 +285,65 @@ LEARN IT WELL VALUE_OR_NIL(FIELD: HTTP.FIELD?) HTTP.VALUE
         TAKE IT BACK HTTP.VALUE.NIL
     TAKE IT BACK FIELD.VALUE
 
-LEARN IT WELL MESSAGES(WORDS: LANG.TRANSLATOR, ITEM: CHECK, FIELD: HTTP.FIELD?, CONFIRMATION: HTTP.VALUE) [string]
+# Whether INPUT, sent as JSON or by a form, is the value that a rule writes as TEXT.
+LEARN IT WELL STANDS_FOR(INPUT: HTTP.VALUE, TEXT: string) bool
+    WHAT IF THIS IS A DREAM INPUT == HTTP.VALUE.BOOLEAN(NEGATIVE)
+        TAKE IT BACK TEXT == "0"
+    TAKE IT BACK INPUT != HTTP.VALUE.NIL && TEXT_OF(INPUT) == TEXT
+
+# Why ITEM.FIELD may not be missing, or empty when it may.
+LEARN IT WELL ABSENCE_MESSAGE(WORDS: LANG.TRANSLATOR, ITEM: CHECK, ALL: {string: HTTP.FIELD}) string
+    REPEAT CONDITION in ITEM.RULES
+        HOW DO I LOOK CONDITION
+            REQUIRED
+                TAKE IT BACK SAID(WORDS, ITEM.FIELD, "required")
+            REQUIRED_IF(OTHER, TEXT)
+                WHAT IF THIS IS A DREAM STANDS_FOR(VALUE_OR_NIL(ALL[OTHER]), TEXT)
+                    STAY HERE VALUES = map.put(NAMED(WORDS, ITEM.FIELD), "value", TEXT)
+                    TAKE IT BACK WORDS.GET("validation.required_if", map.put(VALUES, "other", LABEL_OF(WORDS, OTHER)))
+            NULLABLE
+                GO ON
+            STRING
+                GO ON
+            INTEGER
+                GO ON
+            BOOLEAN
+                GO ON
+            MIN(_)
+                GO ON
+            MAX(_)
+                GO ON
+            MAX_BYTES(_)
+                GO ON
+            IN(_)
+                GO ON
+            EMAIL
+                GO ON
+            PRINTABLE
+                GO ON
+            CONFIRMED
+                GO ON
+            SAME(_)
+                GO ON
+            DIFFERENT(_)
+                GO ON
+            BETWEEN(_, _)
+                GO ON
+            DIGITS(_)
+                GO ON
+            DATE
+                GO ON
+            URL
+                GO ON
+    TAKE IT BACK ""
+
+LEARN IT WELL MESSAGES(WORDS: LANG.TRANSLATOR, ITEM: CHECK, ALL: {string: HTTP.FIELD}) [string]
+    STAY HERE FIELD = ALL[ITEM.FIELD]
     STAY HERE INPUT = VALUE_OR_NIL(FIELD)
     WHAT IF THIS IS A DREAM INPUT == HTTP.VALUE.NIL
-        WHAT IF THIS IS A DREAM HAS(ITEM.RULES, RULE.REQUIRED)
-            TAKE IT BACK [SAID(WORDS, ITEM.FIELD, "required")]
+        STAY HERE NEEDED = ABSENCE_MESSAGE(WORDS, ITEM, ALL)
+        WHAT IF THIS IS A DREAM NEEDED != ""
+            TAKE IT BACK [NEEDED]
         WHAT IF THIS IS A DREAM FIELD == NO CHANCE || HAS(ITEM.RULES, RULE.NULLABLE)
             TAKE IT BACK []
     # A size message about a value of the wrong type would only add noise.
@@ -207,7 +352,7 @@ LEARN IT WELL MESSAGES(WORDS: LANG.TRANSLATOR, ITEM: CHECK, FIELD: HTTP.FIELD?, 
         TAKE IT BACK [WRONG_TYPE]
     LIQUID METAL OUT: [string] = []
     REPEAT LIMIT in ITEM.RULES
-        STAY HERE MESSAGE = LIMIT_MESSAGE(WORDS, ITEM.FIELD, INPUT, CONFIRMATION, HAS(ITEM.RULES, RULE.INTEGER), LIMIT)
+        STAY HERE MESSAGE = LIMIT_MESSAGE(WORDS, ITEM.FIELD, ALL, HAS(ITEM.RULES, RULE.INTEGER), LIMIT)
         WHAT IF THIS IS A DREAM MESSAGE != ""
             OUT = list.append(OUT, MESSAGE)
     TAKE IT BACK OUT
@@ -217,7 +362,7 @@ LEARN IT WELL MESSAGES(WORDS: LANG.TRANSLATOR, ITEM: CHECK, FIELD: HTTP.FIELD?, 
 TURN IT ON LEARN IT WELL VALIDATE(WORDS: LANG.TRANSLATOR, INPUT: {string: HTTP.FIELD}, CHECKS: [CHECK]) [FAILURE]
     LIQUID METAL OUT: [FAILURE] = []
     REPEAT ITEM in CHECKS
-        STAY HERE FOUND = MESSAGES(WORDS, ITEM, INPUT[ITEM.FIELD], VALUE_OR_NIL(INPUT["{ITEM.FIELD}_confirmation"]))
+        STAY HERE FOUND = MESSAGES(WORDS, ITEM, INPUT)
         WHAT IF THIS IS A DREAM list.length(FOUND) > 0
             OUT = list.append(OUT, FAILURE(FIELD = ITEM.FIELD, MESSAGES = FOUND))
     TAKE IT BACK OUT

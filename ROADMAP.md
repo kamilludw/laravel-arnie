@@ -53,4 +53,4 @@ Time zones, names of days and months in cron expressions, periods shorter than a
 
 ## Validation rules still missing
 
-`array`, nested fields with `*`, `date`, `url`, `regex`, `unique`, `exists`, `required_if`, `same`, `different`, `between`, `digits`.
+`array`, nested fields with `*`, `regex`, which arnie's patterns are too weak for, `before` and `after`, `required_with` and `required_without`, `uuid`, `ip`, `alpha` and `alpha_num`.

@@ -48,7 +48,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | Translations with placeholders and plurals, `Accept-Language` | `LARAVEL/LANG` |
 | Notifications by mail and in the database | `LARAVEL/NOTIFICATION` |
 | Broadcasting: public, private and presence channels, client events, `toOthers`, a WebSocket server for the Pusher protocol like Reverb | `LARAVEL/BROADCASTING` |
-| `required nullable string integer boolean min max in email confirmed`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
+| `required required_if nullable string integer boolean min max between digits in same different confirmed email url date unique exists`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
 | Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
 | `paginate`, `simplePaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
@@ -294,6 +294,8 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * **No container, facades or dynamic Eloquent properties.** They need reflection. Dependencies are passed as arguments.
 * **Rules are enum values, not strings**, so a misspelt rule does not compile.
 * **Validation messages use their own wording.** The 422 JSON shape matches.
+* **`unique` and `exists` are a second step,** `VALIDATE_ROWS`, because `VALIDATE` cannot reach the database. They look only at fields that passed so far.
+* **`date` takes `2026-12-31`** or a time with its zone, not everything that PHP can read.
 * **Timestamps are Unix milliseconds** in integer columns.
 * **Session values are text.**
 

@@ -10,7 +10,7 @@ COME OVER AND FIND OUT "every language has every line and no others"
 # The placeholders in LINE, each once, in lower case.
 LEARN IT WELL PLACEHOLDERS(LINE: string) string
     LIQUID METAL OUT: [string] = []
-    REPEAT NAME in ["attribute", "count", "types", "ability", "name", "url"]
+    REPEAT NAME in ["attribute", "count", "types", "ability", "name", "url", "other", "min", "max", "value"]
         WHAT IF THIS IS A DREAM string.search(SUPPORT.LOWER(LINE), ":{NAME}") != NO CHANCE
             OUT = list.append(OUT, NAME)
     TAKE IT BACK string.join(OUT, " ")
