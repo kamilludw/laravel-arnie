@@ -3,7 +3,7 @@ I HAVE DETAILED FILES LARAVEL.CACHE
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
 DO IT LEARN IT WELL READY(DB: int) bool
-    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = CACHE.TABLE(), DOWN = [])])
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = CACHE.TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = CACHE.TAGS_UP(), DOWN = CACHE.TAGS_DOWN()), DATABASE.MIGRATION(NAME = "3", UP = CACHE.LOCKS_TABLE(), DOWN = [])])
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
@@ -97,3 +97,134 @@ COME OVER AND FIND OUT "a sweep removes only what expired"
         NO FEAR CACHE.SWEEP(DB, 100) == NO CHANCE
         # Asked at time zero, so only a deleted row is missing.
         NO FEAR READ(DB, "a", 0) == "nothing" && READ(DB, "b", 0) == "<2>"
+
+# The owner of the lock, "held" by someone else, or "failed".
+DO IT LEARN IT WELL LOCKED(DB: int, KEY: string, NOW: int) string
+    STAY HERE OWNER, ERR = CACHE.LOCK(DB, KEY, 100, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM OWNER == NO CHANCE
+        TAKE IT BACK "held"
+    TAKE IT BACK OWNER
+
+DO IT LEARN IT WELL RELEASED(DB: int, KEY: string, OWNER: string) bool
+    STAY HERE DONE, ERR = CACHE.RELEASE(DB, KEY, OWNER)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DONE
+
+DO IT LEARN IT WELL EXTENDED(DB: int, KEY: string, OWNER: string, NOW: int) bool
+    STAY HERE DONE, ERR = CACHE.REFRESH(DB, KEY, OWNER, 100, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DONE
+
+DO IT LEARN IT WELL WAITED(DB: int, KEY: string, PATIENCE: int) string
+    STAY HERE OWNER, ERR = CACHE.WAIT_FOR_LOCK(DB, KEY, 60000, PATIENCE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM OWNER == NO CHANCE
+        TAKE IT BACK "held"
+    TAKE IT BACK OWNER
+
+DO IT LEARN IT WELL WALL() int
+    STAY HERE NOW = time.wall()
+    WHAT IF THIS IS A DREAM NOW == NO CHANCE
+        TAKE IT BACK 0
+    TAKE IT BACK NOW
+
+COME OVER AND FIND OUT "a lock has one owner until it is released or expires"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE FIRST = LOCKED(DB, "a", 0)
+        NO FEAR string.length(FIRST) == 54 && LOCKED(DB, "a", 99) == "held" && string.length(LOCKED(DB, "b", 0)) == 54
+        NO FEAR !RELEASED(DB, "a", "") && !RELEASED(DB, "a", "someone else") && LOCKED(DB, "a", 99) == "held"
+        NO FEAR RELEASED(DB, "a", FIRST) && !RELEASED(DB, "a", FIRST)
+        STAY HERE SECOND = LOCKED(DB, "a", 50)
+        NO FEAR string.length(SECOND) == 54 && SECOND != FIRST
+        STAY HERE THIRD = LOCKED(DB, "a", 150)
+        NO FEAR string.length(THIRD) == 54
+        # The one that lost it cannot take it from the new owner.
+        NO FEAR !RELEASED(DB, "a", SECOND) && !EXTENDED(DB, "a", SECOND, 151) && LOCKED(DB, "a", 249) == "held"
+
+COME OVER AND FIND OUT "only an owner that still has its lock can extend it"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE OWNER = LOCKED(DB, "a", 0)
+        NO FEAR EXTENDED(DB, "a", OWNER, 60) && LOCKED(DB, "a", 159) == "held"
+        NO FEAR !EXTENDED(DB, "a", OWNER, 160) && string.length(LOCKED(DB, "a", 160)) == 54
+
+COME OVER AND FIND OUT "flushing the cache keeps the locks, and a lock can be broken"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR string.length(LOCKED(DB, "a", 0)) == 54 && CACHE.PUT(DB, "a", "value", 0, 100) == NO CHANCE && READ(DB, "a", 0) == "<value>"
+        NO FEAR CACHE.FLUSH(DB) == NO CHANCE && LOCKED(DB, "a", 0) == "held"
+        NO FEAR CACHE.BREAK_LOCK(DB, "a") == NO CHANCE && string.length(LOCKED(DB, "a", 0)) == 54
+        NO FEAR CACHE.SWEEP(DB, 99) == NO CHANCE && LOCKED(DB, "a", 0) == "held"
+        NO FEAR CACHE.SWEEP(DB, 100) == NO CHANCE && string.length(LOCKED(DB, "a", 0)) == 54
+
+COME OVER AND FIND OUT "waiting for a lock ends when it is free or patience runs out"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR string.length(WAITED(DB, "a", 0)) == 54
+        STAY HERE START = WALL()
+        NO FEAR WAITED(DB, "a", 300) == "held"
+        STAY HERE SPENT = WALL() - START
+        NO FEAR SPENT >= 300 && SPENT < 1000
+        STAY HERE _, SOON_ERR = CACHE.LOCK(DB, "b", 300, WALL())
+        WHAT IF THIS IS A DREAM SOON_ERR == NO CHANCE
+            NO FEAR string.length(WAITED(DB, "b", 5000)) == 54
+
+COME OVER AND FIND OUT "a tag flushes what carries it and nothing else"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR CACHE.PUT_TAGGED(DB, ["people", "artists"], "a", "1", 0, 100) == NO CHANCE && CACHE.PUT_TAGGED(DB, ["people"], "b", "2", 0, 100) == NO CHANCE
+        NO FEAR CACHE.PUT_TAGGED(DB, ["people2", "peo%"], "c", "3", 0, 100) == NO CHANCE && CACHE.PUT(DB, "d", "4", 0, 100) == NO CHANCE
+        NO FEAR READ(DB, "a", 0) == "<1>"
+        NO FEAR CACHE.FLUSH_TAGS(DB, ["artists", "nobody"]) == NO CHANCE && READ(DB, "a", 0) == "nothing" && READ(DB, "b", 0) == "<2>"
+        NO FEAR CACHE.FLUSH_TAGS(DB, ["people", "PEOPLE2"]) == NO CHANCE && READ(DB, "b", 0) == "nothing" && READ(DB, "c", 0) == "<3>" && READ(DB, "d", 0) == "<4>"
+        NO FEAR CACHE.FLUSH_TAGS(DB, []) == NO CHANCE && READ(DB, "c", 0) == "<3>"
+
+COME OVER AND FIND OUT "a new value brings its own tags"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR CACHE.PUT_TAGGED(DB, ["x"], "a", "1", 0, 100) == NO CHANCE && COUNTED(DB, "a", 1, 0) == "2"
+        NO FEAR CACHE.PUT_TAGGED(DB, ["x"], "b", "1", 0, 100) == NO CHANCE && CACHE.PUT(DB, "b", "2", 0, 100) == NO CHANCE
+        NO FEAR CACHE.FLUSH_TAGS(DB, ["x"]) == NO CHANCE && READ(DB, "a", 0) == "nothing" && READ(DB, "b", 0) == "<2>"
+
+COME OVER AND FIND OUT "a remembered value can carry tags"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE _, MADE_ERR = CACHE.REMEMBER_TAGGED(DB, ["x"], "a", 0, 100, DO IT() string => MADE(DB, "one"))
+        WHAT IF THIS IS A DREAM MADE_ERR == NO CHANCE
+            NO FEAR READ(DB, "a", 0) == "<one>" && CACHE.FLUSH_TAGS(DB, ["x"]) == NO CHANCE && READ(DB, "a", 0) == "nothing" && READ(DB, "made", 0) == "<one>"
+
+COME OVER AND FIND OUT "tags that cannot be told apart are refused"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR CACHE.PUT_TAGGED(DB, [""], "a", "1", 0, 100) != NO CHANCE && CACHE.PUT_TAGGED(DB, ["a\nb"], "a", "1", 0, 100) != NO CHANCE
+        NO FEAR CACHE.FLUSH_TAGS(DB, [""]) != NO CHANCE && READ(DB, "a", 0) == "nothing"

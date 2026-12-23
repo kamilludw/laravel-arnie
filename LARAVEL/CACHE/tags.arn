@@ -1,0 +1,39 @@
+## The statements that let values carry tags. Run them after TABLE.
+TURN IT ON LEARN IT WELL TAGS_UP() [string]
+    TAKE IT BACK SCHEMA.ADD("cache", [SCHEMA.TEXT("tags").DEFAULT(DATABASE.CELL.TEXT(""))])
+
+## The statements that undo TAGS_UP.
+TURN IT ON LEARN IT WELL TAGS_DOWN() [string]
+    TAKE IT BACK [SCHEMA.DROP_COLUMN("cache", "tags")]
+
+# Each tag between line feeds, so that a search for one cannot hit a part of another.
+LEARN IT WELL TAG_TEXT(TAGS: [string]) string?
+    WHAT IF THIS IS A DREAM list.length(TAGS) == 0
+        TAKE IT BACK ""
+    REPEAT TAG in TAGS
+        WHAT IF THIS IS A DREAM TAG == "" || string.search(TAG, "\n") != NO CHANCE
+            TAKE IT BACK NO CHANCE
+    TAKE IT BACK "\n{string.join(TAGS, "\n")}\n"
+
+## PUT with tags, by which FLUSH_TAGS finds the value. They play no part in reading it. A
+## tag must not be empty or contain a line feed.
+TURN IT ON DO IT LEARN IT WELL PUT_TAGGED(DB: int, TAGS: [string], KEY: string, VALUE: string, NOW: int, LIFETIME: int?) IoError?
+    STAY HERE TEXT = TAG_TEXT(TAGS)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK IoError.Argument
+    LIQUID METAL EXPIRES_AT = DATABASE.CELL.NIL
+    WHAT IF THIS IS A DREAM LIFETIME != NO CHANCE
+        EXPIRES_AT = DATABASE.CELL.NUMBER(NOW + LIFETIME)
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("cache").UPSERT([DATABASE.ASSIGN("key", DATABASE.CELL.TEXT(KEY)), DATABASE.ASSIGN("value", DATABASE.CELL.TEXT(VALUE)), DATABASE.ASSIGN("expires_at", EXPIRES_AT), DATABASE.ASSIGN("tags", DATABASE.CELL.TEXT(TEXT))], ["key"], ["value", "expires_at", "tags"]))
+    TAKE IT BACK ERR
+
+## Remove every value that carries at least one of TAGS. It reads the whole cache.
+TURN IT ON DO IT LEARN IT WELL FLUSH_TAGS(DB: int, TAGS: [string]) IoError?
+    LIQUID METAL CARRIED: [DATABASE.CONDITION] = []
+    REPEAT TAG in TAGS
+        STAY HERE TEXT = TAG_TEXT([TAG])
+        WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+            TAKE IT BACK IoError.Argument
+        CARRIED = list.append(CARRIED, DATABASE.RAW("instr(tags, ?) > 0", [DATABASE.CELL.TEXT(TEXT)]))
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("cache").MATCHING(DATABASE.ANY(CARRIED)).DELETE())
+    TAKE IT BACK ERR

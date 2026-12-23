@@ -1,0 +1,71 @@
+## The statements that create the locks table.
+TURN IT ON LEARN IT WELL LOCKS_TABLE() [string]
+    TAKE IT BACK SCHEMA.CREATE("cache_locks", [SCHEMA.ID(), SCHEMA.TEXT("key").UNIQUE(), SCHEMA.TEXT("owner"), SCHEMA.TIMESTAMP("expires_at").INDEX()])
+
+LEARN IT WELL LOCK_OF(KEY: string) DATABASE.QUERY
+    TAKE IT BACK DATABASE.TABLE("cache_locks").WHERE("key", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(KEY))
+
+LEARN IT WELL OWNED(KEY: string, OWNER: string) DATABASE.QUERY
+    TAKE IT BACK LOCK_OF(KEY).WHERE("owner", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(OWNER))
+
+DO IT LEARN IT WELL CHANGED_ONE(DB: int, CHANGE: DATABASE.STATEMENT) (bool, IoError?)
+    STAY HERE COUNT, ERR = DATABASE.AFFECT(DB, CHANGE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    TAKE IT BACK COUNT == 1, NO CHANCE
+
+## Take a lock for LIFETIME milliseconds and return a token that proves it, or nothing
+## while another holds it. Of several processes that try at once, exactly one succeeds. The
+## lock ends by itself, so a process that dies cannot keep it, and one that needs longer
+## must REFRESH it in time.
+TURN IT ON DO IT LEARN IT WELL LOCK(DB: int, KEY: string, LIFETIME: int, NOW: int) (string?, IoError?)
+    STAY HERE OWNER = SUPPORT.RANDOM_TOKEN()
+    WHAT IF THIS IS A DREAM OWNER == NO CHANCE
+        TAKE IT BACK NO CHANCE, IoError.Read
+    # One statement, so nothing can happen between looking and taking.
+    STAY HERE TAKE = DATABASE.STATEMENT(SQL = "insert into cache_locks (key, owner, expires_at) values (?, ?, ?) on conflict (key) do update set owner = excluded.owner, expires_at = excluded.expires_at where cache_locks.expires_at <= ?", BINDINGS = [DATABASE.CELL.TEXT(KEY), DATABASE.CELL.TEXT(OWNER), DATABASE.CELL.NUMBER(NOW + LIFETIME), DATABASE.CELL.NUMBER(NOW)], WIDTH = 0)
+    STAY HERE TAKEN, ERR = CHANGED_ONE(DB, TAKE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE, ERR
+    WHAT IF THIS IS A DREAM !TAKEN
+        TAKE IT BACK NO CHANCE, NO CHANCE
+    TAKE IT BACK OWNER, NO CHANCE
+
+## LOCK, but try for up to PATIENCE milliseconds. The process does nothing else meanwhile.
+TURN IT ON DO IT LEARN IT WELL WAIT_FOR_LOCK(DB: int, KEY: string, LIFETIME: int, PATIENCE: int) (string?, IoError?)
+    LIQUID METAL LEFT = PATIENCE
+    REPEAT
+        STAY HERE NOW = time.wall()
+        WHAT IF THIS IS A DREAM NOW == NO CHANCE
+            TAKE IT BACK NO CHANCE, IoError.Read
+        STAY HERE OWNER, ERR = LOCK(DB, KEY, LIFETIME, NOW)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK NO CHANCE, ERR
+        WHAT IF THIS IS A DREAM OWNER != NO CHANCE || LEFT <= 0
+            TAKE IT BACK OWNER, NO CHANCE
+        LIQUID METAL PAUSE = 250
+        WHAT IF THIS IS A DREAM LEFT < PAUSE
+            PAUSE = LEFT
+        WHAT IF THIS IS A DREAM !SUPPORT.SLEEP(PAUSE)
+            TAKE IT BACK NO CHANCE, IoError.Read
+        LEFT -= PAUSE
+
+## Give a lock back. NEGATIVE when OWNER no longer has it, which then changes nothing.
+TURN IT ON DO IT LEARN IT WELL RELEASE(DB: int, KEY: string, OWNER: string) (bool, IoError?)
+    STAY HERE DONE, ERR = CHANGED_ONE(DB, OWNED(KEY, OWNER).DELETE())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    TAKE IT BACK DONE, NO CHANCE
+
+## Keep a lock for LIFETIME milliseconds from NOW. NEGATIVE when it has ended, even if
+## nobody took it since: stop the work it protected.
+TURN IT ON DO IT LEARN IT WELL REFRESH(DB: int, KEY: string, OWNER: string, LIFETIME: int, NOW: int) (bool, IoError?)
+    STAY HERE DONE, ERR = CHANGED_ONE(DB, OWNED(KEY, OWNER).WHERE("expires_at", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW)).UPDATE([DATABASE.ASSIGN("expires_at", DATABASE.CELL.NUMBER(NOW + LIFETIME))]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    TAKE IT BACK DONE, NO CHANCE
+
+## Take a lock from whoever has it.
+TURN IT ON DO IT LEARN IT WELL BREAK_LOCK(DB: int, KEY: string) IoError?
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, LOCK_OF(KEY).DELETE())
+    TAKE IT BACK ERR

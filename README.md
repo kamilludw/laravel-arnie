@@ -45,12 +45,12 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
 | `paginate`, `simplePaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
-| `Cache` with the database store: `get put add increment remember forget flush` | `LARAVEL/CACHE` |
+| `Cache` with the database store: `get put add increment remember forget flush`, atomic locks, tags | `LARAVEL/CACHE` |
 | Schema builder: columns, modifiers, indexes, foreign keys | `LARAVEL/SCHEMA` |
 | `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
 | `RateLimiter` | `LARAVEL/LIMITER` |
-| `Mail` with a file and an SMTP mailer, plain text | `LARAVEL/MAIL` |
+| `Mail` with a file and an SMTP mailer: text, HTML, attachments | `LARAVEL/MAIL` |
 | Queues with a database driver: delays, named queues, tries with backoff, failed jobs | `LARAVEL/QUEUE` |
 | Scheduler with cron expressions, one server at a time, no overlap | `LARAVEL/SCHEDULE` |
 | Register, login, remember me, email verification, password change and reset, Sanctum-style API tokens with abilities | `LARAVEL/AUTH` |
@@ -94,6 +94,28 @@ QUEUE.PUSH(DB, QUEUE.NEW("mail.verification", "42").TRIES(5).BACKOFF([10000, 600
 * A worker that took longer than that cannot remove or repeat the job once another worker has it. Laravel's database driver does not check this.
 * A job that used up its tries moves to `failed_jobs` with the reason. `queue:retry` puts it back with all its tries.
 * Payloads are readable in the database, so they hold ids and addresses, never tokens. The worker makes the token of a reset link when it sends the mail.
+
+## Cache locks and tags
+
+```
+STAY HERE OWNER, ERR = CACHE.WAIT_FOR_LOCK(DB, "report", 60000, 5000)
+```
+
+That waits up to five seconds for a lock that lasts a minute. `OWNER` is absent when someone else kept it.
+
+* Only the owner can `RELEASE` or `REFRESH` a lock. Both say whether it still was theirs.
+* A lock ends by itself, so work that can take longer must refresh it and stop when that fails.
+* Locks have their own table. `CACHE.FLUSH` does not drop them.
+* `PUT_TAGGED` stores a value with tags and `FLUSH_TAGS` removes all values with any of them. Unlike in Laravel, tags are not needed to read the value. Flushing by tag reads the whole cache.
+
+## Mail
+
+```
+MAIL.WRITE(FROM, TO, "Report", "See the file.").WITH_HTML("<p>See the file.</p>").ATTACH("report.pdf", "application/pdf", DATA)
+```
+
+* There is always a text version. There are no templates yet, so escape every value you put in the HTML.
+* An attachment with a malformed name or type is an error, so neither can add headers or recipients.
 
 ## Events and the scheduler
 

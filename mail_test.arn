@@ -1,10 +1,13 @@
 I HAVE DETAILED FILES LARAVEL.MAIL
 
 LEARN IT WELL LETTER(TO: string, SUBJECT: string, TEXT: string) MAIL.MESSAGE
-    TAKE IT BACK MAIL.MESSAGE(FROM = "app@example.com", TO = TO, SUBJECT = SUBJECT, TEXT = TEXT)
+    TAKE IT BACK MAIL.WRITE("app@example.com", TO, SUBJECT, TEXT)
 
 LEARN IT WELL WIRE(TO: string, SUBJECT: string, TEXT: string) string
-    STAY HERE OUT = MAIL.COMPOSE(LETTER(TO, SUBJECT, TEXT), "id", 1798037028850)
+    TAKE IT BACK WIRE_OF(LETTER(TO, SUBJECT, TEXT))
+
+LEARN IT WELL WIRE_OF(ITEM: MAIL.MESSAGE) string
+    STAY HERE OUT = MAIL.COMPOSE(ITEM, "id", 1798037028850)
     WHAT IF THIS IS A DREAM OUT == NO CHANCE
         TAKE IT BACK "refused"
     TAKE IT BACK OUT
@@ -80,3 +83,29 @@ COME OVER AND FIND OUT "the first refusal ends the conversation"
 
 COME OVER AND FIND OUT "a silent relay costs only the budget"
     NO FEAR TOLD("220 a\r\n250-a\r\n", "x\r\n") == "failed at EHLO"
+
+# What follows the headers that every message has.
+LEARN IT WELL CONTENT(ITEM: MAIL.MESSAGE) string
+    STAY HERE HALVES = string.cut(WIRE_OF(ITEM), "MIME-Version: 1.0\r\n")
+    WHAT IF THIS IS A DREAM list.length(HALVES) != 2
+        TAKE IT BACK "refused"
+    TAKE IT BACK HALVES[1]
+
+COME OVER AND FIND OUT "HTML comes with the text for readers that show none"
+    STAY HERE ITEM = LETTER("me@example.com", "x", "Hi").WITH_HTML("<p>Hi</p>")
+    NO FEAR CONTENT(ITEM) == "Content-Type: multipart/alternative; boundary=\"=_id_a\"\r\n\r\n--=_id_a\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\nHi\r\n--=_id_a\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\n<p>Hi</p>\r\n--=_id_a--\r\n"
+
+COME OVER AND FIND OUT "attachments follow the message"
+    STAY HERE ITEM = LETTER("me@example.com", "x", "Hi").ATTACH("a.txt", "text/plain", bytes.encode("one")).ATTACH("b.bin", "application/octet-stream", bytes.encode(""))
+    NO FEAR CONTENT(ITEM) == "Content-Type: multipart/mixed; boundary=\"=_id_m\"\r\n\r\n--=_id_m\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\nHi\r\n--=_id_m\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"a.txt\"\r\n\r\nb25l\r\n--=_id_m\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"b.bin\"\r\n\r\n\r\n--=_id_m--\r\n"
+    NO FEAR string.search(CONTENT(ITEM.WITH_HTML("<p>")), "--=_id_m\r\nContent-Type: multipart/alternative; boundary=\"=_id_a\"\r\n\r\n--=_id_a\r\n") != NO CHANCE
+
+COME OVER AND FIND OUT "an attachment cannot add headers or parts"
+    STAY HERE DATA = bytes.encode("x")
+    STAY HERE BASE = LETTER("me@example.com", "x", "Hi")
+    REPEAT NAME in ["", "a\r\nX: y", "a\nb", "a\tb"]
+        NO FEAR WIRE_OF(BASE.ATTACH(NAME, "text/plain", DATA)) == "refused"
+    REPEAT KIND in ["", "text", "text/plain\r\nX: y", "text/plain; a", "multipart/mixed; boundary=x", "Message/RFC822", "text/plain, x"]
+        NO FEAR WIRE_OF(BASE.ATTACH("a", KIND, DATA)) == "refused"
+    NO FEAR string.search(CONTENT(BASE.ATTACH("a\".txt; x=\"y", "text/plain", DATA)), "filename*=UTF-8''a%22.txt%3B%20x%3D%22y\r\n") != NO CHANCE
+    NO FEAR string.search(CONTENT(BASE.ATTACH("Żółw.pdf", "application/pdf", DATA)), "filename*=UTF-8''%C5%BB%C3%B3%C5%82w.pdf\r\n") != NO CHANCE

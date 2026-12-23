@@ -42,17 +42,19 @@ DO IT LEARN IT WELL ANSWERS(CONNECTION: int, DEADLINE: int, CODE: string) bool
     TAKE IT BACK NEGATIVE
 
 DO IT LEARN IT WELL SAY(CONNECTION: int, DEADLINE: int, TEXT: string) bool
-    LIQUID METAL DATA = bytes.encode(TEXT)
-    REPEAT bytes.length(DATA) > 0
-        LIQUID METAL SIZE = bytes.length(DATA)
-        WHAT IF THIS IS A DREAM SIZE > 65536
-            SIZE = 65536
-        STAY HERE COUNT, ERR = ioTcpWrite(CONNECTION, bytes.slice(DATA, 0, SIZE), LEFT(DEADLINE))
+    STAY HERE DATA = bytes.encode(TEXT)
+    STAY HERE SIZE = bytes.length(DATA)
+    LIQUID METAL AT = 0
+    REPEAT AT < SIZE
+        LIQUID METAL END = AT + 65536
+        WHAT IF THIS IS A DREAM END > SIZE
+            END = SIZE
+        STAY HERE COUNT, ERR = ioTcpWrite(CONNECTION, bytes.slice(DATA, AT, END), LEFT(DEADLINE))
         WHAT IF THIS IS A DREAM ERR != NO CHANCE
             TAKE IT BACK NEGATIVE
         WHAT IF THIS IS A DREAM COUNT == 0
             TAKE IT BACK NEGATIVE
-        DATA = bytes.slice(DATA, COUNT, bytes.length(DATA))
+        AT += COUNT
     TAKE IT BACK AFFIRMATIVE
 
 # A line with a single dot ends the message, so every line that starts with one gets
@@ -92,7 +94,7 @@ TURN IT ON DO IT LEARN IT WELL SEND(TRANSPORT: MAILER, ITEM: MESSAGE, NOW: int) 
         TAKE IT BACK "no randomness"
     STAY HERE WIRE = COMPOSE(ITEM, ID, NOW)
     WHAT IF THIS IS A DREAM WIRE == NO CHANCE
-        TAKE IT BACK "bad address"
+        TAKE IT BACK "malformed address or attachment"
     HOW DO I LOOK TRANSPORT
         FILE(PATH)
             STAY HERE WRITE_ERR = ioReplace(PATH, bytes.encode(WIRE))

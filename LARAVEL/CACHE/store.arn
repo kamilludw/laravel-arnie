@@ -2,6 +2,8 @@ I HAVE DETAILED FILES LARAVEL.DATABASE
 
 I HAVE DETAILED FILES LARAVEL.SCHEMA
 
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
 ## The statements that create the cache table. Times are Unix milliseconds. A null
 ## expiry keeps the value for ever.
 TURN IT ON LEARN IT WELL TABLE() [string]
@@ -31,13 +33,10 @@ TURN IT ON DO IT LEARN IT WELL GET(DB: int, KEY: string, NOW: int) (string?, IoE
         TAKE IT BACK NO CHANCE, NO CHANCE
     TAKE IT BACK TEXT_IN(ROWS[0].CELLS[0]), NO CHANCE
 
-## Store a value for LIFETIME milliseconds, or for ever when LIFETIME is absent.
+## Store a value for LIFETIME milliseconds, or for ever when LIFETIME is absent. It loses
+## the tags it had.
 TURN IT ON DO IT LEARN IT WELL PUT(DB: int, KEY: string, VALUE: string, NOW: int, LIFETIME: int?) IoError?
-    LIQUID METAL EXPIRES_AT = DATABASE.CELL.NIL
-    WHAT IF THIS IS A DREAM LIFETIME != NO CHANCE
-        EXPIRES_AT = DATABASE.CELL.NUMBER(NOW + LIFETIME)
-    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("cache").UPSERT([DATABASE.ASSIGN("key", DATABASE.CELL.TEXT(KEY)), DATABASE.ASSIGN("value", DATABASE.CELL.TEXT(VALUE)), DATABASE.ASSIGN("expires_at", EXPIRES_AT)], ["key"], ["value", "expires_at"]))
-    TAKE IT BACK ERR
+    TAKE IT BACK PUT_TAGGED(DB, [], KEY, VALUE, NOW, LIFETIME)
 
 ## ADD for use inside a transaction from DATABASE.BEGIN, without which two processes could
 ## both succeed.
@@ -108,13 +107,20 @@ TURN IT ON DO IT LEARN IT WELL INCREMENT(DB: int, KEY: string, STEP: int, NOW: i
 ## Read a value, or make and store it when there is none. Processes that miss at once may
 ## each make it.
 TURN IT ON DO IT LEARN IT WELL REMEMBER(DB: int, KEY: string, NOW: int, LIFETIME: int?, MAKE: DO IT() => string) (string, IoError?)
+    STAY HERE VALUE, ERR = REMEMBER_TAGGED(DB, [], KEY, NOW, LIFETIME, MAKE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "", ERR
+    TAKE IT BACK VALUE, NO CHANCE
+
+## REMEMBER that gives a new value TAGS.
+TURN IT ON DO IT LEARN IT WELL REMEMBER_TAGGED(DB: int, TAGS: [string], KEY: string, NOW: int, LIFETIME: int?, MAKE: DO IT() => string) (string, IoError?)
     STAY HERE HELD, GET_ERR = GET(DB, KEY, NOW)
     WHAT IF THIS IS A DREAM GET_ERR != NO CHANCE
         TAKE IT BACK "", GET_ERR
     WHAT IF THIS IS A DREAM HELD != NO CHANCE
         TAKE IT BACK HELD, NO CHANCE
     STAY HERE FRESH = MAKE()
-    STAY HERE PUT_ERR = PUT(DB, KEY, FRESH, NOW, LIFETIME)
+    STAY HERE PUT_ERR = PUT_TAGGED(DB, TAGS, KEY, FRESH, NOW, LIFETIME)
     WHAT IF THIS IS A DREAM PUT_ERR != NO CHANCE
         TAKE IT BACK "", PUT_ERR
     TAKE IT BACK FRESH, NO CHANCE
@@ -124,12 +130,16 @@ TURN IT ON DO IT LEARN IT WELL FORGET(DB: int, KEY: string) IoError?
     STAY HERE _, ERR = DATABASE.AFFECT(DB, ENTRY(KEY).DELETE())
     TAKE IT BACK ERR
 
-## Remove everything.
+## Remove every value. Locks stay.
 TURN IT ON DO IT LEARN IT WELL FLUSH(DB: int) IoError?
     STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("cache").DELETE())
     TAKE IT BACK ERR
 
-## Remove what has expired. It is never returned, so this only saves space.
+## Remove the values and locks that have expired. They no longer count, so this only saves
+## space.
 TURN IT ON DO IT LEARN IT WELL SWEEP(DB: int, NOW: int) IoError?
-    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("cache").WHERE("expires_at", DATABASE.OPERATOR.AT_MOST, DATABASE.CELL.NUMBER(NOW)).DELETE())
-    TAKE IT BACK ERR
+    REPEAT NAME in ["cache", "cache_locks"]
+        STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE(NAME).WHERE("expires_at", DATABASE.OPERATOR.AT_MOST, DATABASE.CELL.NUMBER(NOW)).DELETE())
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK ERR
+    TAKE IT BACK NO CHANCE

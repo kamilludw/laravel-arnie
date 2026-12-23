@@ -4,13 +4,19 @@ What is left of Laravel, in the order the parts depend on each other.
 
 ## Next
 
-1. **Cache locks and tags.**
-2. **HTML mail and attachments.**
-3. **Encryption.** Blocked: arnie has no cipher.
-4. **File storage and uploads.** Uploads are limited by arnie's 64 KiB request bodies.
-5. **Views:** a Blade-like template compiler with escaping by default.
-6. **Notifications, localisation, broadcasting.**
-7. **More databases.** Blocked: arnie speaks only SQLite.
+1. **File storage and uploads.** Uploads are limited by arnie's 64 KiB request bodies.
+2. **Views:** a Blade-like template compiler with escaping by default.
+3. **Notifications, localisation, broadcasting.**
+4. **Encryption.** Blocked: arnie has no cipher.
+5. **More databases.** Blocked: arnie speaks only SQLite.
+
+## Left out of the cache
+
+Other stores, `flexible`, `pull`, `many` and `putMany`.
+
+## Left out of mail
+
+Several recipients, copies, reply-to, display names, images inside HTML, Markdown mail and other mailers.
 
 ## Left out of queues
 

@@ -1,19 +1,45 @@
 I HAVE DETAILED FILES LARAVEL.SUPPORT
 
-## A plain text message. FROM and TO are bare addresses.
+## A file that travels with a message. TYPE is its media type.
+TURN IT ON WHAT'S IN THIS ATTACHMENT
+    NAME: string
+    TYPE: string
+    DATA: bytes
+
+## A message. Build one with WRITE. FROM and TO are bare addresses. HTML is empty when there
+## is only text.
 TURN IT ON WHAT'S IN THIS MESSAGE
     FROM: string
     TO: string
     SUBJECT: string
     TEXT: string
+    HTML: string
+    ATTACHMENTS: [ATTACHMENT]
+
+## Chainable additions to a message. WITH_HTML gives the same content for readers that show
+## HTML, which must have every value escaped already. ATTACH adds a file.
+TURN IT ON TRUST ME ADDITIONS
+    LEARN IT WELL WITH_HTML(HTML_OF: string) MESSAGE
+    LEARN IT WELL ATTACH(NAME: string, TYPE: string, DATA: bytes) MESSAGE
+
+YOU ARE JOHN CONNOR ADDITIONS for MESSAGE
+    LEARN IT WELL WITH_HTML(HTML_OF: string) MESSAGE
+        TAKE IT BACK MESSAGE(FROM = self.FROM, TO = self.TO, SUBJECT = self.SUBJECT, TEXT = self.TEXT, HTML = HTML_OF, ATTACHMENTS = self.ATTACHMENTS)
+
+    LEARN IT WELL ATTACH(NAME: string, TYPE: string, DATA: bytes) MESSAGE
+        TAKE IT BACK MESSAGE(FROM = self.FROM, TO = self.TO, SUBJECT = self.SUBJECT, TEXT = self.TEXT, HTML = self.HTML, ATTACHMENTS = list.append(self.ATTACHMENTS, ATTACHMENT(NAME = NAME, TYPE = TYPE, DATA = DATA)))
+
+## A plain text message without attachments.
+TURN IT ON LEARN IT WELL WRITE(FROM: string, TO: string, SUBJECT: string, TEXT: string) MESSAGE
+    TAKE IT BACK MESSAGE(FROM = FROM, TO = TO, SUBJECT = SUBJECT, TEXT = TEXT, HTML = "", ATTACHMENTS = [])
 
 ## Whether TEXT is one bare address in ASCII, the only kind that COMPOSE accepts.
 TURN IT ON LEARN IT WELL IS_ADDRESS(TEXT: string) bool
     STAY HERE PARTS = string.parseAddressList(TEXT)
     TAKE IT BACK list.length(PARTS) == 2 && PARTS[0] == "" && PARTS[1] == TEXT
 
-LEARN IT WELL BASE64(TEXT: string) string
-    STAY HERE OUT = bytes.baseEncode(bytes.encode(TEXT), "base64")
+LEARN IT WELL BASE64(DATA: bytes) string
+    STAY HERE OUT = bytes.baseEncode(DATA, "base64")
     WHAT IF THIS IS A DREAM OUT == NO CHANCE
         # Unreachable: base64 is a valid mode.
         TAKE IT BACK ""
@@ -33,27 +59,26 @@ LEARN IT WELL ENCODED_WORDS(TEXT: string) string
     LIQUID METAL PART = ""
     REPEAT LETTER in string.split(TEXT, "")
         WHAT IF THIS IS A DREAM bytes.length(bytes.encode("{PART}{LETTER}")) > 45
-            WORDS = list.append(WORDS, "=?UTF-8?B?{BASE64(PART)}?=")
+            WORDS = list.append(WORDS, "=?UTF-8?B?{BASE64(bytes.encode(PART))}?=")
             PART = ""
         PART = "{PART}{LETTER}"
-    TAKE IT BACK string.join(list.append(WORDS, "=?UTF-8?B?{BASE64(PART)}?="), "\r\n ")
+    TAKE IT BACK string.join(list.append(WORDS, "=?UTF-8?B?{BASE64(bytes.encode(PART))}?="), "\r\n ")
 
 LEARN IT WELL SUBJECT_LINE(TEXT: string) string
     WHAT IF THIS IS A DREAM IS_PLAIN(TEXT) && string.search(TEXT, "\n") == NO CHANCE && string.search(TEXT, "=?") == NO CHANCE && string.length(TEXT) <= 60
         TAKE IT BACK TEXT
     TAKE IT BACK ENCODED_WORDS(TEXT)
 
-LEARN IT WELL WRAPPED(TEXT: string) string
-    STAY HERE DATA = bytes.encode(TEXT)
+# Base64 in lines of 76 characters, 57 bytes each.
+LEARN IT WELL WRAPPED(DATA: bytes) string
+    STAY HERE SIZE = bytes.length(DATA)
     LIQUID METAL LINES: [string] = []
     LIQUID METAL AT = 0
-    REPEAT AT < bytes.length(DATA)
-        LIQUID METAL END = AT + 76
-        WHAT IF THIS IS A DREAM END > bytes.length(DATA)
-            END = bytes.length(DATA)
-        STAY HERE LINE = string.decode(bytes.slice(DATA, AT, END))
-        WHAT IF THIS IS A DREAM LINE != NO CHANCE
-            LINES = list.append(LINES, LINE)
+    REPEAT AT < SIZE
+        LIQUID METAL END = AT + 57
+        WHAT IF THIS IS A DREAM END > SIZE
+            END = SIZE
+        LINES = list.append(LINES, BASE64(bytes.slice(DATA, AT, END)))
         AT = END
     TAKE IT BACK string.join(LINES, "\r\n")
 
@@ -76,19 +101,78 @@ LEARN IT WELL MAIL_DATE(NOW: int) string?
     STAY HERE NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     TAKE IT BACK "{DAY[2]} {NAMES[MONTH - 1]} {DAY[0]} {string.split(HALVES[1], ".")[0]} +0000"
 
-## The message as it goes over the wire. ID makes its Message-ID unique. Absent when an
-## address is not a bare one, so neither can smuggle in another recipient or header.
+# A part is its own headers, a blank line and its body, without a line break at the end.
+LEARN IT WELL TEXT_PART(TYPE: string, TEXT: string) string
+    LIQUID METAL ENCODING = "7bit"
+    LIQUID METAL BODY = string.replace(TEXT, "\n", "\r\n")
+    WHAT IF THIS IS A DREAM !IS_PLAIN(TEXT) || HAS_LONG_LINE(TEXT)
+        ENCODING = "base64"
+        BODY = WRAPPED(bytes.encode(BODY))
+    TAKE IT BACK "Content-Type: {TYPE}; charset=utf-8\r\nContent-Transfer-Encoding: {ENCODING}\r\n\r\n{BODY}"
+
+# BOUNDARY holds the random id of the message, so no content can contain it by design.
+LEARN IT WELL PARTS_IN(KIND: string, BOUNDARY: string, PARTS: [string]) string
+    STAY HERE LINE = "\r\n--{BOUNDARY}\r\n"
+    TAKE IT BACK "Content-Type: multipart/{KIND}; boundary=\"{BOUNDARY}\"\r\n{LINE}{string.join(PARTS, LINE)}\r\n--{BOUNDARY}--"
+
+LEARN IT WELL FILE_NAME(NAME: string) string?
+    WHAT IF THIS IS A DREAM NAME == ""
+        TAKE IT BACK NO CHANCE
+    REPEAT CODE in string.codePoints(NAME)
+        WHAT IF THIS IS A DREAM CODE < 32 || CODE == 127
+            TAKE IT BACK NO CHANCE
+    STAY HERE QUOTED = string.search(NAME, "\"") != NO CHANCE || string.search(NAME, "\\") != NO CHANCE
+    WHAT IF THIS IS A DREAM IS_PLAIN(NAME) && !QUOTED && string.length(NAME) <= 60
+        TAKE IT BACK "filename=\"{NAME}\""
+    TAKE IT BACK "filename*=UTF-8''{string.queryEncode(NAME)}"
+
+# The media type written afresh, or NO CHANCE when it is malformed or would hold parts of
+# its own, which must not be base64.
+LEARN IT WELL FILE_TYPE(TYPE: string) string?
+    STAY HERE PARTS = string.parseMediaType(TYPE)
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 0
+        TAKE IT BACK NO CHANCE
+    STAY HERE NAME = SUPPORT.LOWER(PARTS[0])
+    WHAT IF THIS IS A DREAM string.hasPrefix(NAME, "multipart/") || string.hasPrefix(NAME, "message/")
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK string.formatMediaType(PARTS)
+
+LEARN IT WELL FILE_PART(ITEM: ATTACHMENT) string?
+    STAY HERE NAME = FILE_NAME(ITEM.NAME)
+    STAY HERE TYPE = FILE_TYPE(ITEM.TYPE)
+    WHAT IF THIS IS A DREAM NAME == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM TYPE == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK "Content-Type: {TYPE}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; {NAME}\r\n\r\n{WRAPPED(ITEM.DATA)}"
+
+LEARN IT WELL CONTENT(ITEM: MESSAGE, ID: string) string?
+    LIQUID METAL BODY = TEXT_PART("text/plain", ITEM.TEXT)
+    WHAT IF THIS IS A DREAM ITEM.HTML != ""
+        # Readers show the last form they understand, so HTML comes second.
+        BODY = PARTS_IN("alternative", "=_{ID}_a", [BODY, TEXT_PART("text/html", ITEM.HTML)])
+    WHAT IF THIS IS A DREAM list.length(ITEM.ATTACHMENTS) == 0
+        TAKE IT BACK BODY
+    LIQUID METAL PARTS = [BODY]
+    REPEAT FILE_OF in ITEM.ATTACHMENTS
+        STAY HERE PART = FILE_PART(FILE_OF)
+        WHAT IF THIS IS A DREAM PART == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        PARTS = list.append(PARTS, PART)
+    TAKE IT BACK PARTS_IN("mixed", "=_{ID}_m", PARTS)
+
+## The message as it goes over the wire. ID makes its Message-ID unique and must be random,
+## of letters and digits. Absent when an address is not a bare one or the name or type of an
+## attachment is malformed, so none of them can smuggle in a recipient, header or part.
 TURN IT ON LEARN IT WELL COMPOSE(ITEM: MESSAGE, ID: string, NOW: int) string?
     STAY HERE DATE = MAIL_DATE(NOW)
     WHAT IF THIS IS A DREAM DATE == NO CHANCE
         TAKE IT BACK NO CHANCE
     WHAT IF THIS IS A DREAM !IS_ADDRESS(ITEM.FROM) || !IS_ADDRESS(ITEM.TO)
         TAKE IT BACK NO CHANCE
-    LIQUID METAL ENCODING = "7bit"
-    LIQUID METAL BODY = string.replace(ITEM.TEXT, "\n", "\r\n")
-    WHAT IF THIS IS A DREAM !IS_PLAIN(ITEM.TEXT) || HAS_LONG_LINE(ITEM.TEXT)
-        ENCODING = "base64"
-        BODY = WRAPPED(BASE64(BODY))
+    STAY HERE BODY = CONTENT(ITEM, ID)
+    WHAT IF THIS IS A DREAM BODY == NO CHANCE
+        TAKE IT BACK NO CHANCE
     STAY HERE DOMAIN = string.split(ITEM.FROM, "@")[1]
     # Auto-Submitted keeps holiday replies from answering.
-    TAKE IT BACK "From: {ITEM.FROM}\r\nTo: {ITEM.TO}\r\nSubject: {SUBJECT_LINE(ITEM.SUBJECT)}\r\nDate: {DATE}\r\nMessage-ID: <{ID}@{DOMAIN}>\r\nAuto-Submitted: auto-generated\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: {ENCODING}\r\n\r\n{BODY}\r\n"
+    TAKE IT BACK "From: {ITEM.FROM}\r\nTo: {ITEM.TO}\r\nSubject: {SUBJECT_LINE(ITEM.SUBJECT)}\r\nDate: {DATE}\r\nMessage-ID: <{ID}@{DOMAIN}>\r\nAuto-Submitted: auto-generated\r\nMIME-Version: 1.0\r\n{BODY}\r\n"
