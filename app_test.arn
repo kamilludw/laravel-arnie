@@ -4,12 +4,28 @@ I HAVE DETAILED FILES LARAVEL.DATABASE
 
 I HAVE DETAILED FILES LARAVEL.MAIL
 
+I HAVE DETAILED FILES LARAVEL.QUEUE
+
 # Where the latest message ends up.
 LEARN IT WELL LETTERBOX() string
     TAKE IT BACK "build/app_test.eml"
 
-# The latest message to TO, or nothing.
-DO IT LEARN IT WELL LETTER_TO(TO: string) string
+# Run every job that is due and return how many there were.
+DO IT LEARN IT WELL WORKED(DB: int, LETTERS: string) int
+    STAY HERE OPTIONS = APP.WORKER(KEY = "test key", URL = "https://app.test", MAILER = MAIL.MAILER.FILE(LETTERS), MAIL_FROM = "app@app.test")
+    LIQUID METAL COUNT = 0
+    REPEAT
+        STAY HERE FOUND, ERR = APP.WORK_ONE(DB, OPTIONS, ["default"])
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK -1
+        WHAT IF THIS IS A DREAM !FOUND
+            TAKE IT BACK COUNT
+        COUNT += 1
+
+# The latest message to TO once the waiting jobs have run, or nothing.
+DO IT LEARN IT WELL LETTER_TO(DB: int, TO: string) string
+    WHAT IF THIS IS A DREAM WORKED(DB, LETTERBOX()) < 0
+        TAKE IT BACK "worker failed"
     STAY HERE DATA, ERR = ioRead(LETTERBOX())
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK ""
@@ -24,8 +40,8 @@ DO IT LEARN IT WELL EMPTY_LETTERBOX() bool
     TAKE IT BACK ioReplace(LETTERBOX(), bytes.encode("")) == NO CHANCE
 
 # The path and query of the link in the latest message to TO.
-DO IT LEARN IT WELL LINK_TO(TO: string) string
-    REPEAT LINE in string.split(LETTER_TO(TO), "\r\n")
+DO IT LEARN IT WELL LINK_TO(DB: int, TO: string) string
+    REPEAT LINE in string.split(LETTER_TO(DB, TO), "\r\n")
         WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "https://app.test/")
             TAKE IT BACK string.cut(LINE, "https://app.test")[1]
     TAKE IT BACK ""
@@ -33,7 +49,7 @@ DO IT LEARN IT WELL LINK_TO(TO: string) string
 DO IT LEARN IT WELL EXCHANGE(DB: int, METHOD: string, TARGET: string, HEADERS: string, BODY: string) string
     STAY HERE SIZE = bytes.length(bytes.encode(BODY))
     STAY HERE WIRE = "{METHOD} {TARGET} HTTP/1.1\r\nHost: t\r\n{HEADERS}Content-Type: application/json\r\nContent-Length: {SIZE}\r\n\r\n{BODY}"
-    STAY HERE OPTIONS = APP.CONFIG(COST = 4, SECURE = AFFIRMATIVE, TRUST_PROXY = AFFIRMATIVE, KEY = "test key", URL = "https://app.test", MAILER = MAIL.MAILER.FILE(LETTERBOX()), MAIL_FROM = "app@app.test")
+    STAY HERE OPTIONS = APP.CONFIG(COST = 4, SECURE = AFFIRMATIVE, TRUST_PROXY = AFFIRMATIVE, KEY = "test key")
     STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, DO IT(PATH: string, ID: int) bytes => APP.HANDLE(DB, OPTIONS, PATH, ID))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK "recorder failed"
@@ -484,7 +500,7 @@ COME OVER AND FIND OUT "every migration can be undone"
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         NO FEAR READY(DB)
-        NO FEAR UNDONE(DB) == 11
+        NO FEAR UNDONE(DB) == 14
         NO FEAR SESSIONS(DB) == -1
         NO FEAR READY(DB)
 
@@ -503,7 +519,7 @@ COME OVER AND FIND OUT "a new user confirms their address with the link they are
         STAY HERE DB = OPENED
         NO FEAR READY(DB)
         STAY HERE ME = MEMBER(DB, "me@example.com")
-        STAY HERE LINK = LINK_TO("me@example.com")
+        STAY HERE LINK = LINK_TO(DB, "me@example.com")
         NO FEAR string.hasPrefix(LINK, "/email/verify/1/") && string.search(LINK, "me@") == NO CHANCE
         STAY HERE OTHER = MEMBER(DB, "b@example.com")
         NO FEAR string.hasPrefix(CALL(DB, "GET", LINK, OTHER, ""), "403 ")
@@ -528,13 +544,13 @@ COME OVER AND FIND OUT "the confirmation can be sent again, but only so often"
             SENT += 1
             NO FEAR EMPTY_LETTERBOX()
             NO FEAR string.hasPrefix(CALL(DB, "POST", "/email/verification-notification", ME, ""), "202 ")
-            NO FEAR LINK_TO("me@example.com") != ""
+            NO FEAR LINK_TO(DB, "me@example.com") != ""
         NO FEAR EMPTY_LETTERBOX()
-        NO FEAR string.hasPrefix(CALL(DB, "POST", "/email/verification-notification", ME, ""), "429 ") && LINK_TO("me@example.com") == ""
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/email/verification-notification", ME, ""), "429 ") && LINK_TO(DB, "me@example.com") == ""
         STAY HERE OTHER = MEMBER(DB, "b@example.com")
-        NO FEAR string.hasPrefix(CALL(DB, "GET", LINK_TO("b@example.com"), OTHER, ""), "200 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", LINK_TO(DB, "b@example.com"), OTHER, ""), "200 ")
         NO FEAR EMPTY_LETTERBOX()
-        NO FEAR CALL(DB, "POST", "/email/verification-notification", OTHER, "") == "204 " && LETTER_TO("b@example.com") == ""
+        NO FEAR CALL(DB, "POST", "/email/verification-notification", OTHER, "") == "204 " && LETTER_TO(DB, "b@example.com") == ""
 
 LEARN IT WELL TOKEN_IN(LINK: string) string
     STAY HERE PARTS = string.formDecode(string.replace(LINK, "/reset-password?", ""))
@@ -555,9 +571,9 @@ COME OVER AND FIND OUT "a forgotten password is reset once, which ends every log
         STAY HERE OTHER = MEMBER(DB, "b@example.com")
         STAY HERE BEARER = BEARER_WITH(DB, ME, "*")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"ME@example.com\"\}"), "200 ")
-        STAY HERE OLD = TOKEN_IN(LINK_TO("me@example.com"))
+        STAY HERE OLD = TOKEN_IN(LINK_TO(DB, "me@example.com"))
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"me@example.com\"\}"), "200 ")
-        STAY HERE TOKEN = TOKEN_IN(LINK_TO("me@example.com"))
+        STAY HERE TOKEN = TOKEN_IN(LINK_TO(DB, "me@example.com"))
         NO FEAR string.length(TOKEN) == 54 && TOKEN != OLD
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(OLD, "me@example.com", "new pass word")), "422 ")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "b@example.com", "new pass word")), "422 ")
@@ -580,7 +596,93 @@ COME OVER AND FIND OUT "asking for a reset does not reveal who has an account"
         REPEAT ASKED < 5
             ASKED += 1
             NO FEAR CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"no@example.com\"\}") == CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"me@example.com\"\}")
-        NO FEAR LETTER_TO("no@example.com") == "" && LETTER_TO("me@example.com") != ""
+        NO FEAR LETTER_TO(DB, "no@example.com") == "" && LETTER_TO(DB, "me@example.com") != ""
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"no@example.com\"\}"), "429 ")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"ME@example.com\"\}"), "429 ")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"x\"\}"), "422 ")
+
+# Every payload in the jobs table.
+DO IT LEARN IT WELL PAYLOADS(DB: int) string
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("jobs").ORDER_BY("id", AFFIRMATIVE).SELECT_RAW(["name || ' ' || payload || ' ' || attempts"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "error"
+    LIQUID METAL OUT: [string] = []
+    REPEAT ROW in ROWS
+        HOW DO I LOOK ROW.CELLS[0]
+            TEXT(S)
+                OUT = list.append(OUT, S)
+            NUMBER(_)
+                OUT = list.append(OUT, "?")
+            NIL
+                OUT = list.append(OUT, "?")
+    TAKE IT BACK string.join(OUT, "; ")
+
+DO IT LEARN IT WELL RESETS(DB: int) int
+    STAY HERE COUNT, ERR = DATABASE.FETCH_NUMBER(DB, DATABASE.TABLE("password_reset_tokens").COUNT())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL PUSHED(DB: int, NAME: string, PAYLOAD: string) bool
+    STAY HERE _, ERR = QUEUE.PUSH(DB, QUEUE.NEW(NAME, PAYLOAD).TRIES(2).BACKOFF([3600000]), 0)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+COME OVER AND FIND OUT "requests only queue mail, and the queue holds no secrets"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB) && string.length(MEMBER(DB, "me@example.com")) > 0
+        NO FEAR PAYLOADS(DB) == "mail.verification 1 0" && WORKED(DB, LETTERBOX()) == 1 && PAYLOADS(DB) == ""
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"ME@example.com\"\}"), "200 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"no@example.com\"\}"), "200 ")
+        NO FEAR PAYLOADS(DB) == "mail.password-reset me@example.com 0; mail.password-reset no@example.com 0" && RESETS(DB) == 0
+        NO FEAR WORKED(DB, LETTERBOX()) == 2 && RESETS(DB) == 1 && PAYLOADS(DB) == ""
+
+COME OVER AND FIND OUT "mail that cannot be sent stays queued"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB) && string.length(MEMBER(DB, "me@example.com")) > 0
+        NO FEAR WORKED(DB, "build/no such directory/x.eml") == 1 && PAYLOADS(DB) == "mail.verification 1 1"
+        # The next try is ten seconds away.
+        NO FEAR WORKED(DB, LETTERBOX()) == 0
+
+COME OVER AND FIND OUT "jobs that make no sense any more are dropped, unknown ones wait"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB) && EMPTY_LETTERBOX()
+        NO FEAR PUSHED(DB, "mail.verification", "9") && PUSHED(DB, "mail.verification", "x") && PUSHED(DB, "from.the.future", "x")
+        NO FEAR WORKED(DB, LETTERBOX()) == 3 && PAYLOADS(DB) == "from.the.future x 1"
+        STAY HERE FAILURES, FAILURES_ERR = QUEUE.FAILURES(DB)
+        NO FEAR FAILURES_ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM FAILURES_ERR == NO CHANCE
+            NO FEAR list.length(FAILURES) == 1
+            NO FEAR FAILURES[0].REASON == "no user id"
+
+COME OVER AND FIND OUT "queue commands"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB) && PUSHED(DB, "mail.verification", "x") && PUSHED(DB, "mail.verification", "y")
+        NO FEAR ARTISAN(DB, "queue:monitor default,other") == "ok default  2\nother  0\n"
+        NO FEAR ARTISAN(DB, "queue:failed") == "ok No failed jobs.\n" && WORKED(DB, LETTERBOX()) == 2
+        NO FEAR string.hasPrefix(ARTISAN(DB, "queue:failed"), "ok 1  20") && string.hasSuffix(ARTISAN(DB, "queue:failed"), "Z  default  mail.verification  no user id\n")
+        NO FEAR ARTISAN(DB, "queue:retry 1") == "ok Jobs put back: 1.\n" && string.hasPrefix(ARTISAN(DB, "queue:retry 1"), "no ") && string.hasPrefix(ARTISAN(DB, "queue:retry x"), "no ")
+        NO FEAR string.hasPrefix(ARTISAN(DB, "queue:clear default"), "no ") && ARTISAN(DB, "queue:clear default --force") == "ok Jobs deleted: 1.\n"
+        NO FEAR ARTISAN(DB, "queue:prune-failed 1") == "ok Failed jobs deleted: 0.\n" && string.hasPrefix(ARTISAN(DB, "queue:prune-failed -1"), "no ")
+        NO FEAR ARTISAN(DB, "queue:forget 2") == "ok Failed job 2 is deleted.\n" && string.hasPrefix(ARTISAN(DB, "queue:forget 2"), "no ")
+        NO FEAR ARTISAN(DB, "queue:restart") == "ok Every worker stops after its current job.\n"
+        NO FEAR string.hasPrefix(ARTISAN(DB, "queue:work --sleep=0"), "no Usage") && string.hasPrefix(ARTISAN(DB, "queue:nonsense"), "no Usage")
+
+DO IT LEARN IT WELL ARTISAN(DB: int, LINE: string) string
+    STAY HERE TEXT, OK = APP.CONSOLE(DB, string.split(LINE, " "))
+    WHAT IF THIS IS A DREAM OK
+        TAKE IT BACK "ok {TEXT}"
+    TAKE IT BACK "no {TEXT}"

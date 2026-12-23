@@ -1,0 +1,72 @@
+## What the worker needs. KEY signs links. URL is where browsers find the application,
+## without a slash at the end.
+TURN IT ON WHAT'S IN THIS WORKER
+    KEY: string
+    URL: string
+    MAILER: MAIL.MAILER
+    MAIL_FROM: string
+
+# An hour in milliseconds.
+LEARN IT WELL LINK_LIFETIME() int
+    TAKE IT BACK 3600000
+
+# Mail is tried five times over about 20 minutes, which outlasts the restart of a relay.
+LEARN IT WELL MAIL_JOB(NAME: string, PAYLOAD: string) QUEUE.JOB
+    TAKE IT BACK QUEUE.NEW(NAME, PAYLOAD).TRIES(5).BACKOFF([10000, 60000, 300000, 900000])
+
+LEARN IT WELL VERIFICATION_JOB(USER: AUTH.USER) QUEUE.JOB
+    TAKE IT BACK MAIL_JOB("mail.verification", "{USER.ID}")
+
+# The token is made when the mail is sent, or it would be readable in the jobs table.
+LEARN IT WELL RESET_JOB(EMAIL: string) QUEUE.JOB
+    TAKE IT BACK MAIL_JOB("mail.password-reset", EMAIL)
+
+# The hash ties the link to the address, so it dies when the address changes.
+LEARN IT WELL VERIFY_PATH(USER: AUTH.USER) string
+    TAKE IT BACK "/email/verify/{USER.ID}/{SUPPORT.SHA256(USER.EMAIL)}"
+
+LEARN IT WELL AUTH_OUTCOME(ERR: AUTH.PROBLEM) QUEUE.OUTCOME
+    HOW DO I LOOK ERR
+        # Nobody is left to write to.
+        MISSING
+            TAKE IT BACK QUEUE.OUTCOME.DONE
+        FAILED(CAUSE)
+            TAKE IT BACK QUEUE.OUTCOME.AGAIN(CAUSE)
+        BAD_CREDENTIALS
+            TAKE IT BACK QUEUE.OUTCOME.FAILED("bad credentials")
+        TAKEN
+            TAKE IT BACK QUEUE.OUTCOME.FAILED("address taken")
+
+DO IT LEARN IT WELL SEND(OPTIONS: WORKER, TO: string, SUBJECT: string, TEXT: string, NOW: int) QUEUE.OUTCOME
+    STAY HERE CAUSE = MAIL.SEND(OPTIONS.MAILER, MAIL.MESSAGE(FROM = OPTIONS.MAIL_FROM, TO = TO, SUBJECT = SUBJECT, TEXT = TEXT), NOW)
+    WHAT IF THIS IS A DREAM CAUSE != NO CHANCE
+        TAKE IT BACK QUEUE.OUTCOME.AGAIN(CAUSE)
+    TAKE IT BACK QUEUE.OUTCOME.DONE
+
+DO IT LEARN IT WELL SEND_VERIFICATION(DB: int, OPTIONS: WORKER, PAYLOAD: string, NOW: int) QUEUE.OUTCOME
+    STAY HERE ID = int.parse(PAYLOAD)
+    WHAT IF THIS IS A DREAM ID == NO CHANCE
+        TAKE IT BACK QUEUE.OUTCOME.FAILED("no user id")
+    STAY HERE USER, ERR = AUTH.FIND(DB, ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK AUTH_OUTCOME(ERR)
+    WHAT IF THIS IS A DREAM USER.VERIFIED_AT != NO CHANCE
+        TAKE IT BACK QUEUE.OUTCOME.DONE
+    STAY HERE LINK = ROUTING.SIGNED_URL(OPTIONS.KEY, VERIFY_PATH(USER), [], NOW + LINK_LIFETIME())
+    WHAT IF THIS IS A DREAM LINK == NO CHANCE
+        TAKE IT BACK QUEUE.OUTCOME.FAILED("no key to sign with")
+    TAKE IT BACK SEND(OPTIONS, USER.EMAIL, "Confirm your email address", "Open this link in the browser where you are logged in to confirm your address:\n\n{OPTIONS.URL}{LINK}\n\nIt works for an hour. If you did not create an account, ignore this message.", NOW)
+
+DO IT LEARN IT WELL SEND_RESET(DB: int, OPTIONS: WORKER, EMAIL: string, NOW: int) QUEUE.OUTCOME
+    STAY HERE TOKEN, ERR = AUTH.ISSUE_RESET(DB, EMAIL, NOW, LINK_LIFETIME())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK AUTH_OUTCOME(ERR)
+    TAKE IT BACK SEND(OPTIONS, EMAIL, "Reset your password", "Open this link to choose a new password:\n\n{OPTIONS.URL}/reset-password?token={TOKEN}&email={string.queryEncode(EMAIL)}\n\nIt works once, for an hour. If you did not ask for it, ignore this message.", NOW)
+
+DO IT LEARN IT WELL PERFORM(DB: int, OPTIONS: WORKER, ITEM: QUEUE.JOB, NOW: int) QUEUE.OUTCOME
+    WHAT IF THIS IS A DREAM ITEM.NAME == "mail.verification"
+        TAKE IT BACK SEND_VERIFICATION(DB, OPTIONS, ITEM.PAYLOAD, NOW)
+    WHAT IF THIS IS A DREAM ITEM.NAME == "mail.password-reset"
+        TAKE IT BACK SEND_RESET(DB, OPTIONS, ITEM.PAYLOAD, NOW)
+    # During an upgrade a newer server may push jobs that an older worker does not know.
+    TAKE IT BACK QUEUE.OUTCOME.AGAIN("unknown job")

@@ -28,3 +28,5 @@ Found with 0.98.0 and 0.99.0 on macOS arm64. Numbers are issues in [kamilludw/ar
 ## Not filed yet
 
 * A statement takes at most 64 bindings. SQLite allows 32,766. Lists of numbers go into the SQL text instead, see `SET` in `LARAVEL/DATABASE/conditions.arn`. A list of more than 64 texts fails.
+* A program cannot catch SIGTERM. A supervisor that stops a worker always interrupts its job. `queue:restart` stops workers cleanly instead.
+* Function types take only scalars, so a library cannot hand a record to a callback. The worker loop is in `APP/worker.arn` instead of `LARAVEL/QUEUE`.

@@ -1,0 +1,79 @@
+# How long a job may take before another worker gets it. Sending mail gives up after ten
+# seconds, so no job here comes near.
+LEARN IT WELL HOLD() int
+    TAKE IT BACK 90000
+
+## Run the next due job of QUEUES. NEGATIVE when there is none.
+TURN IT ON DO IT LEARN IT WELL WORK_ONE(DB: int, OPTIONS: WORKER, QUEUES: [string]) (bool, IoError?)
+    STAY HERE NOW = time.wall()
+    WHAT IF THIS IS A DREAM NOW == NO CHANCE
+        TAKE IT BACK NEGATIVE, IoError.Read
+    STAY HERE ITEM, ERR = QUEUE.CLAIM(DB, QUEUES, HOLD(), NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+        TAKE IT BACK NEGATIVE, NO CHANCE
+    STAY HERE RESULT = PERFORM(DB, OPTIONS, ITEM.JOB, NOW)
+    STAY HERE LATER = time.wall()
+    WHAT IF THIS IS A DREAM LATER == NO CHANCE
+        TAKE IT BACK NEGATIVE, IoError.Read
+    STAY HERE HELD, SETTLE_ERR = QUEUE.SETTLE(DB, ITEM, RESULT, LATER)
+    WHAT IF THIS IS A DREAM SETTLE_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, SETTLE_ERR
+    WHAT IF THIS IS A DREAM !HELD
+        SUPPORT.REPORT("job took too long", "{ITEM.JOB.NAME}, job {ITEM.ID}: another worker has it")
+    TAKE IT BACK AFFIRMATIVE, NO CHANCE
+
+DO IT LEARN IT WELL SIGNAL_IS(DB: int, EXPECTED: string) (bool, IoError?)
+    STAY HERE SIGNAL, ERR = QUEUE.RESTART_SIGNAL(DB, 0)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    TAKE IT BACK SIGNAL == EXPECTED, NO CHANCE
+
+LEARN IT WELL IS_REACHED(LIMIT: int?, VALUE: int) bool
+    WHAT IF THIS IS A DREAM LIMIT == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK VALUE >= LIMIT
+
+# Work until the plan or queue:restart says stop. Returns why, and NEGATIVE when it was
+# trouble. A locked database passes, so only a hundred errors in a row count as that.
+DO IT LEARN IT WELL WORK(DB: int, OPTIONS: WORKER, PLAN: QUEUE.PLAN) OUTPUT
+    STAY HERE START = time.monotonic()
+    WHAT IF THIS IS A DREAM START == NO CHANCE
+        TAKE IT BACK REFUSES("The clock failed.")
+    STAY HERE SIGNAL, SIGNAL_ERR = QUEUE.RESTART_SIGNAL(DB, 0)
+    WHAT IF THIS IS A DREAM SIGNAL_ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(SIGNAL_ERR)
+    LIQUID METAL DONE = 0
+    LIQUID METAL ERRORS = 0
+    REPEAT ERRORS < 100
+        STAY HERE NOW = time.monotonic()
+        WHAT IF THIS IS A DREAM NOW == NO CHANCE
+            TAKE IT BACK REFUSES("The clock failed.")
+        WHAT IF THIS IS A DREAM IS_REACHED(PLAN.JOBS, DONE) || IS_REACHED(PLAN.TIME, NOW - START)
+            TAKE IT BACK SAYS("Stopped after {DONE} jobs.")
+        STAY HERE SAME, SAME_ERR = SIGNAL_IS(DB, SIGNAL)
+        WHAT IF THIS IS A DREAM SAME_ERR != NO CHANCE
+            ERRORS = TROUBLE(ERRORS, SAME_ERR)
+            GO ON
+        WHAT IF THIS IS A DREAM !SAME
+            TAKE IT BACK SAYS("Stopped after {DONE} jobs, as queue:restart asked.")
+        STAY HERE WORKED, ERR = WORK_ONE(DB, OPTIONS, PLAN.QUEUES)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            ERRORS = TROUBLE(ERRORS, ERR)
+            GO ON
+        ERRORS = 0
+        WHAT IF THIS IS A DREAM WORKED
+            DONE += 1
+            GO ON
+        WHAT IF THIS IS A DREAM PLAN.UNTIL_EMPTY
+            TAKE IT BACK SAYS("Stopped after {DONE} jobs, nothing is due.")
+        WHAT IF THIS IS A DREAM !SUPPORT.SLEEP(PLAN.SLEEP)
+            TAKE IT BACK REFUSES("The clock failed.")
+    TAKE IT BACK REFUSES("Stopped: the queue kept failing.")
+
+DO IT LEARN IT WELL TROUBLE(ERRORS: int, ERR: IoError) int
+    SUPPORT.REPORT("queue unavailable", SUPPORT.ERROR_NAME(ERR))
+    WHAT IF THIS IS A DREAM !SUPPORT.SLEEP(1000)
+        TAKE IT BACK 100
+    TAKE IT BACK ERRORS + 1

@@ -4,7 +4,7 @@ What is left of Laravel, in the order the parts depend on each other.
 
 ## Next
 
-1. **Queues** with a database driver, retries and failed jobs. Mail goes through them first. Then **events** and the **scheduler**.
+1. **Events** and the **scheduler**.
 2. **A `verified` route policy**, HTML mail and attachments.
 3. **Encryption.** Blocked: arnie has no cipher.
 4. **Cache locks and tags.**
@@ -12,6 +12,10 @@ What is left of Laravel, in the order the parts depend on each other.
 6. **Views:** a Blade-like template compiler with escaping by default.
 7. **Notifications, localisation, broadcasting.**
 8. **More databases.** Blocked: arnie speaks only SQLite.
+
+## Left out of queues
+
+Unique jobs, batches, chains, job middleware, other drivers and a time limit for a running job, which arnie cannot enforce.
 
 ## Left out of models
 

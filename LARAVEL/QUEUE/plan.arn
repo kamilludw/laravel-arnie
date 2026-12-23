@@ -1,0 +1,56 @@
+## What a worker does. It looks at QUEUES in order and sleeps SLEEP milliseconds when they
+## are empty, or stops when UNTIL_EMPTY. It also stops after JOBS jobs or TIME milliseconds.
+TURN IT ON WHAT'S IN THIS PLAN
+    QUEUES: [string]
+    SLEEP: int
+    UNTIL_EMPTY: bool
+    JOBS: int?
+    TIME: int?
+
+# From one to a year in seconds, so that no later sum can overflow.
+LEARN IT WELL COUNT_IN(TEXT: string) int?
+    STAY HERE COUNT = int.parse(TEXT)
+    WHAT IF THIS IS A DREAM COUNT == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM COUNT < 1 || COUNT > 31536000
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK COUNT
+
+## Read the options of queue:work: --queue=a,b --sleep=SECONDS --max-jobs=COUNT
+## --max-time=SECONDS --stop-when-empty and --once. Absent when one makes no sense.
+TURN IT ON LEARN IT WELL PLAN_FROM(OPTIONS: [string]) PLAN?
+    LIQUID METAL QUEUES = ["default"]
+    LIQUID METAL SLEEP = 3000
+    LIQUID METAL UNTIL_EMPTY = NEGATIVE
+    LIQUID METAL JOBS: int? = NO CHANCE
+    LIQUID METAL TIME: int? = NO CHANCE
+    REPEAT OPTION in OPTIONS
+        WHAT IF THIS IS A DREAM OPTION == "--stop-when-empty"
+            UNTIL_EMPTY = AFFIRMATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM OPTION == "--once"
+            UNTIL_EMPTY = AFFIRMATIVE
+            JOBS = 1
+            GO ON
+        STAY HERE PARTS = string.cut(OPTION, "=")
+        WHAT IF THIS IS A DREAM list.length(PARTS) != 2
+            TAKE IT BACK NO CHANCE
+        WHAT IF THIS IS A DREAM PARTS[0] == "--queue"
+            QUEUES = string.split(PARTS[1], ",")
+            REPEAT NAME in QUEUES
+                WHAT IF THIS IS A DREAM NAME == ""
+                    TAKE IT BACK NO CHANCE
+            GO ON
+        STAY HERE COUNT = COUNT_IN(PARTS[1])
+        WHAT IF THIS IS A DREAM COUNT == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        WHAT IF THIS IS A DREAM PARTS[0] == "--sleep"
+            SLEEP = COUNT * 1000
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM PARTS[0] == "--max-jobs"
+                JOBS = COUNT
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM PARTS[0] != "--max-time"
+                    TAKE IT BACK NO CHANCE
+                TIME = COUNT * 1000
+    TAKE IT BACK PLAN(QUEUES = QUEUES, SLEEP = SLEEP, UNTIL_EMPTY = UNTIL_EMPTY, JOBS = JOBS, TIME = TIME)

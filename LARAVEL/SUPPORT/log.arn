@@ -33,3 +33,15 @@ TURN IT ON LEARN IT WELL ERROR_NAME(ERR: IoError) string
     # Not a match: arnie adds Timeout to IoError only in programs that use timed calls,
     # so a list of every variant cannot compile in both kinds of program.
     TAKE IT BACK "timeout"
+
+## Do nothing for some milliseconds. NEGATIVE when the clock fails.
+TURN IT ON DO IT LEARN IT WELL SLEEP(MILLISECONDS: int) bool
+    STAY HERE NOW = time.monotonic()
+    WHAT IF THIS IS A DREAM NOW == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    # A wait needs a deadline of its own. This one is late enough never to matter.
+    STAY HERE LATER = task.deadline(NOW + MILLISECONDS + 60000)
+    STAY HERE DONE = task.wait(LATER, MILLISECONDS)
+    WHAT IF THIS IS A DREAM DONE == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DONE

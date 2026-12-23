@@ -13,6 +13,12 @@ export APP_KEY=$(build/artisan key:generate)
 SESSION_SECURE_COOKIE=false build/tasks 8000
 ```
 
+The server only queues mail. Run a worker beside it, in the same directory and with the same `APP_KEY`, to send it:
+
+```sh
+build/artisan queue:work
+```
+
 Register, then create an API token and use it:
 
 ```sh
@@ -42,9 +48,11 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
 | `RateLimiter` | `LARAVEL/LIMITER` |
 | `Mail` with a file and an SMTP mailer, plain text | `LARAVEL/MAIL` |
+| Queues with a database driver: delays, named queues, tries with backoff, failed jobs | `LARAVEL/QUEUE` |
 | Register, login, remember me, email verification, password change and reset, Sanctum-style API tokens with abilities | `LARAVEL/AUTH` |
-| An application: routes, middleware, controllers, a policy | `APP`, `tasks.arn` |
+| An application: routes, middleware, controllers, a policy, jobs and their worker | `APP`, `tasks.arn` |
 | `artisan migrate`, `migrate:status`, `migrate:rollback`, `route:list`, `key:generate` | `artisan.arn` |
+| `queue:work`, `queue:restart`, `queue:monitor`, `queue:failed`, `queue:retry`, `queue:forget`, `queue:prune-failed`, `queue:clear` | `artisan.arn` |
 
 | Route | Access |
 |---|---|
@@ -67,6 +75,20 @@ That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_
 * A row that does not fit the definition is an error.
 * Relations load for a whole list with one query. There is no lazy loading, so no hidden query per row.
 
+## Queues
+
+```
+QUEUE.PUSH(DB, QUEUE.NEW("mail.verification", "42").TRIES(5).BACKOFF([10000, 60000]), NOW)
+```
+
+`PERFORM` in `APP/jobs.arn` maps the name to the code that runs it and says whether the job is `DONE`, should run `AGAIN` or has `FAILED`.
+
+* A job pushed in a transaction exists only once that commits.
+* Each job goes to one worker. When a worker dies, the job runs again after 90 seconds, so a job can run twice and must stand that.
+* A worker that took longer than that cannot remove or repeat the job once another worker has it. Laravel's database driver does not check this.
+* A job that used up its tries moves to `failed_jobs` with the reason. `queue:retry` puts it back with all its tries.
+* Payloads are readable in the database, so they hold ids and addresses, never tokens. The worker makes the token of a reset link when it sends the mail.
+
 ## Security
 
 * Passwords use bcrypt with cost 12. Ones over 72 bytes are refused, because bcrypt ignores the rest.
@@ -74,7 +96,7 @@ That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_
 * Login replaces the session token. Logout deletes the session, and a request still running cannot bring it back.
 * Send `remember` with a login or registration to stay logged in for 400 days. Each browser has its own token, stored only as a digest, and logging out forgets that browser alone. Laravel keeps one readable token per user.
 * Changing the password ends every other session, remember token and API token of the user, including logins still running in another process. Laravel leaves API tokens alone.
-* A password reset link works once, for an hour, and stops working when the password changes in any way. The answer to `POST /forgot-password` does not say whether the address has an account.
+* A password reset link works once, for an hour, and stops working when the password changes in any way. The answer to `POST /forgot-password` does not say whether the address has an account, and neither does the time it takes, because only the worker looks.
 * The link that verifies an address is signed and works for an hour, only for the account it was sent to and only while logged in.
 * An address gets at most five password reset messages an hour, and an account at most six more for verification.
 * A login for an unknown address takes as long as one for a known address.
@@ -89,19 +111,21 @@ That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `APP_KEY` | none, required | signs links, at least 32 characters. The same for every process. A new one makes the links already sent useless |
-| `APP_URL` | `http://127.0.0.1:PORT` | where browsers find the application, used in mail |
-| `MAIL_MAILER` | `file` | `file` keeps only the latest message, in `mail.eml`. `smtp` sends through a relay on this machine |
-| `MAIL_PORT` | `25` | the port of the relay |
-| `MAIL_FROM` | `noreply@localhost` | the sender |
+| `APP_KEY` | none, required | signs links, at least 32 characters. The same for every server and worker. A new one makes the links already sent useless |
+| `APP_URL` | `http://127.0.0.1:8000` | worker: where browsers find the application |
+| `MAIL_MAILER` | `file` | worker: `file` keeps only the latest message, in `mail.eml`. `smtp` sends through a relay on this machine |
+| `MAIL_PORT` | `25` | worker: the port of the relay |
+| `MAIL_FROM` | `noreply@localhost` | worker: the sender |
 | `SESSION_SECURE_COOKIE` | `true` | `false` allows cookies over plain HTTP |
 | `TRUST_PROXY` | `false` | `true` takes the client address from the last `X-Forwarded-For` entry |
 
 * **Put it behind a proxy** that ends TLS, buffers slow clients and appends to `X-Forwarded-For`, and set `TRUST_PROXY=true`. The server listens on 127.0.0.1 only. Without `TRUST_PROXY` all clients share one rate limit.
 * **The proxy must send exactly one `X-Forwarded-For` line**, with the client last. arnie shows only the first line, so if the proxy adds a second one, clients can forge their address and avoid the rate limits.
-* **Set `MAIL_MAILER=smtp`** and run a relay such as Postfix on the same machine. arnie can only connect to 127.0.0.1, so the relay does TLS, DKIM and retries.
+* **Set `MAIL_MAILER=smtp`** and run a relay such as Postfix on the same machine. arnie can only connect to 127.0.0.1, so the relay does TLS and DKIM. Mail that it refuses is tried five times over about 20 minutes and is then a failed job.
 * **Serve a page at `APP_URL/reset-password`.** The mailed link opens it with `token` and `email`, and it sends both to `POST /reset-password` with the new password. This project has no pages yet.
-* **Run it under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
+* **Run at least one `queue:work`,** or no mail is sent. Several share the work.
+* **Run `queue:restart` after an upgrade.** Workers finish their job and stop, and the supervisor starts the new version. arnie cannot catch signals, so killing a worker interrupts its job, which runs again after 90 seconds.
+* **Run server and workers under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
 * **Start it with `umask 077`**, and `build/artisan migrate` too. `tasks.db` is created in the working directory with default permissions.
 * The server runs pending migrations when it starts. `build/artisan migrate:rollback --force` undoes the last batch and deletes its data, so stop the server first.
 * Several processes can share one database on one machine.
@@ -121,7 +145,8 @@ That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_
 
 ## Known limits
 
-* Mail is sent during the request. A relay that hangs holds the process for up to ten seconds, and a message it refuses is logged and lost. The extra time also shows whether an address that asks for a password reset has an account. Queues will fix this.
+* A mail job that is interrupted after the relay took the message sends it again. For a password reset only the link in the latest message works.
+* No job can be stopped while it runs. One that hangs keeps its worker busy.
 * Nothing requires a verified address yet. `email_verified_at` in `GET /user` tells the client.
 * If the remember cookie is logging a browser in again at the very moment that browser logs out, in another process, the new session can outlive the logout. It ends after two idle hours or with a password change.
 * When a session has expired, the next write gets a 419 even if the browser is remembered. Fetch `/sanctum/csrf-cookie` and send it again.

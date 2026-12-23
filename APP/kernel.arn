@@ -1,5 +1,7 @@
 I HAVE DETAILED FILES LARAVEL.AUTH
 
+I HAVE DETAILED FILES LARAVEL.CACHE
+
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
 I HAVE DETAILED FILES LARAVEL.HTTP
@@ -11,6 +13,8 @@ I HAVE DETAILED FILES LARAVEL.MAIL
 I HAVE DETAILED FILES LARAVEL.MODEL
 
 I HAVE DETAILED FILES LARAVEL.PAGINATION
+
+I HAVE DETAILED FILES LARAVEL.QUEUE
 
 I HAVE DETAILED FILES LARAVEL.ROUTING
 
@@ -24,15 +28,12 @@ I HAVE DETAILED FILES LARAVEL.VALIDATION
 
 ## COST is the bcrypt cost. SECURE limits cookies to HTTPS. TRUST_PROXY takes client
 ## addresses from X-Forwarded-For, which is safe only behind a proxy that sets it. KEY
-## signs links. URL is where browsers find the application, without a slash at the end.
+## checks signed links and must be the same as the KEY of the workers.
 TURN IT ON WHAT'S IN THIS CONFIG
     COST: int
     SECURE: bool
     TRUST_PROXY: bool
     KEY: string
-    URL: string
-    MAILER: MAIL.MAILER
-    MAIL_FROM: string
 
 # One request with its session, for the actions that change the session.
 WHAT'S IN THIS CONTEXT

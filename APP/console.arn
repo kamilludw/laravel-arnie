@@ -50,7 +50,7 @@ DO IT LEARN IT WELL UNDO_MIGRATIONS(DB: int) (string, bool)
 
 ## How to call the console.
 TURN IT ON LEARN IT WELL USAGE() string
-    TAKE IT BACK "Usage: artisan migrate | migrate:status | migrate:rollback --force | route:list | key:generate\n"
+    TAKE IT BACK "Usage: artisan migrate | migrate:status | migrate:rollback --force | route:list | key:generate | {QUEUE_USAGE()}\n"
 
 ## Run one console command. Returns the text to print and whether it worked.
 TURN IT ON DO IT LEARN IT WELL CONSOLE(DB: int, ARGUMENTS: [string]) (string, bool)
@@ -66,4 +66,7 @@ TURN IT ON DO IT LEARN IT WELL CONSOLE(DB: int, ARGUMENTS: [string]) (string, bo
         TAKE IT BACK UNDONE, UNDONE_OK
     WHAT IF THIS IS A DREAM LINE == "migrate:rollback"
         TAKE IT BACK "This deletes data. Add --force to undo the last batch of migrations.\n", NEGATIVE
+    WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "queue:")
+        STAY HERE OUT = QUEUE_COMMAND(DB, ARGUMENTS)
+        TAKE IT BACK OUT.TEXT, OUT.OK
     TAKE IT BACK USAGE(), NEGATIVE

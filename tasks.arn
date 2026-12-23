@@ -4,8 +4,6 @@ I HAVE DETAILED FILES LARAVEL.DATABASE
 
 I HAVE DETAILED FILES LARAVEL.HASHING
 
-I HAVE DETAILED FILES LARAVEL.MAIL
-
 I HAVE DETAILED FILES LARAVEL.SUPPORT
 
 # Serve until accepting keeps failing. ioHttpServe returns after its accept limit, after
@@ -49,48 +47,6 @@ DO IT LEARN IT WELL SERVE(PORT: int, OPTIONS: APP.CONFIG) string
         TAKE IT BACK "cannot write to stdout"
     TAKE IT BACK ACCEPT(DB, OPTIONS, SERVER)
 
-# An unset variable gives FALLBACK. Anything but true or false gives NO CHANCE, so a typo
-# in a security setting stops the start instead of choosing a side.
-DO IT LEARN IT WELL FLAG(NAME: string, FALLBACK: bool) bool?
-    STAY HERE TEXT, FOUND, ERR = ioLookupEnv(NAME)
-    WHAT IF THIS IS A DREAM ERR != NO CHANCE
-        TAKE IT BACK NO CHANCE
-    WHAT IF THIS IS A DREAM !FOUND
-        TAKE IT BACK FALLBACK
-    WHAT IF THIS IS A DREAM TEXT == "true"
-        TAKE IT BACK AFFIRMATIVE
-    WHAT IF THIS IS A DREAM TEXT == "false"
-        TAKE IT BACK NEGATIVE
-    TAKE IT BACK NO CHANCE
-
-# An unreadable variable counts as empty, which none of the checks below accept.
-DO IT LEARN IT WELL SETTING(NAME: string, FALLBACK: string) string
-    STAY HERE TEXT, FOUND, ERR = ioLookupEnv(NAME)
-    WHAT IF THIS IS A DREAM ERR != NO CHANCE
-        TAKE IT BACK ""
-    WHAT IF THIS IS A DREAM !FOUND
-        TAKE IT BACK FALLBACK
-    TAKE IT BACK TEXT
-
-DO IT LEARN IT WELL MAILER() MAIL.MAILER?
-    STAY HERE NAME = SETTING("MAIL_MAILER", "file")
-    WHAT IF THIS IS A DREAM NAME == "file"
-        TAKE IT BACK MAIL.MAILER.FILE("mail.eml")
-    STAY HERE PORT = int.parse(SETTING("MAIL_PORT", "25"))
-    WHAT IF THIS IS A DREAM NAME != "smtp"
-        TAKE IT BACK NO CHANCE
-    WHAT IF THIS IS A DREAM PORT == NO CHANCE
-        TAKE IT BACK NO CHANCE
-    TAKE IT BACK MAIL.MAILER.SMTP(PORT)
-
-# Links are made by adding a path, so the address must not end in a slash.
-LEARN IT WELL IS_BASE_URL(TEXT: string) bool
-    STAY HERE PARTS = string.urlParse(TEXT)
-    WHAT IF THIS IS A DREAM list.length(PARTS) != 5
-        TAKE IT BACK NEGATIVE
-    STAY HERE IS_WEB = PARTS[0] == "http:" || PARTS[0] == "https:"
-    TAKE IT BACK IS_WEB && PARTS[1] != "" && PARTS[1] != "//" && !string.hasSuffix(PARTS[2], "/") && PARTS[3] == "" && PARTS[4] == ""
-
 DO IT LEARN IT WELL PORT_ARGUMENT() int?
     STAY HERE ARGUMENT, ERR = ioArgument(0)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
@@ -101,29 +57,14 @@ DO IT LEARN IT WELL START() string
     STAY HERE PORT = PORT_ARGUMENT()
     WHAT IF THIS IS A DREAM PORT == NO CHANCE
         TAKE IT BACK "the port must be a number"
-    STAY HERE SECURE = FLAG("SESSION_SECURE_COOKIE", AFFIRMATIVE)
-    WHAT IF THIS IS A DREAM SECURE == NO CHANCE
-        TAKE IT BACK "SESSION_SECURE_COOKIE must be true or false"
-    STAY HERE TRUST_PROXY = FLAG("TRUST_PROXY", NEGATIVE)
-    WHAT IF THIS IS A DREAM TRUST_PROXY == NO CHANCE
-        TAKE IT BACK "TRUST_PROXY must be true or false"
-    STAY HERE KEY = SETTING("APP_KEY", "")
-    WHAT IF THIS IS A DREAM string.length(KEY) < 32
-        TAKE IT BACK "APP_KEY must have at least 32 characters: make one with artisan key:generate"
-    STAY HERE URL = SETTING("APP_URL", "http://127.0.0.1:{PORT}")
-    WHAT IF THIS IS A DREAM !IS_BASE_URL(URL)
-        TAKE IT BACK "APP_URL must look like https://example.com"
-    STAY HERE TRANSPORT = MAILER()
-    WHAT IF THIS IS A DREAM TRANSPORT == NO CHANCE
-        TAKE IT BACK "MAIL_MAILER must be file or smtp, and MAIL_PORT a number"
-    STAY HERE MAIL_FROM = SETTING("MAIL_FROM", "noreply@localhost")
-    WHAT IF THIS IS A DREAM !MAIL.IS_ADDRESS(MAIL_FROM)
-        TAKE IT BACK "MAIL_FROM must be a bare email address"
+    STAY HERE OPTIONS, CAUSE = APP.SERVER_SETTINGS()
+    WHAT IF THIS IS A DREAM OPTIONS == NO CHANCE
+        TAKE IT BACK CAUSE
     # Without htpasswd every login would fail, so find out now.
     STAY HERE _, HASH_ERR = HASHING.MAKE("startup check", 4)
     WHAT IF THIS IS A DREAM HASH_ERR != NO CHANCE
         TAKE IT BACK "cannot hash passwords: is htpasswd installed?"
-    TAKE IT BACK SERVE(PORT, APP.CONFIG(COST = 12, SECURE = SECURE, TRUST_PROXY = TRUST_PROXY, KEY = KEY, URL = URL, MAILER = TRANSPORT, MAIL_FROM = MAIL_FROM))
+    TAKE IT BACK SERVE(PORT, OPTIONS)
 
 IT'S SHOWTIME
     SUPPORT.REPORT("server stopped", START())

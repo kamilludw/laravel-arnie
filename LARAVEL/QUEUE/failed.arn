@@ -1,0 +1,71 @@
+## A job that failed for good. Its payload is left out because it may name a person.
+TURN IT ON WHAT'S IN THIS FAILURE
+    ID: int
+    QUEUE_NAME: string
+    NAME: string
+    REASON: string
+    FAILED_AT: int
+
+LEARN IT WELL FAILED_ROWS(ID: int?) DATABASE.QUERY
+    WHAT IF THIS IS A DREAM ID == NO CHANCE
+        TAKE IT BACK DATABASE.TABLE("failed_jobs")
+    TAKE IT BACK DATABASE.TABLE("failed_jobs").WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ID))
+
+## The failed jobs, oldest first.
+TURN IT ON DO IT LEARN IT WELL FAILURES(DB: int) ([FAILURE], IoError?)
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, FAILED_ROWS(NO CHANCE).ORDER_BY("id", AFFIRMATIVE).SELECT(["id", "queue", "name", "reason", "failed_at"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK [], ERR
+    LIQUID METAL OUT: [FAILURE] = []
+    REPEAT ROW in ROWS
+        OUT = list.append(OUT, FAILURE(ID = NUMBER_IN(ROW.CELLS[0]), QUEUE_NAME = TEXT_IN(ROW.CELLS[1]), NAME = TEXT_IN(ROW.CELLS[2]), REASON = TEXT_IN(ROW.CELLS[3]), FAILED_AT = NUMBER_IN(ROW.CELLS[4])))
+    TAKE IT BACK OUT, NO CHANCE
+
+DO IT LEARN IT WELL DELETE_COUNTED(DB: int, ROWS: DATABASE.QUERY) (int, IoError?)
+    STAY HERE COUNT, ERR = DATABASE.AFFECT(DB, ROWS.DELETE())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK COUNT, NO CHANCE
+
+# Runs inside the caller's transaction.
+DO IT LEARN IT WELL REVIVE(DB: int, ID: int?, NOW: int) (int, IoError?)
+    LIQUID METAL SQL = "insert into jobs (queue, name, payload, attempts, max_attempts, backoff, available_at, created_at) select queue, name, payload, 0, max_attempts, backoff, ?, ? from failed_jobs"
+    LIQUID METAL BINDINGS = [DATABASE.CELL.NUMBER(NOW), DATABASE.CELL.NUMBER(NOW)]
+    WHAT IF THIS IS A DREAM ID != NO CHANCE
+        SQL = "{SQL} where id = ?"
+        BINDINGS = list.append(BINDINGS, DATABASE.CELL.NUMBER(ID))
+    STAY HERE _, COPY_ERR = DATABASE.AFFECT(DB, DATABASE.STATEMENT(SQL = "{SQL} order by id", BINDINGS = BINDINGS, WIDTH = 0))
+    WHAT IF THIS IS A DREAM COPY_ERR != NO CHANCE
+        TAKE IT BACK 0, COPY_ERR
+    STAY HERE COUNT, ERR = DELETE_COUNTED(DB, FAILED_ROWS(ID))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK COUNT, NO CHANCE
+
+## Put one failed job, or all when ID is absent, back on its queue with all its tries.
+## Returns how many moved.
+TURN IT ON DO IT LEARN IT WELL RETRY(DB: int, ID: int?, NOW: int) (int, IoError?)
+    STAY HERE BEGIN_ERR = DATABASE.BEGIN(DB)
+    WHAT IF THIS IS A DREAM BEGIN_ERR != NO CHANCE
+        TAKE IT BACK 0, BEGIN_ERR
+    STAY HERE COUNT, ERR = REVIVE(DB, ID, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, DATABASE.FINISH(DB, ERR)
+    STAY HERE COMMIT_ERR = DATABASE.FINISH(DB, NO CHANCE)
+    WHAT IF THIS IS A DREAM COMMIT_ERR != NO CHANCE
+        TAKE IT BACK 0, COMMIT_ERR
+    TAKE IT BACK COUNT, NO CHANCE
+
+## Delete a failed job and return how many there were, zero or one.
+TURN IT ON DO IT LEARN IT WELL FORGET(DB: int, ID: int) (int, IoError?)
+    STAY HERE COUNT, ERR = DELETE_COUNTED(DB, FAILED_ROWS(ID))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK COUNT, NO CHANCE
+
+## Delete the jobs that failed before a time and return how many there were.
+TURN IT ON DO IT LEARN IT WELL PRUNE(DB: int, BEFORE: int) (int, IoError?)
+    STAY HERE COUNT, ERR = DELETE_COUNTED(DB, FAILED_ROWS(NO CHANCE).WHERE("failed_at", DATABASE.OPERATOR.LESS, DATABASE.CELL.NUMBER(BEFORE)))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK COUNT, NO CHANCE

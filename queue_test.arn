@@ -1,0 +1,237 @@
+I HAVE DETAILED FILES LARAVEL.CACHE
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.QUEUE
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = QUEUE.JOBS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = QUEUE.FAILED_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = CACHE.TABLE(), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+DO IT LEARN IT WELL PUSHED(DB: int, ITEM: QUEUE.JOB, NOW: int) bool
+    STAY HERE _, ERR = QUEUE.PUSH(DB, ITEM, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+# Claims last 100 milliseconds in these tests.
+DO IT LEARN IT WELL TAKE(DB: int, QUEUES: [string], NOW: int) QUEUE.CLAIMED?
+    STAY HERE ITEM, ERR = QUEUE.CLAIM(DB, QUEUES, 100, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK ITEM
+
+LEARN IT WELL SHOWN(ITEM: QUEUE.CLAIMED?) string
+    WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+        TAKE IT BACK "nothing"
+    TAKE IT BACK "{ITEM.JOB.NAME} {ITEM.JOB.PAYLOAD} #{ITEM.ATTEMPT}"
+
+DO IT LEARN IT WELL SETTLED(DB: int, ITEM: QUEUE.CLAIMED?, RESULT: QUEUE.OUTCOME, NOW: int) bool
+    WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE HELD, ERR = QUEUE.SETTLE(DB, ITEM, RESULT, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK HELD
+
+DO IT LEARN IT WELL SIZE(DB: int, NAME: string) int
+    STAY HERE COUNT, ERR = QUEUE.SIZE(DB, NAME)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL FAILURES(DB: int) string
+    STAY HERE ITEMS, ERR = QUEUE.FAILURES(DB)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "error"
+    LIQUID METAL OUT: [string] = []
+    REPEAT ITEM in ITEMS
+        OUT = list.append(OUT, "{ITEM.ID} {ITEM.QUEUE_NAME} {ITEM.NAME} {ITEM.REASON} {ITEM.FAILED_AT}")
+    TAKE IT BACK string.join(OUT, "; ")
+
+DO IT LEARN IT WELL RETRIED(DB: int, ID: int?, NOW: int) int
+    STAY HERE COUNT, ERR = QUEUE.RETRY(DB, ID, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL FORGOTTEN(DB: int, ID: int) int
+    STAY HERE COUNT, ERR = QUEUE.FORGET(DB, ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL PRUNED(DB: int, BEFORE: int) int
+    STAY HERE COUNT, ERR = QUEUE.PRUNE(DB, BEFORE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL CLEARED(DB: int, NAME: string) int
+    STAY HERE COUNT, ERR = QUEUE.CLEAR(DB, NAME)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL SIGNAL(DB: int, NOW: int) string
+    STAY HERE VALUE, ERR = QUEUE.RESTART_SIGNAL(DB, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "error"
+    TAKE IT BACK VALUE
+
+LEARN IT WELL DEFAULT() [string]
+    TAKE IT BACK ["default"]
+
+COME OVER AND FIND OUT "jobs run once each, in the order they fall due"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "1").DELAY(50), 0) && PUSHED(DB, QUEUE.NEW("b", "2"), 10) && PUSHED(DB, QUEUE.NEW("c", ""), 10)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 9)) == "nothing"
+        STAY HERE FIRST = TAKE(DB, DEFAULT(), 10)
+        NO FEAR SHOWN(FIRST) == "b 2 #1" && SHOWN(TAKE(DB, DEFAULT(), 10)) == "c  #1"
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 49)) == "nothing" && SHOWN(TAKE(DB, DEFAULT(), 50)) == "a 1 #1"
+        NO FEAR SIZE(DB, "default") == 3
+        NO FEAR SETTLED(DB, FIRST, QUEUE.OUTCOME.DONE, 60) && SIZE(DB, "default") == 2
+        NO FEAR FAILURES(DB) == ""
+
+COME OVER AND FIND OUT "earlier queues go first and others are left alone"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("low", ""), 0) && PUSHED(DB, QUEUE.NEW("high", "").ON_QUEUE("urgent"), 5) && PUSHED(DB, QUEUE.NEW("other", "").ON_QUEUE("other"), 0)
+        NO FEAR SHOWN(TAKE(DB, ["urgent", "default"], 10)) == "high  #1"
+        NO FEAR SHOWN(TAKE(DB, ["urgent", "default"], 10)) == "low  #1"
+        NO FEAR SHOWN(TAKE(DB, ["urgent", "default"], 10)) == "nothing"
+        NO FEAR SIZE(DB, "other") == 1 && CLEARED(DB, "other") == 1 && SIZE(DB, "other") == 0 && SIZE(DB, "default") == 1
+
+COME OVER AND FIND OUT "a job that goes wrong waits longer each time and then fails"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "x").TRIES(4).BACKOFF([10, 20]), 0)
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 0), QUEUE.OUTCOME.AGAIN("no"), 5)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 14)) == "nothing"
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 15), QUEUE.OUTCOME.AGAIN("no"), 15)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 34)) == "nothing"
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 35), QUEUE.OUTCOME.AGAIN("no"), 35)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 54)) == "nothing"
+        STAY HERE LAST = TAKE(DB, DEFAULT(), 55)
+        NO FEAR SHOWN(LAST) == "a x #4" && SETTLED(DB, LAST, QUEUE.OUTCOME.AGAIN("still no"), 60)
+        NO FEAR SIZE(DB, "default") == 0 && FAILURES(DB) == "1 default a still no 60"
+
+COME OVER AND FIND OUT "a job runs once by default, and can fail before its last try"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", ""), 0) && PUSHED(DB, QUEUE.NEW("b", "").TRIES(5), 0) && PUSHED(DB, QUEUE.NEW("c", "").TRIES(0), 0)
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 0), QUEUE.OUTCOME.AGAIN("no"), 1)
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 0), QUEUE.OUTCOME.FAILED("never"), 2)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 0)) == "c  #1"
+        NO FEAR FAILURES(DB) == "1 default a no 1; 2 default b never 2"
+
+COME OVER AND FIND OUT "a job comes back when its worker dies, and fails after the last try"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "").TRIES(2), 0) && PUSHED(DB, QUEUE.NEW("b", ""), 100)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 0)) == "a  #1"
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 99)) == "nothing"
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 100)) == "a  #2"
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 200)) == "b  #1" && FAILURES(DB) == ""
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 200)) == "nothing"
+        NO FEAR string.hasPrefix(FAILURES(DB), "1 default a ") && string.hasSuffix(FAILURES(DB), " 200") && SIZE(DB, "default") == 1
+
+COME OVER AND FIND OUT "a worker that took too long cannot touch a job that another one has"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "").TRIES(3), 0)
+        STAY HERE SLOW = TAKE(DB, DEFAULT(), 0)
+        STAY HERE FAST = TAKE(DB, DEFAULT(), 100)
+        NO FEAR SHOWN(FAST) == "a  #2"
+        NO FEAR !SETTLED(DB, SLOW, QUEUE.OUTCOME.DONE, 101) && !SETTLED(DB, SLOW, QUEUE.OUTCOME.AGAIN("no"), 101) && !SETTLED(DB, SLOW, QUEUE.OUTCOME.FAILED("no"), 101)
+        NO FEAR SIZE(DB, "default") == 1 && FAILURES(DB) == "" && SHOWN(TAKE(DB, DEFAULT(), 102)) == "nothing"
+        NO FEAR SETTLED(DB, FAST, QUEUE.OUTCOME.DONE, 103) && !SETTLED(DB, FAST, QUEUE.OUTCOME.DONE, 104) && SIZE(DB, "default") == 0
+
+COME OVER AND FIND OUT "failed jobs can be tried again, forgotten and pruned"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        REPEAT NAME in ["a", "b", "c", "d"]
+            NO FEAR PUSHED(DB, QUEUE.NEW(NAME, "x").ON_QUEUE("q").TRIES(2).BACKOFF([7]), 0)
+        LIQUID METAL AT = 0
+        REPEAT AT < 4
+            NO FEAR SETTLED(DB, TAKE(DB, ["q"], 0), QUEUE.OUTCOME.FAILED("no"), AT)
+            AT += 1
+        NO FEAR RETRIED(DB, 9, 10) == 0 && RETRIED(DB, 1, 10) == 1 && SIZE(DB, "q") == 1
+        STAY HERE AGAIN = TAKE(DB, ["q"], 10)
+        NO FEAR SHOWN(AGAIN) == "a x #1" && SETTLED(DB, AGAIN, QUEUE.OUTCOME.AGAIN("no"), 10)
+        NO FEAR SHOWN(TAKE(DB, ["q"], 16)) == "nothing" && SHOWN(TAKE(DB, ["q"], 17)) == "a x #2"
+        NO FEAR FORGOTTEN(DB, 2) == 1 && FORGOTTEN(DB, 2) == 0 && PRUNED(DB, 3) == 1
+        NO FEAR FAILURES(DB) == "4 q d no 3"
+        NO FEAR RETRIED(DB, NO CHANCE, 20) == 1 && FAILURES(DB) == "" && SHOWN(TAKE(DB, ["q"], 20)) == "d x #1"
+
+COME OVER AND FIND OUT "work pushed in a transaction that fails is never seen"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR DATABASE.BEGIN(DB) == NO CHANCE
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", ""), 0)
+        NO FEAR DATABASE.FINISH(DB, IoError.Argument) != NO CHANCE
+        NO FEAR SIZE(DB, "default") == 0 && SHOWN(TAKE(DB, DEFAULT(), 0)) == "nothing"
+
+COME OVER AND FIND OUT "each restart changes the signal that workers watch"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE BEFORE = SIGNAL(DB, 0)
+        NO FEAR BEFORE != "error" && SIGNAL(DB, 5) == BEFORE
+        NO FEAR QUEUE.RESTART(DB, 5) == NO CHANCE
+        STAY HERE AFTER = SIGNAL(DB, 5)
+        NO FEAR AFTER != BEFORE && AFTER != "error" && SIGNAL(DB, 99999999999) == AFTER
+        NO FEAR QUEUE.RESTART(DB, 5) == NO CHANCE && SIGNAL(DB, 5) != AFTER
+
+LEARN IT WELL PLANNED(LINE: string) string
+    LIQUID METAL OPTIONS: [string] = []
+    WHAT IF THIS IS A DREAM LINE != ""
+        OPTIONS = string.split(LINE, " ")
+    STAY HERE PLAN = QUEUE.PLAN_FROM(OPTIONS)
+    WHAT IF THIS IS A DREAM PLAN == NO CHANCE
+        TAKE IT BACK "nonsense"
+    LIQUID METAL OUT = "{string.join(PLAN.QUEUES, "+")} {PLAN.SLEEP}"
+    WHAT IF THIS IS A DREAM PLAN.UNTIL_EMPTY
+        OUT = "{OUT} until empty"
+    STAY HERE JOBS = PLAN.JOBS
+    WHAT IF THIS IS A DREAM JOBS != NO CHANCE
+        OUT = "{OUT} jobs {JOBS}"
+    STAY HERE TIME = PLAN.TIME
+    WHAT IF THIS IS A DREAM TIME != NO CHANCE
+        OUT = "{OUT} time {TIME}"
+    TAKE IT BACK OUT
+
+COME OVER AND FIND OUT "worker options are read strictly"
+    NO FEAR PLANNED("") == "default 3000" && PLANNED("--once") == "default 3000 until empty jobs 1"
+    NO FEAR PLANNED("--queue=a,b --sleep=1 --max-jobs=5 --max-time=60 --stop-when-empty") == "a+b 1000 until empty jobs 5 time 60000"
+    REPEAT LINE in ["--sleep", "--sleep=", "--sleep=0", "--sleep=-1", "--sleep=x", "--sleep=99999999999", "--queue=", "--queue=a,", "--max-time=9223372036854775807", "--speed=1", "once"]
+        NO FEAR PLANNED(LINE) == "nonsense"

@@ -1,0 +1,99 @@
+I HAVE DETAILED FILES LARAVEL.CACHE
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.SCHEMA
+
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## Work for later. NAME tells the application what to do and PAYLOAD with what. Both are
+## stored as plain text, so pass ids and never secrets. Build one with NEW.
+TURN IT ON WHAT'S IN THIS JOB
+    NAME: string
+    PAYLOAD: string
+    QUEUE_NAME: string
+    WAIT: int
+    LIMIT: int
+    PAUSES: [int]
+
+## Chainable settings. Times are milliseconds. DELAY postpones the first try. TRIES is how
+## often the job may run, at least once. BACKOFF lists the pauses after each failed try and
+## the last one repeats.
+TURN IT ON TRUST ME SETTINGS
+    LEARN IT WELL ON_QUEUE(QUEUE_OF: string) JOB
+    LEARN IT WELL DELAY(MILLISECONDS: int) JOB
+    LEARN IT WELL TRIES(COUNT: int) JOB
+    LEARN IT WELL BACKOFF(MILLISECONDS: [int]) JOB
+
+YOU ARE JOHN CONNOR SETTINGS for JOB
+    LEARN IT WELL ON_QUEUE(QUEUE_OF: string) JOB
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = QUEUE_OF, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = self.PAUSES)
+
+    LEARN IT WELL DELAY(MILLISECONDS: int) JOB
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = MILLISECONDS, LIMIT = self.LIMIT, PAUSES = self.PAUSES)
+
+    LEARN IT WELL TRIES(COUNT: int) JOB
+        LIQUID METAL LIMIT = COUNT
+        WHAT IF THIS IS A DREAM LIMIT < 1
+            LIMIT = 1
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = LIMIT, PAUSES = self.PAUSES)
+
+    LEARN IT WELL BACKOFF(MILLISECONDS: [int]) JOB
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = MILLISECONDS)
+
+## A job for the `default` queue that runs once, as soon as possible.
+TURN IT ON LEARN IT WELL NEW(NAME: string, PAYLOAD: string) JOB
+    TAKE IT BACK JOB(NAME = NAME, PAYLOAD = PAYLOAD, QUEUE_NAME = "default", WAIT = 0, LIMIT = 1, PAUSES = [])
+
+LEARN IT WELL SHARED_COLUMNS() [SCHEMA.COLUMN]
+    TAKE IT BACK [SCHEMA.ID(), SCHEMA.STRING("queue", 255), SCHEMA.STRING("name", 255), SCHEMA.TEXT("payload"), SCHEMA.INTEGER("attempts"), SCHEMA.INTEGER("max_attempts"), SCHEMA.TEXT("backoff")]
+
+## The statements that create the jobs table.
+TURN IT ON LEARN IT WELL JOBS_TABLE() [string]
+    STAY HERE COLUMNS = list.append(list.append(SHARED_COLUMNS(), SCHEMA.TIMESTAMP("available_at")), SCHEMA.TIMESTAMP("created_at"))
+    TAKE IT BACK list.append(SCHEMA.CREATE("jobs", COLUMNS), SCHEMA.PLAIN_INDEX("jobs", ["queue", "available_at"]))
+
+## The statements that create the table for jobs that failed for good.
+TURN IT ON LEARN IT WELL FAILED_TABLE() [string]
+    TAKE IT BACK SCHEMA.CREATE("failed_jobs", list.append(list.append(SHARED_COLUMNS(), SCHEMA.TEXT("reason")), SCHEMA.TIMESTAMP("failed_at").INDEX()))
+
+LEARN IT WELL NUMBER_IN(CELL: DATABASE.CELL) int
+    HOW DO I LOOK CELL
+        NUMBER(N)
+            TAKE IT BACK N
+        TEXT(_)
+            TAKE IT BACK 0
+        NIL
+            TAKE IT BACK 0
+
+LEARN IT WELL TEXT_IN(CELL: DATABASE.CELL) string
+    HOW DO I LOOK CELL
+        TEXT(S)
+            TAKE IT BACK S
+        NUMBER(_)
+            TAKE IT BACK ""
+        NIL
+            TAKE IT BACK ""
+
+LEARN IT WELL PAUSES_TEXT(PAUSES: [int]) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT PAUSE in PAUSES
+        OUT = list.append(OUT, "{PAUSE}")
+    TAKE IT BACK string.join(OUT, " ")
+
+LEARN IT WELL PAUSES_IN(TEXT: string) [int]
+    LIQUID METAL OUT: [int] = []
+    REPEAT PART in string.split(TEXT, " ")
+        STAY HERE PAUSE = int.parse(PART)
+        WHAT IF THIS IS A DREAM PAUSE != NO CHANCE
+            OUT = list.append(OUT, PAUSE)
+    TAKE IT BACK OUT
+
+# How long to wait after the given failed try, counted from one.
+LEARN IT WELL PAUSE_AFTER(ATTEMPT: int, PAUSES: [int]) int
+    STAY HERE COUNT = list.length(PAUSES)
+    WHAT IF THIS IS A DREAM COUNT == 0
+        TAKE IT BACK 0
+    WHAT IF THIS IS A DREAM ATTEMPT > COUNT
+        TAKE IT BACK PAUSES[COUNT - 1]
+    TAKE IT BACK PAUSES[ATTEMPT - 1]

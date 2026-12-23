@@ -1,0 +1,127 @@
+# What a console command prints and whether it worked.
+WHAT'S IN THIS OUTPUT
+    TEXT: string
+    OK: bool
+
+LEARN IT WELL SAYS(TEXT: string) OUTPUT
+    TAKE IT BACK OUTPUT(TEXT = "{TEXT}\n", OK = AFFIRMATIVE)
+
+LEARN IT WELL REFUSES(TEXT: string) OUTPUT
+    TAKE IT BACK OUTPUT(TEXT = "{TEXT}\n", OK = NEGATIVE)
+
+LEARN IT WELL QUEUE_TROUBLE(ERR: IoError) OUTPUT
+    TAKE IT BACK REFUSES("Cannot use the queue tables: {SUPPORT.ERROR_NAME(ERR)} error. See migrate:status.")
+
+DO IT LEARN IT WELL START_WORKER(DB: int, OPTIONS: [string]) OUTPUT
+    STAY HERE PLAN = QUEUE.PLAN_FROM(OPTIONS)
+    WHAT IF THIS IS A DREAM PLAN == NO CHANCE
+        TAKE IT BACK REFUSES("Usage: queue:work --queue=NAME,NAME --sleep=SECONDS --max-jobs=COUNT --max-time=SECONDS --stop-when-empty --once")
+    STAY HERE OPTIONS_OF, CAUSE = WORKER_SETTINGS()
+    WHAT IF THIS IS A DREAM OPTIONS_OF == NO CHANCE
+        TAKE IT BACK REFUSES(CAUSE)
+    TAKE IT BACK WORK(DB, OPTIONS_OF, PLAN)
+
+DO IT LEARN IT WELL RESTART_WORKERS(DB: int, NOW: int) OUTPUT
+    STAY HERE ERR = QUEUE.RESTART(DB, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(ERR)
+    TAKE IT BACK SAYS("Every worker stops after its current job.")
+
+DO IT LEARN IT WELL LIST_FAILED(DB: int) OUTPUT
+    STAY HERE ITEMS, ERR = QUEUE.FAILURES(DB)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(ERR)
+    LIQUID METAL LINES: [string] = []
+    REPEAT ITEM in ITEMS
+        LIQUID METAL AT = "?"
+        STAY HERE KNOWN = time.format(ITEM.FAILED_AT)
+        WHAT IF THIS IS A DREAM KNOWN != NO CHANCE
+            AT = KNOWN
+        LINES = list.append(LINES, "{ITEM.ID}  {AT}  {ITEM.QUEUE_NAME}  {ITEM.NAME}  {ITEM.REASON}")
+    WHAT IF THIS IS A DREAM list.length(LINES) == 0
+        TAKE IT BACK SAYS("No failed jobs.")
+    TAKE IT BACK SAYS(string.join(LINES, "\n"))
+
+DO IT LEARN IT WELL RETRY_FAILED(DB: int, WHICH: string, NOW: int) OUTPUT
+    STAY HERE ID = int.parse(WHICH)
+    WHAT IF THIS IS A DREAM ID == NO CHANCE && WHICH != "all"
+        TAKE IT BACK REFUSES("Give the id of a failed job, or all.")
+    STAY HERE COUNT, ERR = QUEUE.RETRY(DB, ID, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(ERR)
+    WHAT IF THIS IS A DREAM COUNT == 0 && ID != NO CHANCE
+        TAKE IT BACK REFUSES("There is no such failed job.")
+    TAKE IT BACK SAYS("Jobs put back: {COUNT}.")
+
+DO IT LEARN IT WELL FORGET_FAILED(DB: int, WHICH: string) OUTPUT
+    STAY HERE ID = int.parse(WHICH)
+    WHAT IF THIS IS A DREAM ID == NO CHANCE
+        TAKE IT BACK REFUSES("Give the id of a failed job.")
+    STAY HERE COUNT, ERR = QUEUE.FORGET(DB, ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(ERR)
+    WHAT IF THIS IS A DREAM COUNT == 0
+        TAKE IT BACK REFUSES("There is no such failed job.")
+    TAKE IT BACK SAYS("Failed job {ID} is deleted.")
+
+# A hundred years is the most, so that the sum below cannot overflow.
+DO IT LEARN IT WELL PRUNE_FAILED(DB: int, AGE: string, NOW: int) OUTPUT
+    STAY HERE HOURS = int.parse(AGE)
+    WHAT IF THIS IS A DREAM HOURS == NO CHANCE
+        TAKE IT BACK REFUSES("Give an age in hours, such as 168.")
+    WHAT IF THIS IS A DREAM HOURS < 0 || HOURS > 876000
+        TAKE IT BACK REFUSES("Give an age in hours, such as 168.")
+    STAY HERE COUNT, ERR = QUEUE.PRUNE(DB, NOW - HOURS * 3600000)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(ERR)
+    TAKE IT BACK SAYS("Failed jobs deleted: {COUNT}.")
+
+DO IT LEARN IT WELL QUEUE_SIZES(DB: int, NAMES: string) OUTPUT
+    LIQUID METAL LINES: [string] = []
+    REPEAT NAME in string.split(NAMES, ",")
+        STAY HERE SIZE, ERR = QUEUE.SIZE(DB, NAME)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK QUEUE_TROUBLE(ERR)
+        LINES = list.append(LINES, "{NAME}  {SIZE}")
+    TAKE IT BACK SAYS(string.join(LINES, "\n"))
+
+DO IT LEARN IT WELL CLEAR_QUEUE(DB: int, NAME: string) OUTPUT
+    STAY HERE COUNT, ERR = QUEUE.CLEAR(DB, NAME)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(ERR)
+    TAKE IT BACK SAYS("Jobs deleted: {COUNT}.")
+
+LEARN IT WELL QUEUE_USAGE() string
+    TAKE IT BACK "queue:work | queue:restart | queue:monitor NAME,NAME | queue:failed | queue:retry ID|all | queue:forget ID | queue:prune-failed HOURS | queue:clear NAME --force"
+
+DO IT LEARN IT WELL QUEUE_COMMAND(DB: int, ARGUMENTS: [string]) OUTPUT
+    STAY HERE CHOSEN = ARGUMENTS[0]
+    WHAT IF THIS IS A DREAM CHOSEN == "queue:work"
+        LIQUID METAL OPTIONS: [string] = []
+        REPEAT PLACE, ARGUMENT in ARGUMENTS
+            WHAT IF THIS IS A DREAM PLACE > 0
+                OPTIONS = list.append(OPTIONS, ARGUMENT)
+        TAKE IT BACK START_WORKER(DB, OPTIONS)
+    STAY HERE NOW = time.wall()
+    WHAT IF THIS IS A DREAM NOW == NO CHANCE
+        TAKE IT BACK REFUSES("The clock failed.")
+    WHAT IF THIS IS A DREAM list.length(ARGUMENTS) == 1
+        WHAT IF THIS IS A DREAM CHOSEN == "queue:restart"
+            TAKE IT BACK RESTART_WORKERS(DB, NOW)
+        WHAT IF THIS IS A DREAM CHOSEN == "queue:failed"
+            TAKE IT BACK LIST_FAILED(DB)
+    WHAT IF THIS IS A DREAM list.length(ARGUMENTS) == 2
+        WHAT IF THIS IS A DREAM CHOSEN == "queue:retry"
+            TAKE IT BACK RETRY_FAILED(DB, ARGUMENTS[1], NOW)
+        WHAT IF THIS IS A DREAM CHOSEN == "queue:forget"
+            TAKE IT BACK FORGET_FAILED(DB, ARGUMENTS[1])
+        WHAT IF THIS IS A DREAM CHOSEN == "queue:prune-failed"
+            TAKE IT BACK PRUNE_FAILED(DB, ARGUMENTS[1], NOW)
+        WHAT IF THIS IS A DREAM CHOSEN == "queue:monitor"
+            TAKE IT BACK QUEUE_SIZES(DB, ARGUMENTS[1])
+        WHAT IF THIS IS A DREAM CHOSEN == "queue:clear"
+            TAKE IT BACK REFUSES("This deletes every job on the queue. Add --force to do it.")
+    WHAT IF THIS IS A DREAM list.length(ARGUMENTS) == 3 && CHOSEN == "queue:clear"
+        WHAT IF THIS IS A DREAM ARGUMENTS[2] == "--force"
+            TAKE IT BACK CLEAR_QUEUE(DB, ARGUMENTS[1])
+    TAKE IT BACK REFUSES("Usage: artisan {QUEUE_USAGE()}")
