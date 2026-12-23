@@ -90,6 +90,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 
 ## Known limits
 
+* If the remember cookie is logging a browser in again at the very moment that browser logs out, in another process, the new session can outlive the logout. It ends after two idle hours or with a password change.
 * When a session has expired, the next write gets a 419 even if the browser is remembered. Fetch `/sanctum/csrf-cookie` and send it again.
 * One request at a time per process. A login holds it for about 0.35 seconds.
 * 32 idle connections block others for up to ten seconds. The proxy prevents this.
