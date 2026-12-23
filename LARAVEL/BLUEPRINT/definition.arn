@@ -16,14 +16,17 @@ TURN IT ON WHAT'S IN THIS ATTRIBUTE
     IS_OPTIONAL: bool
     IS_HIDDEN: bool
 
-## How two models are connected.
+## How two models are connected. BELONGS_TO_MANY names the table that holds the pairs and its
+## column for the other model.
 TURN IT ON WHAT THE HELL ARE YOU LINK
     BELONGS_TO
     HAS_MANY
     HAS_ONE
+    BELONGS_TO_MANY(string, string)
 
-## A connection to another model. KEY is the column that holds the other one's id, on
-## this model for BELONGS_TO and on the other for the rest.
+## A connection to another model. KEY is the column of this model that holds the other one's id
+## for BELONGS_TO. For the rest it holds the id of this model, on the other one or in the table
+## of pairs.
 TURN IT ON WHAT'S IN THIS RELATION
     LINK: LINK
     NAME: string
@@ -76,13 +79,15 @@ TURN IT ON LEARN IT WELL CHOICE(NAME: string, WORDS: string) ATTRIBUTE
 
 ## Features of a model. TIMESTAMPS keeps created_at and updated_at. SOFT_DELETES marks
 ## rows in deleted_at instead of removing them. Every relation has a singular NAME, or a
-## plural one for HAS_MANY, and MODEL names a model of the same GENERATE call.
+## plural one for HAS_MANY and BELONGS_TO_MANY, and MODEL names a model of the same GENERATE
+## call. The TABLE of pairs needs a unique index on KEY and OTHER_KEY together.
 TURN IT ON TRUST ME DRAFTING
     LEARN IT WELL TIMESTAMPS() PLAN
     LEARN IT WELL SOFT_DELETES() PLAN
     LEARN IT WELL BELONGS_TO(NAME: string, MODEL: string, KEY: string) PLAN
     LEARN IT WELL HAS_MANY(NAME: string, MODEL: string, KEY: string) PLAN
     LEARN IT WELL HAS_ONE(NAME: string, MODEL: string, KEY: string) PLAN
+    LEARN IT WELL BELONGS_TO_MANY(NAME: string, MODEL: string, TABLE: string, KEY: string, OTHER_KEY: string) PLAN
 
 LEARN IT WELL WITH_RELATION(BASE: PLAN, ITEM: RELATION) PLAN
     TAKE IT BACK PLAN(NAME = BASE.NAME, TABLE = BASE.TABLE, ATTRIBUTES = BASE.ATTRIBUTES, RELATIONS = list.append(BASE.RELATIONS, ITEM), IS_DATED = BASE.IS_DATED, IS_SOFT = BASE.IS_SOFT)
@@ -102,6 +107,9 @@ YOU ARE JOHN CONNOR DRAFTING for PLAN
 
     LEARN IT WELL HAS_ONE(NAME: string, MODEL: string, KEY: string) PLAN
         TAKE IT BACK WITH_RELATION(self, RELATION(LINK = LINK.HAS_ONE, NAME = NAME, MODEL = MODEL, KEY = KEY))
+
+    LEARN IT WELL BELONGS_TO_MANY(NAME: string, MODEL: string, TABLE: string, KEY: string, OTHER_KEY: string) PLAN
+        TAKE IT BACK WITH_RELATION(self, RELATION(LINK = LINK.BELONGS_TO_MANY(TABLE, OTHER_KEY), NAME = NAME, MODEL = MODEL, KEY = KEY))
 
 ## Define a model by its singular name, such as `task`, and its plural table, `tasks`.
 ## The table needs an integer `id`, which ATTRIBUTES must leave out along with the

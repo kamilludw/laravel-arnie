@@ -2,6 +2,8 @@ I HAVE DETAILED FILES FIXTURES.BLOG
 
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
+I HAVE DETAILED FILES LARAVEL.MODEL
+
 I HAVE DETAILED FILES LARAVEL.SCHEMA
 
 LEARN IT WELL TABLES() [string]
@@ -10,7 +12,11 @@ LEARN IT WELL TABLES() [string]
         OUT = list.append(OUT, SQL)
     REPEAT SQL in SCHEMA.CREATE("posts", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("author_id", "authors"), SCHEMA.FOREIGN_ID("editor_id", "authors").NULLABLE(), SCHEMA.TEXT("title"), SCHEMA.TEXT("state"), SCHEMA.TEXT("mood").NULLABLE(), SCHEMA.INTEGER("pinned"), SCHEMA.INTEGER("checked").NULLABLE(), SCHEMA.TIMESTAMP("published_at").NULLABLE(), SCHEMA.TIMESTAMP("created_at"), SCHEMA.TIMESTAMP("updated_at"), SCHEMA.TIMESTAMP("deleted_at").NULLABLE()])
         OUT = list.append(OUT, SQL)
-    TAKE IT BACK OUT
+    REPEAT SQL in SCHEMA.CREATE("tags", [SCHEMA.ID(), SCHEMA.TEXT("word")])
+        OUT = list.append(OUT, SQL)
+    REPEAT SQL in SCHEMA.CREATE("post_tag", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("post_id", "posts").ON_DELETE(SCHEMA.ACTION.CASCADE), SCHEMA.FOREIGN_ID("tag_id", "tags").ON_DELETE(SCHEMA.ACTION.CASCADE)])
+        OUT = list.append(OUT, SQL)
+    TAKE IT BACK list.append(OUT, SCHEMA.UNIQUE_INDEX("post_tag", ["post_id", "tag_id"]))
 
 DO IT LEARN IT WELL READY(DB: int) bool
     STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = TABLES(), DOWN = [])])
@@ -238,3 +244,66 @@ COME OVER AND FIND OUT "a row the definition does not allow is an error, not a g
             NO FEAR RAW(DB, "savepoint a") && RAW(DB, "update posts set {CHANGE}")
             NO FEAR FOUND(DB, BLOG.POSTS(), 1) == "failed"
             NO FEAR RAW(DB, "rollback to a") && string.hasPrefix(FOUND(DB, BLOG.POSTS(), 1), "\{\"id\":1,")
+
+# The words of every post, like `one: a b, two: `.
+DO IT LEARN IT WELL TAGGED(DB: int, QUERY: DATABASE.QUERY) string
+    STAY HERE ITEMS, ERR = BLOG.GET_POSTS(DB, BLOG.POSTS().ORDER_BY("id", AFFIRMATIVE))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    STAY HERE PAIRS, PAIRS_ERR = BLOG.POSTS_WITH_TAGS(DB, ITEMS, QUERY)
+    WHAT IF THIS IS A DREAM PAIRS_ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    LIQUID METAL OUT: [string] = []
+    REPEAT PAIR in PAIRS
+        LIQUID METAL WORDS: [string] = []
+        REPEAT TAG in PAIR.TAGS
+            WORDS = list.append(WORDS, TAG.WORD)
+        OUT = list.append(OUT, "{PAIR.POST.TITLE}: {string.join(WORDS, " ")}")
+    TAKE IT BACK string.join(OUT, ", ")
+
+# How many pairs ACTION changed, or -1.
+DO IT LEARN IT WELL PAIRING(DB: int, ACTION: string, ID: int, OTHERS: [int]) int
+    WHAT IF THIS IS A DREAM ACTION == "attach"
+        STAY HERE ADDED, ERR = MODEL.ATTACH(DB, BLOG.POST_TAGS(), ID, OTHERS)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK -1
+        TAKE IT BACK ADDED
+    WHAT IF THIS IS A DREAM ACTION == "detach"
+        STAY HERE ENDED, ERR = MODEL.DETACH(DB, BLOG.POST_TAGS(), ID, OTHERS)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK -1
+        TAKE IT BACK ENDED
+    STAY HERE CHANGES, ERR = MODEL.SYNC(DB, BLOG.POST_TAGS(), ID, OTHERS)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK CHANGES
+
+COME OVER AND FIND OUT "many belong to many, from both sides"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR DATABASE.CONFIGURE(DB) == NO CHANCE
+        NO FEAR READY(DB) && ioSqlExec(DB, "insert into tags (word) values ('a'), ('b'), ('c')") == NO CHANCE
+        REPEAT TITLE in ["one", "two", "three"]
+            NO FEAR MADE(DB, DRAFT(1, NO CHANCE, TITLE), 5) != "failed"
+        STAY HERE TAGS = BLOG.TAGS().ORDER_BY("tags.word", AFFIRMATIVE)
+        NO FEAR TAGGED(DB, TAGS) == "one: , two: , three: "
+        # Attaching again changes nothing, and neither do duplicates.
+        NO FEAR PAIRING(DB, "attach", 1, [2, 1, 2]) == 2 && PAIRING(DB, "attach", 1, [1, 2]) == 0 && PAIRING(DB, "attach", 2, [2]) == 1
+        NO FEAR TAGGED(DB, TAGS) == "one: a b, two: b, three: "
+        NO FEAR TAGGED(DB, BLOG.TAGS().ORDER_BY("tags.word", NEGATIVE)) == "one: b a, two: b, three: "
+        NO FEAR TAGGED(DB, TAGS.WHERE("word", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.TEXT("b"))) == "one: a, two: , three: "
+        STAY HERE ALL, ALL_ERR = BLOG.GET_TAGS(DB, TAGS)
+        NO FEAR ALL_ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM ALL_ERR == NO CHANCE
+            STAY HERE SEEN, SEEN_ERR = BLOG.TAGS_WITH_POSTS(DB, ALL, BLOG.POSTS())
+            NO FEAR SEEN_ERR == NO CHANCE
+            WHAT IF THIS IS A DREAM SEEN_ERR == NO CHANCE
+                NO FEAR list.length(SEEN) == 3 && list.length(SEEN[0].POSTS) == 1 && list.length(SEEN[1].POSTS) == 2 && list.length(SEEN[2].POSTS) == 0
+        NO FEAR PAIRING(DB, "sync", 1, [2, 3]) == 2 && PAIRING(DB, "sync", 1, [3, 2]) == 0
+        NO FEAR TAGGED(DB, TAGS) == "one: b c, two: b, three: "
+        NO FEAR PAIRING(DB, "detach", 1, [2, 1]) == 1 && PAIRING(DB, "detach", 1, []) == 0
+        NO FEAR TAGGED(DB, TAGS) == "one: c, two: b, three: "
+        NO FEAR PAIRING(DB, "sync", 1, []) == 1 && TAGGED(DB, TAGS) == "one: , two: b, three: "
+        NO FEAR PAIRING(DB, "attach", 1, [99]) == -1
+        NO FEAR ioSqlExec(DB, "delete from tags where id = 2") == NO CHANCE && TAGGED(DB, TAGS) == "one: , two: , three: "

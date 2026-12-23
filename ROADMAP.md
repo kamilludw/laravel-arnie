@@ -45,7 +45,7 @@ Time zones, names of days and months in cron expressions, periods shorter than a
 
 ## Left out of models
 
-`belongsToMany`, polymorphic relations, observers, factories and casts to JSON or decimals. The users table still has hand-written code in `LARAVEL/AUTH`.
+More columns in the table of pairs of `belongsToMany`, polymorphic relations, `hasManyThrough`, observers, factories and casts to JSON or decimals. The users table still has hand-written code in `LARAVEL/AUTH`.
 
 ## Left out of the query builder
 
