@@ -193,3 +193,54 @@ COME OVER AND FIND OUT "values are looked up in the database, except those that 
         STAY HERE EARLIER = [VALIDATION.FAILURE(FIELD = "email", MESSAGES = ["Too short."])]
         NO FEAR ROWS_IN(DB, "\{\"email\":\"al@b.c\",\"leader_id\":2\}", [FREE, KNOWN], EARLIER) == "email: Too short.|leader_id: Leader id does not exist."
         NO FEAR ROWS_IN(DB, "\{\"email\":\"a\"\}", [VALIDATION.ROW_CHECK(FIELD = "email", NEEDS = VALIDATION.PRESENCE.UNIQUE, QUERY = DATABASE.TABLE("nowhere"), COLUMN = "email")], []) == "error"
+
+LEARN IT WELL DATED(RULE_OF: VALIDATION.RULE, FIRST: string, SECOND: string) string
+    TAKE IT BACK ONE([VALIDATION.RULE.DATE, RULE_OF], "\{\"x\":\"{FIRST}\",\"end_day\":{SECOND}\}")
+
+COME OVER AND FIND OUT "a date is compared with a fixed one or with another field"
+    NO FEAR DATED(VALIDATION.RULE.BEFORE("2026-12-23"), "2026-12-22", "0") == "ok" && DATED(VALIDATION.RULE.BEFORE("2026-12-23"), "2026-12-23", "0") == "X must be before 2026-12-23."
+    NO FEAR DATED(VALIDATION.RULE.BEFORE_OR_EQUAL("2026-12-23"), "2026-12-23", "0") == "ok" && DATED(VALIDATION.RULE.BEFORE_OR_EQUAL("2026-12-23"), "2026-12-24", "0") == "X must not be after 2026-12-23."
+    NO FEAR DATED(VALIDATION.RULE.AFTER("2026-12-23"), "2026-12-24", "0") == "ok" && DATED(VALIDATION.RULE.AFTER("2026-12-23"), "2026-12-23", "0") == "X must be after 2026-12-23."
+    NO FEAR DATED(VALIDATION.RULE.AFTER_OR_EQUAL("2026-12-23"), "2026-12-23", "0") == "ok" && DATED(VALIDATION.RULE.AFTER_OR_EQUAL("2026-12-23"), "2026-12-22", "0") == "X must not be before 2026-12-23."
+    NO FEAR DATED(VALIDATION.RULE.BEFORE("end_day"), "2026-12-22", "\"2026-12-23\"") == "ok" && DATED(VALIDATION.RULE.BEFORE("end_day"), "2026-12-24", "\"2026-12-23\"") == "X must be before end day."
+    # The same moment in two zones.
+    NO FEAR DATED(VALIDATION.RULE.BEFORE_OR_EQUAL("end_day"), "2026-12-23T11:00:00+01:00", "\"2026-12-23T10:00:00Z\"") == "ok" && DATED(VALIDATION.RULE.BEFORE("end_day"), "2026-12-23T11:00:00+01:00", "\"2026-12-23T10:00:00Z\"") != "ok"
+
+COME OVER AND FIND OUT "a comparison without two dates fails, with one message"
+    REPEAT OTHER in ["null", "\"soon\"", "7"]
+        NO FEAR DATED(VALIDATION.RULE.AFTER("end_day"), "2026-12-23", OTHER) == "X must be after end day." && DATED(VALIDATION.RULE.BEFORE_OR_EQUAL("end_day"), "2026-12-23", OTHER) == "X must not be after end day."
+    NO FEAR DATED(VALIDATION.RULE.BEFORE("2026-13-01"), "2026-12-23", "0") != "ok"
+    NO FEAR DATED(VALIDATION.RULE.AFTER("2020-01-01"), "soon", "0") == "X must be a date such as 2026-12-31."
+    NO FEAR ONE([VALIDATION.RULE.AFTER("2020-01-01")], "\{\"x\":\"soon\"\}") == "X must be a date such as 2026-12-31." && ONE([VALIDATION.RULE.AFTER("2020-01-01")], "\{\}") == "ok"
+
+COME OVER AND FIND OUT "a field can be required with or without others"
+    STAY HERE WITH = [VALIDATION.RULE.REQUIRED_WITH("first_name,last_name")]
+    NO FEAR ONE(WITH, "\{\}") == "ok" && ONE(WITH, "\{\"first_name\":\" \",\"last_name\":null\}") == "ok"
+    NO FEAR ONE(WITH, "\{\"last_name\":\"a\"\}") == "X is required when first name / last name is present." && ONE(WITH, "\{\"last_name\":\"a\",\"x\":\"b\"\}") == "ok"
+    NO FEAR ONE(WITH, "\{\"first_name\":false\}") != "ok"
+    STAY HERE WITHOUT = [VALIDATION.RULE.NULLABLE, VALIDATION.RULE.REQUIRED_WITHOUT("a,b")]
+    NO FEAR ONE(WITHOUT, "\{\"a\":1,\"b\":0\}") == "ok" && ONE(WITHOUT, "\{\"a\":1,\"x\":2\}") == "ok"
+    NO FEAR ONE(WITHOUT, "\{\"a\":1\}") == "X is required when a / b is missing." && ONE(WITHOUT, "\{\"x\":null\}") == "X is required when a / b is missing."
+
+COME OVER AND FIND OUT "UUID takes the usual form in either case"
+    REPEAT GOOD in ["123e4567-e89b-12d3-a456-426614174000", "123E4567-E89B-12D3-A456-426614174000", "00000000-0000-0000-0000-000000000000"]
+        NO FEAR ONE([VALIDATION.RULE.UUID], "\{\"x\":\"{GOOD}\"\}") == "ok"
+    REPEAT BAD in ["123e4567e89b12d3a456426614174000", "123e4567-e89b-12d3-a456-42661417400", "123e4567-e89b-12d3-a456-4266141740000", "123e4567-e89b-12d3-a456-42661417400g", "123e4567-e89b-12d3-a456-42661417400G", "@23e4567-e89b-12d3-a456-426614174000", "\{123e4567-e89b-12d3-a456-426614174000\}", "123e456-7e89b-12d3-a456-426614174000", "123e4567-e89b-12d3-a456-426614174000-", "a"]
+        NO FEAR ONE([VALIDATION.RULE.UUID], "\{\"x\":\"{BAD}\"\}") == "X must be a UUID."
+
+COME OVER AND FIND OUT "IP takes addresses of both versions"
+    REPEAT GOOD in ["127.0.0.1", "255.255.255.255", "0.0.0.0", "::", "::1", "1::", "2001:db8::ff00:42:8329", "2001:DB8:0:0:0:0:2:1", "1:2:3:4:5:6:7::", "::2:3:4:5:6:7:8", "::ffff:192.0.2.1", "1:2:3:4:5:6:1.2.3.4"]
+        NO FEAR ONE([VALIDATION.RULE.IP], "\{\"x\":\"{GOOD}\"\}") == "ok"
+    REPEAT BAD in ["1.2.3", "1.2.3.4.5", "256.1.1.1", "01.2.3.4", "1.2.3.", "1.2.3.+4", "1.2.3.4 ", "1.2.3.4/8", ":", ":::", "1::2::3", "1:2:3:4:5:6:7", "1:2:3:4:5:6:7:8:9", "1:2:3:4:5:6:7:8::", "12345::", "g::", "1:", ":1", "::1:", "1.2.3.4::", "::1.2.3.4:5", "1:2:3:4:5:6:7:1.2.3.4", "::1.2.3.256", "fe80::1%en0", "[::1]"]
+        NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.IP], "\{\"x\":\".{BAD}\"\}") == "X must be an IP address."
+        WHAT IF THIS IS A DREAM !string.hasSuffix(BAD, " ")
+            NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.IP], "\{\"x\":\"{BAD}\"\}") == "X must be an IP address."
+
+COME OVER AND FIND OUT "ALPHA_ASCII and ALPHA_NUM_ASCII take nothing beyond their letters and digits"
+    NO FEAR ONE([VALIDATION.RULE.ALPHA_ASCII], "\{\"x\":\"azAZ\"\}") == "ok" && ONE([VALIDATION.RULE.ALPHA_NUM_ASCII], "\{\"x\":\"azAZ09\"\}") == "ok" && ONE([VALIDATION.RULE.ALPHA_NUM_ASCII], "\{\"x\":12\}") == "ok"
+    REPEAT BAD in ["a b", "a-b", "a_b", "é", "٣", "@", "[", "`", "\{", "/", ":"]
+        NO FEAR ONE([VALIDATION.RULE.ALPHA_ASCII], "\{\"x\":\"{BAD}\"\}") == "X must contain only the letters A to Z."
+        NO FEAR ONE([VALIDATION.RULE.ALPHA_NUM_ASCII], "\{\"x\":\"{BAD}\"\}") == "X must contain only the letters A to Z and digits."
+    NO FEAR ONE([VALIDATION.RULE.ALPHA_ASCII], "\{\"x\":\"a1\"\}") != "ok"
+    REPEAT BAD in ["true", "false", "[]", "-1"]
+        NO FEAR ONE([VALIDATION.RULE.ALPHA_NUM_ASCII], "\{\"x\":{BAD}\}") != "ok" && ONE([VALIDATION.RULE.ALPHA_ASCII], "\{\"x\":{BAD}\}") != "ok"

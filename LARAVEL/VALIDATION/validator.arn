@@ -9,8 +9,10 @@ I HAVE DETAILED FILES LARAVEL.SUPPORT
 ## needs an equal field with `_confirmation` added to the name, and SAME one with the given
 ## name. DIGITS counts them. BETWEEN includes both ends. REQUIRED_IF takes a field and the
 ## text of the value that makes this one required, for a boolean 1 or 0. DATE is a day such as
-## 2026-12-31, or a time with its zone as in RFC 3339. URL is an http or https address without
-## a user name.
+## 2026-12-31, or a time with its zone as in RFC 3339. BEFORE, AFTER and their kin take such a
+## date or the name of a field that holds one, and fail when it holds none. URL is an http or
+## https address without a user name. REQUIRED_WITH takes comma separated fields and makes this
+## one required when any of them has a value, REQUIRED_WITHOUT when any has none.
 TURN IT ON WHAT THE HELL ARE YOU RULE
     REQUIRED
     NULLABLE
@@ -30,7 +32,17 @@ TURN IT ON WHAT THE HELL ARE YOU RULE
     DIGITS(int)
     REQUIRED_IF(string, string)
     DATE
+    BEFORE(string)
+    BEFORE_OR_EQUAL(string)
+    AFTER(string)
+    AFTER_OR_EQUAL(string)
     URL
+    UUID
+    IP
+    ALPHA_ASCII
+    ALPHA_NUM_ASCII
+    REQUIRED_WITH(string)
+    REQUIRED_WITHOUT(string)
 
 ## The rules for one input field.
 TURN IT ON WHAT'S IN THIS CHECK
@@ -65,7 +77,17 @@ TURN IT ON LEARN IT WELL LINES() {string: string}
     OUT = map.put(OUT, "validation.digits", ":Attribute must have :count digit.|:Attribute must have :count digits.")
     OUT = map.put(OUT, "validation.required_if", ":Attribute is required when :other is :value.")
     OUT = map.put(OUT, "validation.date", ":Attribute must be a date such as 2026-12-31.")
+    OUT = map.put(OUT, "validation.before", ":Attribute must be before :date.")
+    OUT = map.put(OUT, "validation.before_or_equal", ":Attribute must not be after :date.")
+    OUT = map.put(OUT, "validation.after", ":Attribute must be after :date.")
+    OUT = map.put(OUT, "validation.after_or_equal", ":Attribute must not be before :date.")
     OUT = map.put(OUT, "validation.url", ":Attribute must be a web address.")
+    OUT = map.put(OUT, "validation.uuid", ":Attribute must be a UUID.")
+    OUT = map.put(OUT, "validation.ip", ":Attribute must be an IP address.")
+    OUT = map.put(OUT, "validation.alpha", ":Attribute must contain only the letters A to Z.")
+    OUT = map.put(OUT, "validation.alpha_num", ":Attribute must contain only the letters A to Z and digits.")
+    OUT = map.put(OUT, "validation.required_with", ":Attribute is required when :values is present.")
+    OUT = map.put(OUT, "validation.required_without", ":Attribute is required when :values is missing.")
     OUT = map.put(OUT, "validation.unique", ":Attribute is already in use.")
     OUT = map.put(OUT, "validation.exists", ":Attribute does not exist.")
     OUT = map.put(OUT, "validation.in", ":Attribute is not an allowed value.")
@@ -178,9 +200,28 @@ LEARN IT WELL IS_PRINTABLE(TEXT: string) bool
             TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
 
+LEARN IT WELL IS_DIGIT(POINT: int) bool
+    TAKE IT BACK POINT >= 48 && POINT <= 57
+
+LEARN IT WELL IS_LETTER(POINT: int) bool
+    TAKE IT BACK POINT >= 65 && POINT <= 90 || POINT >= 97 && POINT <= 122
+
+LEARN IT WELL IS_HEX(TEXT: string, COUNT: int) bool
+    REPEAT POINT in string.codePoints(TEXT)
+        WHAT IF THIS IS A DREAM !IS_DIGIT(POINT) && (POINT < 65 || POINT > 70) && (POINT < 97 || POINT > 102)
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK string.length(TEXT) == COUNT
+
+LEARN IT WELL IS_ALPHA(INPUT: HTTP.VALUE, DIGITS_TOO: bool) bool
+    STAY HERE TEXT = TEXT_OF(INPUT)
+    REPEAT POINT in string.codePoints(TEXT)
+        WHAT IF THIS IS A DREAM !IS_LETTER(POINT) && !(DIGITS_TOO && IS_DIGIT(POINT))
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK TEXT != "" && INPUT != HTTP.VALUE.BOOLEAN(AFFIRMATIVE)
+
 LEARN IT WELL IS_DIGITS(TEXT: string, COUNT: int) bool
     REPEAT POINT in string.codePoints(TEXT)
-        WHAT IF THIS IS A DREAM POINT < 48 || POINT > 57
+        WHAT IF THIS IS A DREAM !IS_DIGIT(POINT)
             TAKE IT BACK NEGATIVE
     TAKE IT BACK string.length(TEXT) == COUNT
 
@@ -195,8 +236,7 @@ LEARN IT WELL IS_HOST(TEXT: string) bool
         WHAT IF THIS IS A DREAM LABEL == "" || string.hasPrefix(LABEL, "-") || string.hasSuffix(LABEL, "-")
             TAKE IT BACK NEGATIVE
         REPEAT POINT in string.codePoints(LABEL)
-            STAY HERE IS_LETTER = POINT >= 65 && POINT <= 90 || POINT >= 97 && POINT <= 122
-            WHAT IF THIS IS A DREAM !IS_LETTER && (POINT < 48 || POINT > 57) && POINT != 45
+            WHAT IF THIS IS A DREAM !IS_LETTER(POINT) && !IS_DIGIT(POINT) && POINT != 45
                 TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
 
@@ -211,6 +251,88 @@ LEARN IT WELL IS_WEB_ADDRESS(TEXT: string) bool
     WHAT IF THIS IS A DREAM list.length(HOST_AND_PORT) == 1
         TAKE IT BACK IS_HOST(HOST_AND_PORT[0])
     TAKE IT BACK list.length(HOST_AND_PORT) == 2 && IS_HOST(HOST_AND_PORT[0]) && IS_PORT(HOST_AND_PORT[1])
+
+LEARN IT WELL IS_UUID(TEXT: string) bool
+    STAY HERE LENGTHS = [8, 4, 4, 4, 12]
+    STAY HERE PARTS = string.split(TEXT, "-")
+    WHAT IF THIS IS A DREAM list.length(PARTS) != 5
+        TAKE IT BACK NEGATIVE
+    REPEAT INDEX, PART in PARTS
+        WHAT IF THIS IS A DREAM !IS_HEX(PART, LENGTHS[INDEX])
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL IS_IPV4(TEXT: string) bool
+    STAY HERE PARTS = string.split(TEXT, ".")
+    REPEAT PART in PARTS
+        STAY HERE NUMBER = int.parse(PART)
+        WHAT IF THIS IS A DREAM NUMBER == NO CHANCE
+            TAKE IT BACK NEGATIVE
+        # Its shortest spelling only: some programs read 010 as eight.
+        WHAT IF THIS IS A DREAM NUMBER < 0 || NUMBER > 255 || string.fromInt(NUMBER) != PART
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK list.length(PARTS) == 4
+
+# How many of the eight groups of an IPv6 address TEXT holds, or absent when it is malformed.
+# Only the end of an address may be written as IPv4, which stands for two.
+LEARN IT WELL GROUPS_IN(TEXT: string, IS_END: bool) int?
+    WHAT IF THIS IS A DREAM TEXT == ""
+        TAKE IT BACK 0
+    STAY HERE PARTS = string.split(TEXT, ":")
+    LIQUID METAL COUNT = 0
+    REPEAT INDEX, PART in PARTS
+        STAY HERE LENGTH = string.length(PART)
+        COUNT += 1
+        WHAT IF THIS IS A DREAM IS_END && INDEX == list.length(PARTS) - 1 && IS_IPV4(PART)
+            COUNT += 1
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM LENGTH == 0 || LENGTH > 4 || !IS_HEX(PART, LENGTH)
+                TAKE IT BACK NO CHANCE
+    TAKE IT BACK COUNT
+
+LEARN IT WELL IS_IPV6(TEXT: string) bool
+    STAY HERE HALVES = string.split(TEXT, "::")
+    STAY HERE LAST = list.length(HALVES) - 1
+    WHAT IF THIS IS A DREAM TEXT == "" || LAST > 1
+        TAKE IT BACK NEGATIVE
+    LIQUID METAL TOTAL = 0
+    REPEAT INDEX, HALF in HALVES
+        STAY HERE COUNT = GROUPS_IN(HALF, INDEX == LAST)
+        WHAT IF THIS IS A DREAM COUNT == NO CHANCE
+            TAKE IT BACK NEGATIVE
+        TOTAL += COUNT
+    # A double colon stands for at least one group.
+    TAKE IT BACK LAST == 0 && TOTAL == 8 || LAST == 1 && TOTAL < 8
+
+# How HELD compares with OTHER, a date or a field that holds one: -1 when it is
+# earlier, 0 or 1, or absent when OTHER gives no date.
+LEARN IT WELL DATE_ORDER(HELD: int, ALL: {string: HTTP.FIELD}, OTHER: string) int?
+    LIQUID METAL FOUND = DATE_OF(HTTP.VALUE.TEXT(OTHER))
+    WHAT IF THIS IS A DREAM FOUND == NO CHANCE
+        FOUND = DATE_OF(VALUE_OR_NIL(ALL[OTHER]))
+    STAY HERE LIMIT = FOUND
+    WHAT IF THIS IS A DREAM LIMIT == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM HELD < LIMIT
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM HELD > LIMIT
+        TAKE IT BACK 1
+    TAKE IT BACK 0
+
+# The message unless the date in ALL[FIELD] compares with OTHER as one of WANTED.
+LEARN IT WELL DATE_MESSAGE(WORDS: LANG.TRANSLATOR, FIELD: string, ALL: {string: HTTP.FIELD}, RULE_KEY: string, OTHER: string, WANTED: [int]) string
+    STAY HERE HELD = DATE_OF(VALUE_OR_NIL(ALL[FIELD]))
+    WHAT IF THIS IS A DREAM HELD == NO CHANCE
+        TAKE IT BACK SAID(WORDS, FIELD, "date")
+    STAY HERE FOUND = DATE_ORDER(HELD, ALL, OTHER)
+    WHAT IF THIS IS A DREAM FOUND != NO CHANCE
+        REPEAT CHOICE in WANTED
+            WHAT IF THIS IS A DREAM CHOICE == FOUND
+                TAKE IT BACK ""
+    LIQUID METAL SHOWN = OTHER
+    WHAT IF THIS IS A DREAM DATE_OF(HTTP.VALUE.TEXT(OTHER)) == NO CHANCE
+        SHOWN = LABEL_OF(WORDS, OTHER)
+    TAKE IT BACK WORDS.GET("validation.{RULE_KEY}", map.put(NAMED(WORDS, FIELD), "date", SHOWN))
 
 LEARN IT WELL BESIDE(WORDS: LANG.TRANSLATOR, FIELD: string, RULE_KEY: string, OTHER: string) string
     TAKE IT BACK WORDS.GET("validation.{RULE_KEY}", map.put(NAMED(WORDS, FIELD), "other", LABEL_OF(WORDS, OTHER)))
@@ -258,6 +380,26 @@ LEARN IT WELL LIMIT_MESSAGE(WORDS: LANG.TRANSLATOR, FIELD: string, ALL: {string:
         DATE
             WHAT IF THIS IS A DREAM DATE_OF(INPUT) == NO CHANCE
                 TAKE IT BACK SAID(WORDS, FIELD, "date")
+        BEFORE(OTHER)
+            TAKE IT BACK DATE_MESSAGE(WORDS, FIELD, ALL, "before", OTHER, [-1])
+        BEFORE_OR_EQUAL(OTHER)
+            TAKE IT BACK DATE_MESSAGE(WORDS, FIELD, ALL, "before_or_equal", OTHER, [-1, 0])
+        AFTER(OTHER)
+            TAKE IT BACK DATE_MESSAGE(WORDS, FIELD, ALL, "after", OTHER, [1])
+        AFTER_OR_EQUAL(OTHER)
+            TAKE IT BACK DATE_MESSAGE(WORDS, FIELD, ALL, "after_or_equal", OTHER, [0, 1])
+        UUID
+            WHAT IF THIS IS A DREAM !IS_UUID(TEXT_OF(INPUT))
+                TAKE IT BACK SAID(WORDS, FIELD, "uuid")
+        IP
+            WHAT IF THIS IS A DREAM !IS_IPV4(TEXT_OF(INPUT)) && !IS_IPV6(TEXT_OF(INPUT))
+                TAKE IT BACK SAID(WORDS, FIELD, "ip")
+        ALPHA_ASCII
+            WHAT IF THIS IS A DREAM !IS_ALPHA(INPUT, NEGATIVE)
+                TAKE IT BACK SAID(WORDS, FIELD, "alpha")
+        ALPHA_NUM_ASCII
+            WHAT IF THIS IS A DREAM !IS_ALPHA(INPUT, AFFIRMATIVE)
+                TAKE IT BACK SAID(WORDS, FIELD, "alpha_num")
         URL
             WHAT IF THIS IS A DREAM !IS_WEB_ADDRESS(TEXT_OF(INPUT))
                 TAKE IT BACK SAID(WORDS, FIELD, "url")
@@ -278,6 +420,10 @@ LEARN IT WELL LIMIT_MESSAGE(WORDS: LANG.TRANSLATOR, FIELD: string, ALL: {string:
             TAKE IT BACK ""
         REQUIRED_IF(_, _)
             TAKE IT BACK ""
+        REQUIRED_WITH(_)
+            TAKE IT BACK ""
+        REQUIRED_WITHOUT(_)
+            TAKE IT BACK ""
     TAKE IT BACK ""
 
 LEARN IT WELL VALUE_OR_NIL(FIELD: HTTP.FIELD?) HTTP.VALUE
@@ -291,6 +437,19 @@ LEARN IT WELL STANDS_FOR(INPUT: HTTP.VALUE, TEXT: string) bool
         TAKE IT BACK TEXT == "0"
     TAKE IT BACK INPUT != HTTP.VALUE.NIL && TEXT_OF(INPUT) == TEXT
 
+# Whether at least one of NAMES has a value, or has none when FILLED is NEGATIVE.
+LEARN IT WELL ANY_FILLED(ALL: {string: HTTP.FIELD}, NAMES: [string], FILLED: bool) bool
+    REPEAT NAME in NAMES
+        WHAT IF THIS IS A DREAM (VALUE_OR_NIL(ALL[NAME]) != HTTP.VALUE.NIL) == FILLED
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+LEARN IT WELL BESIDE_ALL(WORDS: LANG.TRANSLATOR, FIELD: string, RULE_KEY: string, OTHERS: [string]) string
+    LIQUID METAL LABELS: [string] = []
+    REPEAT OTHER in OTHERS
+        LABELS = list.append(LABELS, LABEL_OF(WORDS, OTHER))
+    TAKE IT BACK WORDS.GET("validation.{RULE_KEY}", map.put(NAMED(WORDS, FIELD), "values", string.join(LABELS, " / ")))
+
 # Why ITEM.FIELD may not be missing, or empty when it may.
 LEARN IT WELL ABSENCE_MESSAGE(WORDS: LANG.TRANSLATOR, ITEM: CHECK, ALL: {string: HTTP.FIELD}) string
     REPEAT CONDITION in ITEM.RULES
@@ -301,6 +460,12 @@ LEARN IT WELL ABSENCE_MESSAGE(WORDS: LANG.TRANSLATOR, ITEM: CHECK, ALL: {string:
                 WHAT IF THIS IS A DREAM STANDS_FOR(VALUE_OR_NIL(ALL[OTHER]), TEXT)
                     STAY HERE VALUES = map.put(NAMED(WORDS, ITEM.FIELD), "value", TEXT)
                     TAKE IT BACK WORDS.GET("validation.required_if", map.put(VALUES, "other", LABEL_OF(WORDS, OTHER)))
+            REQUIRED_WITH(OTHERS)
+                WHAT IF THIS IS A DREAM ANY_FILLED(ALL, string.split(OTHERS, ","), AFFIRMATIVE)
+                    TAKE IT BACK BESIDE_ALL(WORDS, ITEM.FIELD, "required_with", string.split(OTHERS, ","))
+            REQUIRED_WITHOUT(OTHERS)
+                WHAT IF THIS IS A DREAM ANY_FILLED(ALL, string.split(OTHERS, ","), NEGATIVE)
+                    TAKE IT BACK BESIDE_ALL(WORDS, ITEM.FIELD, "required_without", string.split(OTHERS, ","))
             NULLABLE
                 GO ON
             STRING
@@ -333,7 +498,23 @@ LEARN IT WELL ABSENCE_MESSAGE(WORDS: LANG.TRANSLATOR, ITEM: CHECK, ALL: {string:
                 GO ON
             DATE
                 GO ON
+            BEFORE(_)
+                GO ON
+            BEFORE_OR_EQUAL(_)
+                GO ON
+            AFTER(_)
+                GO ON
+            AFTER_OR_EQUAL(_)
+                GO ON
             URL
+                GO ON
+            UUID
+                GO ON
+            IP
+                GO ON
+            ALPHA_ASCII
+                GO ON
+            ALPHA_NUM_ASCII
                 GO ON
     TAKE IT BACK ""
 
@@ -353,7 +534,8 @@ LEARN IT WELL MESSAGES(WORDS: LANG.TRANSLATOR, ITEM: CHECK, ALL: {string: HTTP.F
     LIQUID METAL OUT: [string] = []
     REPEAT LIMIT in ITEM.RULES
         STAY HERE MESSAGE = LIMIT_MESSAGE(WORDS, ITEM.FIELD, ALL, HAS(ITEM.RULES, RULE.INTEGER), LIMIT)
-        WHAT IF THIS IS A DREAM MESSAGE != ""
+        # Several rules about dates can find the same fault.
+        WHAT IF THIS IS A DREAM MESSAGE != "" && !IS_ONE_OF(MESSAGE, OUT)
             OUT = list.append(OUT, MESSAGE)
     TAKE IT BACK OUT
 

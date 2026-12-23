@@ -53,4 +53,4 @@ Joins with subqueries, right and cross joins, subqueries as columns, `chunk` and
 
 ## Validation rules still missing
 
-`array`, nested fields with `*`, `regex`, which arnie's patterns are too weak for, `before` and `after`, `required_with` and `required_without`, `uuid`, `ip`, `alpha` and `alpha_num`.
+`array`, nested fields with `*`, `regex`, which arnie's patterns are too weak for, `alpha` and `alpha_num` for all alphabets, because arnie does not know which characters are letters, `accepted`, `size`, `gt` and `lt`, `starts_with` and `ends_with`, `not_in`, `prohibited`, `filled` and `present`, `required_unless`, `required_with_all` and `required_without_all`, `json`, `timezone` and `decimal`.
