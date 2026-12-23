@@ -1,0 +1,43 @@
+I HAVE DETAILED FILES APP
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+DO IT LEARN IT WELL ARGUMENTS() [string]
+    LIQUID METAL OUT: [string] = []
+    REPEAT
+        STAY HERE TEXT, ERR = ioArgument(list.length(OUT))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK OUT
+        OUT = list.append(OUT, TEXT)
+
+DO IT LEARN IT WELL RUN(GIVEN: [string]) (string, bool)
+    STAY HERE LINE = string.join(GIVEN, " ")
+    WHAT IF THIS IS A DREAM LINE == "route:list"
+        TAKE IT BACK APP.ROUTE_LIST(), AFFIRMATIVE
+    WHAT IF THIS IS A DREAM !string.hasPrefix(LINE, "migrate")
+        TAKE IT BACK APP.USAGE(), NEGATIVE
+    # Opening creates the file, which would hide a wrong working directory.
+    STAY HERE KIND, KIND_ERR = ioKind("tasks.db")
+    LIQUID METAL EXISTS = NEGATIVE
+    WHAT IF THIS IS A DREAM KIND_ERR == NO CHANCE
+        EXISTS = KIND == "file"
+    WHAT IF THIS IS A DREAM !EXISTS && LINE != "migrate"
+        TAKE IT BACK "There is no tasks.db in this directory. Run migrate to create it.\n", NEGATIVE
+    STAY HERE DB, OPEN_ERR = ioSqlOpen("tasks.db")
+    WHAT IF THIS IS A DREAM OPEN_ERR != NO CHANCE
+        TAKE IT BACK "Cannot open tasks.db.\n", NEGATIVE
+    STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
+    WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
+        TAKE IT BACK "Cannot configure tasks.db.\n", NEGATIVE
+    STAY HERE TEXT, OK = APP.CONSOLE(DB, GIVEN)
+    TAKE IT BACK TEXT, OK
+
+IT'S SHOWTIME
+    STAY HERE TEXT, OK = RUN(ARGUMENTS())
+    LIQUID METAL ERR: IoError? = NO CHANCE
+    WHAT IF THIS IS A DREAM OK
+        ERR = ioStdout(bytes.encode(TEXT))
+    I GUESS NOT
+        ERR = ioStderr(bytes.encode(TEXT))
+    WHAT IF THIS IS A DREAM !OK || ERR != NO CHANCE
+        ioStatus(1)

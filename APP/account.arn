@@ -10,20 +10,20 @@ LEARN IT WELL LOGIN_KEY(CALL: CONTEXT) string
 # Each attempt costs a slow hash and the server answers one request at a time, so one
 # client may start only 20 a minute whatever the address.
 DO IT LEARN IT WELL THROTTLE_HASHING(DB: int, CALL: CONTEXT) HTTP.RESPONSE?
-    STAY HERE SECONDS, ERR = LIMITER.ATTEMPT(DB, "hash|{CALL.REQUEST.CLIENT}", 20, 60000, CALL.NOW)
+    STAY HERE VERDICT, ERR = LIMITER.ATTEMPT(DB, "hash|{CALL.REQUEST.CLIENT}", 20, 60000, CALL.NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK IO_ERROR("throttle failed", ERR)
-    WHAT IF THIS IS A DREAM SECONDS > 0
-        TAKE IT BACK TOO_MANY(SECONDS)
+    WHAT IF THIS IS A DREAM VERDICT.WAIT > 0
+        TAKE IT BACK TOO_MANY(VERDICT.WAIT)
     TAKE IT BACK NO CHANCE
 
 # Five guesses at the password that KEY stands for in a minute.
 DO IT LEARN IT WELL THROTTLE_GUESSES(DB: int, CALL: CONTEXT, KEY: string) HTTP.RESPONSE?
-    STAY HERE SECONDS, ERR = LIMITER.ATTEMPT(DB, KEY, 5, 60000, CALL.NOW)
+    STAY HERE VERDICT, ERR = LIMITER.ATTEMPT(DB, KEY, 5, 60000, CALL.NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK IO_ERROR("throttle failed", ERR)
-    WHAT IF THIS IS A DREAM SECONDS > 0
-        TAKE IT BACK TOO_MANY(SECONDS)
+    WHAT IF THIS IS A DREAM VERDICT.WAIT > 0
+        TAKE IT BACK TOO_MANY(VERDICT.WAIT)
     TAKE IT BACK THROTTLE_HASHING(DB, CALL)
 
 # A new token on every login defeats session fixation. The data of another user who was

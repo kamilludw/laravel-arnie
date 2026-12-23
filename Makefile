@@ -1,11 +1,14 @@
 ARNIE ?= ../arnie/build/arnie
 TESTS = $(wildcard *_test.arn)
+SOURCES = $(wildcard APP/*.arn LARAVEL/*/*.arn)
 
-build/tasks: tasks.arn $(wildcard APP/*.arn LARAVEL/*/*.arn)
+all: build/tasks build/artisan
+
+build/%: %.arn $(SOURCES)
 	mkdir -p build
-	$(ARNIE) build tasks.arn -o $@
+	$(ARNIE) build $< -o $@
 
-.PHONY: test $(TESTS)
+.PHONY: all test $(TESTS)
 test: $(TESTS)
 $(TESTS):
 	$(ARNIE) test $@

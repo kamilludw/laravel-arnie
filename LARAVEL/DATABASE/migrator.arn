@@ -113,3 +113,25 @@ TURN IT ON DO IT LEARN IT WELL ROLLBACK(DB: int, PLAN: [MIGRATION]) (int, IoErro
     WHAT IF THIS IS A DREAM COMMIT_ERR != NO CHANCE
         TAKE IT BACK 0, COMMIT_ERR
     TAKE IT BACK COUNT, NO CHANCE
+
+## A migration and the batch it ran in, absent while it is pending.
+TURN IT ON WHAT'S IN THIS MIGRATION_STATE
+    NAME: string
+    BATCH: int?
+
+## The state of every migration in PLAN.
+TURN IT ON DO IT LEARN IT WELL STATUS(DB: int, PLAN: [MIGRATION]) ([MIGRATION_STATE], IoError?)
+    STAY HERE LOG_ERR = CREATE_LOG(DB)
+    WHAT IF THIS IS A DREAM LOG_ERR != NO CHANCE
+        TAKE IT BACK [], LOG_ERR
+    LIQUID METAL OUT: [MIGRATION_STATE] = []
+    REPEAT ITEM in PLAN
+        STAY HERE BATCH, ERR = FETCH_NUMBER(DB, RECORDED(ITEM.NAME).MAX("batch"))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK [], ERR
+        LIQUID METAL RAN: int? = NO CHANCE
+        # Batches count from one, so zero means there is no record.
+        WHAT IF THIS IS A DREAM BATCH > 0
+            RAN = BATCH
+        OUT = list.append(OUT, MIGRATION_STATE(NAME = ITEM.NAME, BATCH = RAN))
+    TAKE IT BACK OUT, NO CHANCE

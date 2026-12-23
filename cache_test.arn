@@ -1,0 +1,99 @@
+I HAVE DETAILED FILES LARAVEL.CACHE
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = CACHE.TABLE(), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+DO IT LEARN IT WELL READ(DB: int, KEY: string, NOW: int) string
+    STAY HERE VALUE, ERR = CACHE.GET(DB, KEY, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM VALUE == NO CHANCE
+        TAKE IT BACK "nothing"
+    TAKE IT BACK "<{VALUE}>"
+
+DO IT LEARN IT WELL ADDED(DB: int, KEY: string, VALUE: string, NOW: int) bool
+    STAY HERE DONE, ERR = CACHE.ADD(DB, KEY, VALUE, NOW, 100)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DONE
+
+DO IT LEARN IT WELL COUNTED(DB: int, KEY: string, STEP: int, NOW: int) string
+    STAY HERE TOTAL, ERR = CACHE.INCREMENT(DB, KEY, STEP, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM TOTAL == NO CHANCE
+        TAKE IT BACK "nothing"
+    TAKE IT BACK string.fromInt(TOTAL)
+
+DO IT LEARN IT WELL REMEMBERED(DB: int, KEY: string, FRESH: string, NOW: int) string
+    STAY HERE VALUE, ERR = CACHE.REMEMBER(DB, KEY, NOW, 100, DO IT() string => MADE(DB, FRESH))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK VALUE
+
+# Leaves a trace, so a test can tell whether it ran.
+DO IT LEARN IT WELL MADE(DB: int, FRESH: string) string
+    STAY HERE ERR = CACHE.PUT(DB, "made", FRESH, 0, NO CHANCE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK FRESH
+
+COME OVER AND FIND OUT "values last until they expire, are replaced or forgotten"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR READ(DB, "a", 0) == "nothing"
+        NO FEAR CACHE.PUT(DB, "a", "1", 0, 100) == NO CHANCE && READ(DB, "a", 99) == "<1>" && READ(DB, "a", 100) == "nothing"
+        NO FEAR CACHE.PUT(DB, "a", "", 0, NO CHANCE) == NO CHANCE && READ(DB, "a", 9000000000000) == "<>"
+        NO FEAR CACHE.PUT(DB, "a", "2", 0, 0) == NO CHANCE && READ(DB, "a", 0) == "nothing"
+        NO FEAR CACHE.PUT(DB, "a", "0123", 0, 100) == NO CHANCE && READ(DB, "a", 0) == "<0123>"
+        NO FEAR CACHE.PUT(DB, "b", "3", 0, 100) == NO CHANCE && CACHE.FORGET(DB, "a") == NO CHANCE
+        NO FEAR READ(DB, "a", 0) == "nothing" && READ(DB, "b", 0) == "<3>"
+        NO FEAR CACHE.FLUSH(DB) == NO CHANCE && READ(DB, "b", 0) == "nothing"
+
+COME OVER AND FIND OUT "add keeps a value that still counts"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR ADDED(DB, "a", "1", 0) && !ADDED(DB, "a", "2", 99) && READ(DB, "a", 99) == "<1>"
+        NO FEAR ADDED(DB, "a", "3", 100) && READ(DB, "a", 199) == "<3>"
+
+COME OVER AND FIND OUT "increment keeps the expiry and refuses what it cannot count"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR COUNTED(DB, "n", 1, 0) == "nothing"
+        NO FEAR CACHE.PUT(DB, "n", "5", 0, 100) == NO CHANCE
+        NO FEAR COUNTED(DB, "n", 3, 1) == "8" && COUNTED(DB, "n", -10, 2) == "-2" && READ(DB, "n", 99) == "<-2>"
+        NO FEAR COUNTED(DB, "n", 1, 100) == "nothing"
+        NO FEAR CACHE.PUT(DB, "n", "word", 0, 100) == NO CHANCE && COUNTED(DB, "n", 1, 0) == "nothing"
+        NO FEAR CACHE.PUT(DB, "n", "9223372036854775807", 0, 100) == NO CHANCE && COUNTED(DB, "n", 1, 0) == "nothing"
+        NO FEAR COUNTED(DB, "n", -9223372036854775807, 0) == "0"
+        NO FEAR CACHE.PUT(DB, "n", "-9223372036854775807", 0, 100) == NO CHANCE && COUNTED(DB, "n", -2, 0) == "nothing"
+
+COME OVER AND FIND OUT "remember computes a value once"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REMEMBERED(DB, "a", "one", 0) == "one" && READ(DB, "made", 0) == "<one>"
+        NO FEAR REMEMBERED(DB, "a", "two", 99) == "one" && READ(DB, "made", 0) == "<one>"
+        NO FEAR REMEMBERED(DB, "a", "three", 100) == "three"
+
+COME OVER AND FIND OUT "a sweep removes only what expired"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR CACHE.PUT(DB, "a", "1", 0, 100) == NO CHANCE && CACHE.PUT(DB, "b", "2", 0, NO CHANCE) == NO CHANCE
+        NO FEAR CACHE.SWEEP(DB, 100) == NO CHANCE
+        # Asked at time zero, so only a deleted row is missing.
+        NO FEAR READ(DB, "a", 0) == "nothing" && READ(DB, "b", 0) == "<2>"

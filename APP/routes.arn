@@ -1,12 +1,18 @@
-LEARN IT WELL ROUTES() [ROUTING.ROUTE]
-    STAY HERE ACCOUNT = [ROUTING.GET("/sanctum/csrf-cookie", "csrf.cookie"), ROUTING.POST("/register", "register"), ROUTING.POST("/login", "login"), ROUTING.POST("/logout", "logout"), ROUTING.GET("/user", "user"), ROUTING.PUT("/user/password", "password.update"), ROUTING.GET("/tokens", "tokens.index"), ROUTING.POST("/tokens", "tokens.store"), ROUTING.DELETE("/tokens/:int", "tokens.destroy")]
-    TAKE IT BACK ROUTING.RESOURCE(ACCOUNT, "tasks")
-
-# Every route not named here needs a user.
-LEARN IT WELL IS_OPEN_TO_GUESTS(NAME: string) bool
-    TAKE IT BACK NAME == "csrf.cookie" || NAME == "register" || NAME == "login"
-
 # API tokens cannot manage tokens or the password: a leaked one could otherwise replace
 # itself for ever.
-LEARN IT WELL NEEDS_SESSION(NAME: string) bool
-    TAKE IT BACK IS_OPEN_TO_GUESTS(NAME) || NAME == "logout" || NAME == "password.update" || string.hasPrefix(NAME, "tokens.")
+LEARN IT WELL ROUTES() [ROUTING.ROUTE]
+    # Not counted here: without a trusted proxy all guests look like one client. The slow
+    # ones, login and registration, have limits of their own.
+    STAY HERE OPEN = ROUTING.GROUP([ROUTING.GET("/sanctum/csrf-cookie", "csrf.cookie"), ROUTING.POST("/register", "register"), ROUTING.POST("/login", "login")], "", ROUTING.POLICY(ACCESS = ROUTING.ACCESS.GUESTS, PER_MINUTE = NO CHANCE))
+    # Not counted, so that leaving always works.
+    STAY HERE EXIT = ROUTING.GROUP([ROUTING.POST("/logout", "logout")], "", ROUTING.POLICY(ACCESS = ROUTING.ACCESS.SESSIONS, PER_MINUTE = NO CHANCE))
+    STAY HERE ACCOUNT = ROUTING.GROUP([ROUTING.PUT("/user/password", "password.update"), ROUTING.GET("/tokens", "tokens.index"), ROUTING.POST("/tokens", "tokens.store"), ROUTING.DELETE("/tokens/:int", "tokens.destroy")], "", ROUTING.POLICY(ACCESS = ROUTING.ACCESS.SESSIONS, PER_MINUTE = 60))
+    STAY HERE API = ROUTING.GROUP(ROUTING.RESOURCE([ROUTING.GET("/user", "user")], "tasks"), "", ROUTING.POLICY(ACCESS = ROUTING.ACCESS.USERS, PER_MINUTE = 60))
+    LIQUID METAL ALL = OPEN
+    REPEAT ITEM in EXIT
+        ALL = list.append(ALL, ITEM)
+    REPEAT ITEM in ACCOUNT
+        ALL = list.append(ALL, ITEM)
+    REPEAT ITEM in API
+        ALL = list.append(ALL, ITEM)
+    TAKE IT BACK ALL

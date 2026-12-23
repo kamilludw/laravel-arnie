@@ -1,0 +1,69 @@
+LEARN IT WELL ACCESS_NAME(ACCESS: ROUTING.ACCESS) string
+    HOW DO I LOOK ACCESS
+        GUESTS
+            TAKE IT BACK "guests"
+        SESSIONS
+            TAKE IT BACK "sessions"
+        USERS
+            TAKE IT BACK "users"
+
+## Every route on its own line: method, path, name, who may use it and how often.
+TURN IT ON LEARN IT WELL ROUTE_LIST() string
+    LIQUID METAL OUT = ""
+    REPEAT ITEM in ROUTES()
+        LIQUID METAL METHOD = ITEM.METHOD
+        WHAT IF THIS IS A DREAM METHOD == "GET"
+            METHOD = "GET|HEAD"
+        REPEAT string.length(METHOD) < 8
+            METHOD = "{METHOD} "
+        LIQUID METAL LINE = "{METHOD}  {ITEM.PATH}  {ITEM.NAME}  {ACCESS_NAME(ITEM.POLICY.ACCESS)}"
+        STAY HERE LIMIT = ITEM.POLICY.PER_MINUTE
+        WHAT IF THIS IS A DREAM LIMIT != NO CHANCE
+            LINE = "{LINE}  {LIMIT} a minute"
+        OUT = "{OUT}{LINE}\n"
+    TAKE IT BACK OUT
+
+DO IT LEARN IT WELL MIGRATION_STATUS(DB: int) (string, bool)
+    STAY HERE STATES, ERR = DATABASE.STATUS(DB, MIGRATIONS())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "Cannot read the migrations: {SUPPORT.ERROR_NAME(ERR)} error.\n", NEGATIVE
+    LIQUID METAL OUT = ""
+    REPEAT ITEM in STATES
+        LIQUID METAL STATE = "pending"
+        STAY HERE BATCH = ITEM.BATCH
+        WHAT IF THIS IS A DREAM BATCH != NO CHANCE
+            STATE = "batch {BATCH}"
+        OUT = "{OUT}{STATE}  {ITEM.NAME}\n"
+    TAKE IT BACK OUT, AFFIRMATIVE
+
+DO IT LEARN IT WELL RUN_MIGRATIONS(DB: int) (string, bool)
+    STAY HERE COUNT, ERR = MIGRATE(DB)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "Migration failed: {SUPPORT.ERROR_NAME(ERR)} error. Earlier ones are kept, see migrate:status.\n", NEGATIVE
+    TAKE IT BACK "Ran {COUNT} migrations.\n", AFFIRMATIVE
+
+DO IT LEARN IT WELL UNDO_MIGRATIONS(DB: int) (string, bool)
+    STAY HERE COUNT, ERR = DATABASE.ROLLBACK(DB, MIGRATIONS())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "Rollback failed: {SUPPORT.ERROR_NAME(ERR)} error. Nothing was changed.\n", NEGATIVE
+    TAKE IT BACK "Undid {COUNT} migrations.\n", AFFIRMATIVE
+
+## How to call the console.
+TURN IT ON LEARN IT WELL USAGE() string
+    TAKE IT BACK "Usage: artisan migrate | migrate:status | migrate:rollback --force | route:list\n"
+
+## Run one console command. Returns the text to print and whether it worked.
+TURN IT ON DO IT LEARN IT WELL CONSOLE(DB: int, ARGUMENTS: [string]) (string, bool)
+    STAY HERE LINE = string.join(ARGUMENTS, " ")
+    WHAT IF THIS IS A DREAM LINE == "migrate"
+        STAY HERE RAN, RAN_OK = RUN_MIGRATIONS(DB)
+        TAKE IT BACK RAN, RAN_OK
+    WHAT IF THIS IS A DREAM LINE == "migrate:status"
+        STAY HERE STATE, STATE_OK = MIGRATION_STATUS(DB)
+        TAKE IT BACK STATE, STATE_OK
+    WHAT IF THIS IS A DREAM LINE == "migrate:rollback --force"
+        STAY HERE UNDONE, UNDONE_OK = UNDO_MIGRATIONS(DB)
+        TAKE IT BACK UNDONE, UNDONE_OK
+    WHAT IF THIS IS A DREAM LINE == "migrate:rollback"
+        TAKE IT BACK "This deletes data. Add --force to undo the last batch of migrations.\n", NEGATIVE
+    TAKE IT BACK USAGE(), NEGATIVE

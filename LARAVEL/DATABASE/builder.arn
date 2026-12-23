@@ -4,16 +4,6 @@ TURN IT ON WHAT THE HELL ARE YOU CELL
     NUMBER(int)
     NIL
 
-## A comparison in a WHERE clause.
-TURN IT ON WHAT THE HELL ARE YOU OPERATOR
-    EQUAL
-    DIFFERENT
-    LESS
-    GREATER
-    AT_MOST
-    AT_LEAST
-    LIKE
-
 ## SQL with one binding per placeholder. WIDTH counts result columns, zero for writes.
 TURN IT ON WHAT'S IN THIS STATEMENT
     SQL: string
@@ -25,25 +15,50 @@ TURN IT ON WHAT'S IN THIS ASSIGNMENT
     COLUMN: string
     VALUE: CELL
 
-## A query under construction. Start one with TABLE.
-TURN IT ON WHAT'S IN THIS QUERY
-    NAME: string
-    CONDITIONS: [string]
-    BINDINGS: [CELL]
-    ORDERS: [string]
+WHAT'S IN THIS WINDOW
     MAXIMUM: int?
     SKIPPED: int
 
-## Chainable query steps, then one of SELECT, INSERT, UPDATE or DELETE to compile.
-## LIMIT and OFFSET ignore a negative count. INSERT ignores conditions. UPDATE and DELETE without conditions affect every row.
+## A query under construction. Start one with TABLE.
+TURN IT ON WHAT'S IN THIS QUERY
+    NAME: string
+    JOINS: [string]
+    FILTERS: [CONDITION]
+    GROUPS: [string]
+    HAVINGS: [CONDITION]
+    ORDERS: [string]
+    WINDOW: WINDOW
+
+## Chainable query steps, then one that compiles, from SELECT on. Columns may name their
+## table, as in `tasks.id`. Several WHERE and MATCHING steps must all hold. LIMIT and
+## OFFSET ignore a negative count. SELECT_RAW takes SQL such as `sum(amount)`, never input.
+##
+## COUNT, SUM and the other aggregates cover the rows SELECT would return, so they obey
+## LIMIT and count groups. MAX and MIN give NIL without rows. INSERT and UPSERT ignore
+## every step. UPDATE and DELETE without conditions affect every row. UPSERT updates the
+## UPDATED columns of the row that already has the same UNIQUE_BY columns, which need a
+## unique index, or leaves it alone when UPDATED is empty.
 TURN IT ON TRUST ME BUILDER
-    LEARN IT WELL WHERE(COLUMN: string, COMPARE: OPERATOR, VALUE: CELL) QUERY
+    LEARN IT WELL WHERE(COLUMN: string, CHOICE: OPERATOR, VALUE: CELL) QUERY
+    LEARN IT WELL MATCHING(ITEM: CONDITION) QUERY
+    LEARN IT WELL JOIN(TABLE_OF: string, LEFT: string, RIGHT: string) QUERY
+    LEARN IT WELL LEFT_JOIN(TABLE_OF: string, LEFT: string, RIGHT: string) QUERY
+    LEARN IT WELL GROUP_BY(COLUMN: string) QUERY
+    LEARN IT WELL HAVING(ITEM: CONDITION) QUERY
     LEARN IT WELL ORDER_BY(COLUMN: string, ASCENDING: bool) QUERY
-    LEARN IT WELL LIMIT(COUNT: int) QUERY
-    LEARN IT WELL OFFSET(COUNT: int) QUERY
-    LEARN IT WELL SELECT(COLUMNS: [string]) STATEMENT
+    LEARN IT WELL LIMIT(COUNT_OF: int) QUERY
+    LEARN IT WELL OFFSET(COUNT_OF: int) QUERY
+    LEARN IT WELL SELECT(NAMES: [string]) STATEMENT
+    LEARN IT WELL SELECT_RAW(EXPRESSIONS: [string]) STATEMENT
+    LEARN IT WELL COUNT() STATEMENT
+    LEARN IT WELL SUM(COLUMN: string) STATEMENT
+    LEARN IT WELL MAX(COLUMN: string) STATEMENT
+    LEARN IT WELL MIN(COLUMN: string) STATEMENT
+    LEARN IT WELL EXISTS() STATEMENT
     LEARN IT WELL INSERT(VALUES: [ASSIGNMENT]) STATEMENT
+    LEARN IT WELL UPSERT(VALUES: [ASSIGNMENT], UNIQUE_BY: [string], UPDATED: [string]) STATEMENT
     LEARN IT WELL UPDATE(VALUES: [ASSIGNMENT]) STATEMENT
+    LEARN IT WELL INCREMENT(COLUMN: string, STEP: int) STATEMENT
     LEARN IT WELL DELETE() STATEMENT
 
 ## Quote a table or column name. Backticks because SQLite reads an unknown name in
@@ -58,69 +73,127 @@ TURN IT ON LEARN IT WELL QUOTED_LIST(NAMES: [string]) string
         OUT = list.append(OUT, QUOTED(NAME))
     TAKE IT BACK string.join(OUT, ", ")
 
-LEARN IT WELL SYMBOL(COMPARE: OPERATOR) string
-    HOW DO I LOOK COMPARE
-        EQUAL
-            TAKE IT BACK "="
-        DIFFERENT
-            TAKE IT BACK "<>"
-        LESS
-            TAKE IT BACK "<"
-        GREATER
-            TAKE IT BACK ">"
-        AT_MOST
-            TAKE IT BACK "<="
-        AT_LEAST
-            TAKE IT BACK ">="
-        LIKE
-            TAKE IT BACK "like"
+# Quote a column that may name its table.
+LEARN IT WELL QUOTED_PATH(NAME: string) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT PART in string.split(NAME, ".")
+        OUT = list.append(OUT, QUOTED(PART))
+    TAKE IT BACK string.join(OUT, ".")
 
-LEARN IT WELL FILTER(CONDITIONS: [string]) string
-    WHAT IF THIS IS A DREAM list.length(CONDITIONS) == 0
+LEARN IT WELL CLAUSE(WORD: string, ITEMS: [CONDITION]) string
+    WHAT IF THIS IS A DREAM list.length(ITEMS) == 0
         TAKE IT BACK ""
-    TAKE IT BACK " where {string.join(CONDITIONS, " and ")}"
+    TAKE IT BACK " {WORD} {JOINED(ITEMS, " and ").SQL}"
 
-LEARN IT WELL WITH_CONDITION(BASE: QUERY, CONDITION: string, BINDINGS: [CELL]) QUERY
-    TAKE IT BACK QUERY(NAME = BASE.NAME, CONDITIONS = list.append(BASE.CONDITIONS, CONDITION), BINDINGS = BINDINGS, ORDERS = BASE.ORDERS, MAXIMUM = BASE.MAXIMUM, SKIPPED = BASE.SKIPPED)
+LEARN IT WELL LISTED(WORDS: string, ITEMS: [string]) string
+    WHAT IF THIS IS A DREAM list.length(ITEMS) == 0
+        TAKE IT BACK ""
+    TAKE IT BACK " {WORDS} {string.join(ITEMS, ", ")}"
+
+LEARN IT WELL WINDOW_SQL(RANGE: WINDOW) string
+    LIQUID METAL SQL = ""
+    STAY HERE MAXIMUM = RANGE.MAXIMUM
+    WHAT IF THIS IS A DREAM MAXIMUM != NO CHANCE
+        SQL = " limit {MAXIMUM}"
+    # SQLite accepts OFFSET only after LIMIT, where -1 means no limit.
+    WHAT IF THIS IS A DREAM MAXIMUM == NO CHANCE && RANGE.SKIPPED > 0
+        SQL = " limit -1"
+    WHAT IF THIS IS A DREAM RANGE.SKIPPED > 0
+        SQL = "{SQL} offset {RANGE.SKIPPED}"
+    TAKE IT BACK SQL
+
+LEARN IT WELL COMPILED(BASE: QUERY, COLUMNS_SQL: string, WIDTH: int) STATEMENT
+    LIQUID METAL SQL = "select {COLUMNS_SQL} from {QUOTED(BASE.NAME)}{string.join(BASE.JOINS, "")}"
+    SQL = "{SQL}{CLAUSE("where", BASE.FILTERS)}{LISTED("group by", BASE.GROUPS)}{CLAUSE("having", BASE.HAVINGS)}{LISTED("order by", BASE.ORDERS)}{WINDOW_SQL(BASE.WINDOW)}"
+    LIQUID METAL BINDINGS = JOINED(BASE.FILTERS, "").BINDINGS
+    REPEAT BOUND in JOINED(BASE.HAVINGS, "").BINDINGS
+        BINDINGS = list.append(BINDINGS, BOUND)
+    TAKE IT BACK STATEMENT(SQL = SQL, BINDINGS = BINDINGS, WIDTH = WIDTH)
+
+# OUTER sees each row as the column `value`.
+LEARN IT WELL AGGREGATE(BASE: QUERY, OUTER: string, INNER: string) STATEMENT
+    STAY HERE ROWS = COMPILED(BASE, "{INNER} as `value`", 1)
+    TAKE IT BACK STATEMENT(SQL = "select {OUTER} from ({ROWS.SQL})", BINDINGS = ROWS.BINDINGS, WIDTH = 1)
+
+# Finish a write that starts with SQL and GIVEN. SQLite knows no joins or limits there,
+# and leaving them out would touch rows the caller had excluded.
+LEARN IT WELL RESTRICTED(BASE: QUERY, SQL: string, GIVEN: [CELL]) STATEMENT
+    LIQUID METAL TAIL = STATEMENT(SQL = CLAUSE("where", BASE.FILTERS), BINDINGS = JOINED(BASE.FILTERS, "").BINDINGS, WIDTH = 0)
+    STAY HERE BOUNDED = BASE.WINDOW.MAXIMUM != NO CHANCE || BASE.WINDOW.SKIPPED > 0
+    WHAT IF THIS IS A DREAM BOUNDED || list.length(BASE.JOINS) > 0 || list.length(BASE.GROUPS) > 0 || list.length(BASE.HAVINGS) > 0
+        STAY HERE ROWS = COMPILED(BASE, "{QUOTED(BASE.NAME)}.rowid", 1)
+        TAIL = STATEMENT(SQL = " where rowid in ({ROWS.SQL})", BINDINGS = ROWS.BINDINGS, WIDTH = 0)
+    LIQUID METAL BINDINGS = GIVEN
+    REPEAT BOUND in TAIL.BINDINGS
+        BINDINGS = list.append(BINDINGS, BOUND)
+    TAKE IT BACK STATEMENT(SQL = "{SQL}{TAIL.SQL}", BINDINGS = BINDINGS, WIDTH = 0)
+
+LEARN IT WELL WITH_JOIN(BASE: QUERY, KIND: string, NAME: string, LEFT: string, RIGHT: string) QUERY
+    STAY HERE SQL = " {KIND} join {QUOTED(NAME)} on {COLUMNS(LEFT, OPERATOR.EQUAL, RIGHT).SQL}"
+    TAKE IT BACK QUERY(NAME = BASE.NAME, JOINS = list.append(BASE.JOINS, SQL), FILTERS = BASE.FILTERS, GROUPS = BASE.GROUPS, HAVINGS = BASE.HAVINGS, ORDERS = BASE.ORDERS, WINDOW = BASE.WINDOW)
+
+LEARN IT WELL WITH_WINDOW(BASE: QUERY, MAXIMUM: int?, SKIPPED: int) QUERY
+    TAKE IT BACK QUERY(NAME = BASE.NAME, JOINS = BASE.JOINS, FILTERS = BASE.FILTERS, GROUPS = BASE.GROUPS, HAVINGS = BASE.HAVINGS, ORDERS = BASE.ORDERS, WINDOW = WINDOW(MAXIMUM = MAXIMUM, SKIPPED = SKIPPED))
 
 YOU ARE JOHN CONNOR BUILDER for QUERY
-    LEARN IT WELL WHERE(COLUMN: string, COMPARE: OPERATOR, VALUE: CELL) QUERY
-        # SQL never matches `= null`, so null equality needs its own operator.
-        WHAT IF THIS IS A DREAM VALUE == CELL.NIL && COMPARE == OPERATOR.EQUAL
-            TAKE IT BACK WITH_CONDITION(self, "{QUOTED(COLUMN)} is null", self.BINDINGS)
-        WHAT IF THIS IS A DREAM VALUE == CELL.NIL && COMPARE == OPERATOR.DIFFERENT
-            TAKE IT BACK WITH_CONDITION(self, "{QUOTED(COLUMN)} is not null", self.BINDINGS)
-        TAKE IT BACK WITH_CONDITION(self, "{QUOTED(COLUMN)} {SYMBOL(COMPARE)} ?", list.append(self.BINDINGS, VALUE))
+    LEARN IT WELL WHERE(COLUMN: string, CHOICE: OPERATOR, VALUE: CELL) QUERY
+        TAKE IT BACK self.MATCHING(COMPARE(COLUMN, CHOICE, VALUE))
+
+    LEARN IT WELL MATCHING(ITEM: CONDITION) QUERY
+        TAKE IT BACK QUERY(NAME = self.NAME, JOINS = self.JOINS, FILTERS = list.append(self.FILTERS, ITEM), GROUPS = self.GROUPS, HAVINGS = self.HAVINGS, ORDERS = self.ORDERS, WINDOW = self.WINDOW)
+
+    LEARN IT WELL JOIN(TABLE_OF: string, LEFT: string, RIGHT: string) QUERY
+        TAKE IT BACK WITH_JOIN(self, "inner", TABLE_OF, LEFT, RIGHT)
+
+    LEARN IT WELL LEFT_JOIN(TABLE_OF: string, LEFT: string, RIGHT: string) QUERY
+        TAKE IT BACK WITH_JOIN(self, "left", TABLE_OF, LEFT, RIGHT)
+
+    LEARN IT WELL GROUP_BY(COLUMN: string) QUERY
+        TAKE IT BACK QUERY(NAME = self.NAME, JOINS = self.JOINS, FILTERS = self.FILTERS, GROUPS = list.append(self.GROUPS, QUOTED_PATH(COLUMN)), HAVINGS = self.HAVINGS, ORDERS = self.ORDERS, WINDOW = self.WINDOW)
+
+    LEARN IT WELL HAVING(ITEM: CONDITION) QUERY
+        TAKE IT BACK QUERY(NAME = self.NAME, JOINS = self.JOINS, FILTERS = self.FILTERS, GROUPS = self.GROUPS, HAVINGS = list.append(self.HAVINGS, ITEM), ORDERS = self.ORDERS, WINDOW = self.WINDOW)
 
     LEARN IT WELL ORDER_BY(COLUMN: string, ASCENDING: bool) QUERY
         LIQUID METAL DIRECTION = "desc"
         WHAT IF THIS IS A DREAM ASCENDING
             DIRECTION = "asc"
-        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = list.append(self.ORDERS, "{QUOTED(COLUMN)} {DIRECTION}"), MAXIMUM = self.MAXIMUM, SKIPPED = self.SKIPPED)
+        TAKE IT BACK QUERY(NAME = self.NAME, JOINS = self.JOINS, FILTERS = self.FILTERS, GROUPS = self.GROUPS, HAVINGS = self.HAVINGS, ORDERS = list.append(self.ORDERS, "{QUOTED_PATH(COLUMN)} {DIRECTION}"), WINDOW = self.WINDOW)
 
-    LEARN IT WELL LIMIT(COUNT: int) QUERY
-        WHAT IF THIS IS A DREAM COUNT < 0
+    LEARN IT WELL LIMIT(COUNT_OF: int) QUERY
+        WHAT IF THIS IS A DREAM COUNT_OF < 0
             TAKE IT BACK self
-        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = self.ORDERS, MAXIMUM = COUNT, SKIPPED = self.SKIPPED)
+        TAKE IT BACK WITH_WINDOW(self, COUNT_OF, self.WINDOW.SKIPPED)
 
-    LEARN IT WELL OFFSET(COUNT: int) QUERY
-        WHAT IF THIS IS A DREAM COUNT < 0
+    LEARN IT WELL OFFSET(COUNT_OF: int) QUERY
+        WHAT IF THIS IS A DREAM COUNT_OF < 0
             TAKE IT BACK self
-        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = self.ORDERS, MAXIMUM = self.MAXIMUM, SKIPPED = COUNT)
+        TAKE IT BACK WITH_WINDOW(self, self.WINDOW.MAXIMUM, COUNT_OF)
 
-    LEARN IT WELL SELECT(COLUMNS: [string]) STATEMENT
-        LIQUID METAL SQL = "select {QUOTED_LIST(COLUMNS)} from {QUOTED(self.NAME)}{FILTER(self.CONDITIONS)}"
-        WHAT IF THIS IS A DREAM list.length(self.ORDERS) > 0
-            SQL = "{SQL} order by {string.join(self.ORDERS, ", ")}"
-        STAY HERE MAXIMUM = self.MAXIMUM
-        WHAT IF THIS IS A DREAM MAXIMUM != NO CHANCE
-            SQL = "{SQL} limit {MAXIMUM}"
-        # SQLite accepts OFFSET only after LIMIT, where -1 means no limit.
-        WHAT IF THIS IS A DREAM MAXIMUM == NO CHANCE && self.SKIPPED > 0
-            SQL = "{SQL} limit -1"
-        WHAT IF THIS IS A DREAM self.SKIPPED > 0
-            SQL = "{SQL} offset {self.SKIPPED}"
-        TAKE IT BACK STATEMENT(SQL = SQL, BINDINGS = self.BINDINGS, WIDTH = list.length(COLUMNS))
+    LEARN IT WELL SELECT(NAMES: [string]) STATEMENT
+        LIQUID METAL OUT: [string] = []
+        REPEAT NAME in NAMES
+            OUT = list.append(OUT, QUOTED_PATH(NAME))
+        TAKE IT BACK COMPILED(self, string.join(OUT, ", "), list.length(NAMES))
+
+    LEARN IT WELL SELECT_RAW(EXPRESSIONS: [string]) STATEMENT
+        TAKE IT BACK COMPILED(self, string.join(EXPRESSIONS, ", "), list.length(EXPRESSIONS))
+
+    LEARN IT WELL COUNT() STATEMENT
+        TAKE IT BACK AGGREGATE(self, "count(*)", "1")
+
+    LEARN IT WELL SUM(COLUMN: string) STATEMENT
+        TAKE IT BACK AGGREGATE(self, "coalesce(sum(`value`), 0)", QUOTED_PATH(COLUMN))
+
+    LEARN IT WELL MAX(COLUMN: string) STATEMENT
+        TAKE IT BACK AGGREGATE(self, "max(`value`)", QUOTED_PATH(COLUMN))
+
+    LEARN IT WELL MIN(COLUMN: string) STATEMENT
+        TAKE IT BACK AGGREGATE(self, "min(`value`)", QUOTED_PATH(COLUMN))
+
+    LEARN IT WELL EXISTS() STATEMENT
+        STAY HERE ROWS = COMPILED(self, "1", 1)
+        TAKE IT BACK STATEMENT(SQL = "select exists ({ROWS.SQL})", BINDINGS = ROWS.BINDINGS, WIDTH = 1)
 
     LEARN IT WELL INSERT(VALUES: [ASSIGNMENT]) STATEMENT
         WHAT IF THIS IS A DREAM list.length(VALUES) == 0
@@ -134,22 +207,33 @@ YOU ARE JOHN CONNOR BUILDER for QUERY
             BINDINGS = list.append(BINDINGS, ITEM.VALUE)
         TAKE IT BACK STATEMENT(SQL = "insert into {QUOTED(self.NAME)} ({QUOTED_LIST(NAMES)}) values ({string.join(SLOTS, ", ")})", BINDINGS = BINDINGS, WIDTH = 0)
 
+    LEARN IT WELL UPSERT(VALUES: [ASSIGNMENT], UNIQUE_BY: [string], UPDATED: [string]) STATEMENT
+        STAY HERE BASE = self.INSERT(VALUES)
+        LIQUID METAL CHANGES: [string] = []
+        REPEAT NAME in UPDATED
+            CHANGES = list.append(CHANGES, "{QUOTED(NAME)} = excluded.{QUOTED(NAME)}")
+        LIQUID METAL ACTION = "nothing"
+        WHAT IF THIS IS A DREAM list.length(CHANGES) > 0
+            ACTION = "update set {string.join(CHANGES, ", ")}"
+        TAKE IT BACK STATEMENT(SQL = "{BASE.SQL} on conflict ({QUOTED_LIST(UNIQUE_BY)}) do {ACTION}", BINDINGS = BASE.BINDINGS, WIDTH = 0)
+
     LEARN IT WELL UPDATE(VALUES: [ASSIGNMENT]) STATEMENT
         LIQUID METAL CHANGES: [string] = []
         LIQUID METAL BINDINGS: [CELL] = []
         REPEAT ITEM in VALUES
             CHANGES = list.append(CHANGES, "{QUOTED(ITEM.COLUMN)} = ?")
             BINDINGS = list.append(BINDINGS, ITEM.VALUE)
-        REPEAT BOUND in self.BINDINGS
-            BINDINGS = list.append(BINDINGS, BOUND)
-        TAKE IT BACK STATEMENT(SQL = "update {QUOTED(self.NAME)} set {string.join(CHANGES, ", ")}{FILTER(self.CONDITIONS)}", BINDINGS = BINDINGS, WIDTH = 0)
+        TAKE IT BACK RESTRICTED(self, "update {QUOTED(self.NAME)} set {string.join(CHANGES, ", ")}", BINDINGS)
+
+    LEARN IT WELL INCREMENT(COLUMN: string, STEP: int) STATEMENT
+        TAKE IT BACK RESTRICTED(self, "update {QUOTED(self.NAME)} set {QUOTED(COLUMN)} = {QUOTED(COLUMN)} + ?", [CELL.NUMBER(STEP)])
 
     LEARN IT WELL DELETE() STATEMENT
-        TAKE IT BACK STATEMENT(SQL = "delete from {QUOTED(self.NAME)}{FILTER(self.CONDITIONS)}", BINDINGS = self.BINDINGS, WIDTH = 0)
+        TAKE IT BACK RESTRICTED(self, "delete from {QUOTED(self.NAME)}", [])
 
 ## Start a query on a table.
 TURN IT ON LEARN IT WELL TABLE(NAME: string) QUERY
-    TAKE IT BACK QUERY(NAME = NAME, CONDITIONS = [], BINDINGS = [], ORDERS = [], MAXIMUM = NO CHANCE, SKIPPED = 0)
+    TAKE IT BACK QUERY(NAME = NAME, JOINS = [], FILTERS = [], GROUPS = [], HAVINGS = [], ORDERS = [], WINDOW = WINDOW(MAXIMUM = NO CHANCE, SKIPPED = 0))
 
 ## Set a column in INSERT or UPDATE.
 TURN IT ON LEARN IT WELL ASSIGN(COLUMN: string, VALUE: CELL) ASSIGNMENT

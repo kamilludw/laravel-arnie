@@ -27,16 +27,19 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 
 | Laravel | Here |
 |---|---|
-| `Route::apiResource`, 404, 405 with `Allow`, HEAD via GET | `LARAVEL/ROUTING` |
+| `Route::apiResource`, groups with prefix, access and rate limit, 404, 405 with `Allow`, HEAD via GET | `LARAVEL/ROUTING` |
 | Request input from query, form and JSON, trimmed, blank to null, cookies | `LARAVEL/HTTP` |
 | `required nullable string integer boolean min max in email confirmed`, 422 body | `LARAVEL/VALIDATION` |
-| Query builder, transactions, migrations with batches and rollback (SQLite) | `LARAVEL/DATABASE` |
+| Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
+| `paginate`, `simplePaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
+| `Cache` with the database store: `get put add increment remember forget flush` | `LARAVEL/CACHE` |
 | Schema builder: columns, modifiers, indexes, foreign keys | `LARAVEL/SCHEMA` |
 | `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
 | `RateLimiter` | `LARAVEL/LIMITER` |
 | Register, login, remember me, password change, Sanctum-style API tokens | `LARAVEL/AUTH` |
 | An application: routes, middleware, controllers | `APP`, `tasks.arn` |
+| `artisan migrate`, `migrate:status`, `migrate:rollback`, `route:list` | `artisan.arn` |
 
 | Route | Access |
 |---|---|
@@ -53,6 +56,8 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 * Changing the password ends every other session, remember token and API token of the user, including logins still running in another process. Laravel leaves API tokens alone.
 * A login for an unknown address takes as long as one for a known address.
 * Five login attempts a minute per address and client, five password changes a minute per user, 20 password hashes a minute per client.
+* Sixty requests a minute per user, over all their sessions and API tokens. Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+* A route is for logged-in users unless its group says otherwise.
 * Session writes need the CSRF token. Cookies are `SameSite=Lax`, and `Secure` unless switched off.
 * API tokens last 30 days. They cannot create or revoke tokens or change the password.
 
@@ -66,7 +71,8 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 * **Put it behind a proxy** that ends TLS, buffers slow clients and appends to `X-Forwarded-For`, and set `TRUST_PROXY=true`. The server listens on 127.0.0.1 only. Without `TRUST_PROXY` all clients share one rate limit.
 * **The proxy must send exactly one `X-Forwarded-For` line**, with the client last. arnie shows only the first line, so if the proxy adds a second one, clients can forge their address and avoid the rate limits.
 * **Run it under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
-* **Start it with `umask 077`.** `tasks.db` is created in the working directory with default permissions.
+* **Start it with `umask 077`**, and `build/artisan migrate` too. `tasks.db` is created in the working directory with default permissions.
+* The server runs pending migrations when it starts. `build/artisan migrate:rollback --force` undoes the last batch and deletes its data, so stop the server first.
 * Several processes can share one database on one machine.
 * Errors go to stderr as JSON lines. Responses never contain the cause.
 
@@ -74,7 +80,8 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 
 * **Routes name an action, not a closure.** Function values cannot go in lists or records, so `APP/kernel.arn` maps route names to controller functions.
 * **Path parameters are `:int` and `:string`**, the forms `string.route` understands, not `{id}`.
-* **Middleware is an ordinary call** in `APP/kernel.arn`.
+* **Middleware is a route policy**, who may call and how often, that `APP/kernel.arn` applies. Lists cannot hold functions, so there is no chain of closures.
+* **`orWhere` is `ANY([...])`**, always grouped, so it cannot loosen the conditions around it.
 * **No container, facades or dynamic Eloquent properties.** They need reflection. Dependencies are passed as arguments.
 * **Rules are enum values, not strings**, so a misspelt rule does not compile.
 * **Validation messages use their own wording.** The 422 JSON shape matches.

@@ -1,0 +1,36 @@
+I HAVE DETAILED FILES APP
+
+DO IT LEARN IT WELL SAYS(DB: int, ARGUMENTS: [string]) string
+    STAY HERE TEXT, OK = APP.CONSOLE(DB, ARGUMENTS)
+    WHAT IF THIS IS A DREAM !OK
+        TAKE IT BACK "failed: {TEXT}"
+    TAKE IT BACK TEXT
+
+COME OVER AND FIND OUT "migrate, look, and undo only when forced"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE COUNT = list.length(APP.MIGRATIONS())
+        NO FEAR string.hasPrefix(SAYS(DB, ["migrate:status"]), "pending  2026_12_23_000001_create_users\n")
+        NO FEAR SAYS(DB, ["migrate"]) == "Ran {COUNT} migrations.\n" && SAYS(DB, ["migrate"]) == "Ran 0 migrations.\n"
+        NO FEAR string.hasPrefix(SAYS(DB, ["migrate:status"]), "batch 1  2026_12_23_000001_create_users\n")
+        NO FEAR string.hasPrefix(SAYS(DB, ["migrate:rollback"]), "failed: This deletes data.")
+        NO FEAR SAYS(DB, ["migrate"]) == "Ran 0 migrations.\n"
+        NO FEAR SAYS(DB, ["migrate:rollback", "--force"]) == "Undid {COUNT} migrations.\n"
+        NO FEAR SAYS(DB, ["migrate:rollback", "--force"]) == "Undid 0 migrations.\n"
+
+COME OVER AND FIND OUT "an unknown command or argument does nothing"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR string.hasPrefix(SAYS(DB, ["nope"]), "failed: Usage: ")
+        NO FEAR string.hasPrefix(SAYS(DB, []), "failed: Usage: ")
+        NO FEAR string.hasPrefix(SAYS(DB, ["migrate", "--pretend"]), "failed: Usage: ")
+        NO FEAR string.hasPrefix(SAYS(DB, ["migrate:rollback", "-force"]), "failed: Usage: ")
+        NO FEAR string.hasPrefix(SAYS(DB, ["migrate:status"]), "pending")
+
+COME OVER AND FIND OUT "the route list shows who may call what"
+    STAY HERE TEXT = APP.ROUTE_LIST()
+    NO FEAR string.search(TEXT, "POST      /login  login  guests\n") != NO CHANCE
+    NO FEAR string.search(TEXT, "GET|HEAD  /tasks/:int  tasks.show  users  60 a minute\n") != NO CHANCE
+    NO FEAR string.search(TEXT, "DELETE    /tokens/:int  tokens.destroy  sessions  60 a minute\n") != NO CHANCE

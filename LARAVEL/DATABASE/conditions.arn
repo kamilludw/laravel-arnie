@@ -1,0 +1,110 @@
+## A comparison in a WHERE clause.
+TURN IT ON WHAT THE HELL ARE YOU OPERATOR
+    EQUAL
+    DIFFERENT
+    LESS
+    GREATER
+    AT_MOST
+    AT_LEAST
+    LIKE
+
+## Part of a WHERE or HAVING clause with one binding per placeholder. Build one with
+## COMPARE and the functions below it.
+TURN IT ON WHAT'S IN THIS CONDITION
+    SQL: string
+    BINDINGS: [CELL]
+
+LEARN IT WELL SYMBOL(CHOICE: OPERATOR) string
+    HOW DO I LOOK CHOICE
+        EQUAL
+            TAKE IT BACK "="
+        DIFFERENT
+            TAKE IT BACK "<>"
+        LESS
+            TAKE IT BACK "<"
+        GREATER
+            TAKE IT BACK ">"
+        AT_MOST
+            TAKE IT BACK "<="
+        AT_LEAST
+            TAKE IT BACK ">="
+        LIKE
+            TAKE IT BACK "like"
+
+## Compare a column with a value. EQUAL and DIFFERENT also work for NIL.
+TURN IT ON LEARN IT WELL COMPARE(COLUMN: string, CHOICE: OPERATOR, VALUE: CELL) CONDITION
+    # SQL never matches `= null`, so null equality needs its own operator.
+    WHAT IF THIS IS A DREAM VALUE == CELL.NIL && CHOICE == OPERATOR.EQUAL
+        TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(COLUMN)} is null", BINDINGS = [])
+    WHAT IF THIS IS A DREAM VALUE == CELL.NIL && CHOICE == OPERATOR.DIFFERENT
+        TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(COLUMN)} is not null", BINDINGS = [])
+    TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(COLUMN)} {SYMBOL(CHOICE)} ?", BINDINGS = [VALUE])
+
+## A condition in SQL of your own. Values belong in BINDINGS, one per `?`: never put input
+## into SQL.
+TURN IT ON LEARN IT WELL RAW(SQL: string, BINDINGS: [CELL]) CONDITION
+    TAKE IT BACK CONDITION(SQL = "({SQL})", BINDINGS = BINDINGS)
+
+## Compare two columns.
+TURN IT ON LEARN IT WELL COLUMNS(LEFT: string, CHOICE: OPERATOR, RIGHT: string) CONDITION
+    TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(LEFT)} {SYMBOL(CHOICE)} {QUOTED_PATH(RIGHT)}", BINDINGS = [])
+
+# Numbers go into the SQL itself, where they are safe: arnie allows only 64 bindings in a
+# statement, too few for a list of ids.
+LEARN IT WELL SET(VALUES: [CELL]) CONDITION
+    LIQUID METAL PARTS: [string] = []
+    LIQUID METAL BINDINGS: [CELL] = []
+    REPEAT VALUE in VALUES
+        HOW DO I LOOK VALUE
+            NUMBER(N)
+                PARTS = list.append(PARTS, string.fromInt(N))
+            TEXT(_)
+                PARTS = list.append(PARTS, "?")
+                BINDINGS = list.append(BINDINGS, VALUE)
+            NIL
+                PARTS = list.append(PARTS, "null")
+    TAKE IT BACK CONDITION(SQL = string.join(PARTS, ", "), BINDINGS = BINDINGS)
+
+## The column equals one of the values. No values match nothing. A statement holds at
+## most 64 texts and any number of integers.
+TURN IT ON LEARN IT WELL AMONG(COLUMN: string, VALUES: [CELL]) CONDITION
+    WHAT IF THIS IS A DREAM list.length(VALUES) == 0
+        TAKE IT BACK ANY([])
+    STAY HERE CHOICES = SET(VALUES)
+    TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(COLUMN)} in ({CHOICES.SQL})", BINDINGS = CHOICES.BINDINGS)
+
+## The column equals none of the values. A null column never matches, nor does any column
+## when one of the values is NIL.
+TURN IT ON LEARN IT WELL NOT_AMONG(COLUMN: string, VALUES: [CELL]) CONDITION
+    WHAT IF THIS IS A DREAM list.length(VALUES) == 0
+        TAKE IT BACK ALL([])
+    STAY HERE CHOICES = SET(VALUES)
+    TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(COLUMN)} not in ({CHOICES.SQL})", BINDINGS = CHOICES.BINDINGS)
+
+## The column lies between two values, both included.
+TURN IT ON LEARN IT WELL BETWEEN(COLUMN: string, LOW: CELL, HIGH: CELL) CONDITION
+    TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(COLUMN)} between ? and ?", BINDINGS = [LOW, HIGH])
+
+LEARN IT WELL JOINED(ITEMS: [CONDITION], WORD: string) CONDITION
+    LIQUID METAL PARTS: [string] = []
+    LIQUID METAL BINDINGS: [CELL] = []
+    REPEAT ITEM in ITEMS
+        PARTS = list.append(PARTS, ITEM.SQL)
+        REPEAT BOUND in ITEM.BINDINGS
+            BINDINGS = list.append(BINDINGS, BOUND)
+    TAKE IT BACK CONDITION(SQL = string.join(PARTS, WORD), BINDINGS = BINDINGS)
+
+## At least one condition holds. The result is grouped, unlike Laravel's orWhere, so it
+## cannot loosen the conditions around it.
+TURN IT ON LEARN IT WELL ANY(ITEMS: [CONDITION]) CONDITION
+    WHAT IF THIS IS A DREAM list.length(ITEMS) == 0
+        TAKE IT BACK CONDITION(SQL = "0 = 1", BINDINGS = [])
+    STAY HERE BOTH = JOINED(ITEMS, " or ")
+    TAKE IT BACK CONDITION(SQL = "({BOTH.SQL})", BINDINGS = BOTH.BINDINGS)
+
+## Every condition holds.
+TURN IT ON LEARN IT WELL ALL(ITEMS: [CONDITION]) CONDITION
+    WHAT IF THIS IS A DREAM list.length(ITEMS) == 0
+        TAKE IT BACK CONDITION(SQL = "1 = 1", BINDINGS = [])
+    STAY HERE BOTH = JOINED(ITEMS, " and ")
+    TAKE IT BACK CONDITION(SQL = "({BOTH.SQL})", BINDINGS = BOTH.BINDINGS)

@@ -1,0 +1,73 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.HTTP
+
+I HAVE DETAILED FILES LARAVEL.PAGINATION
+
+# A table with the ids 1 to 5.
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = ["create table t (id integer primary key) strict", "insert into t values (1), (2), (3), (4), (5)"], DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL IDS(ROWS: [DATABASE.ROW]) [string]
+    LIQUID METAL OUT: [string] = []
+    REPEAT ITEM in ROWS
+        HOW DO I LOOK ITEM.CELLS[0]
+            NUMBER(N)
+                OUT = list.append(OUT, string.fromInt(N))
+            TEXT(_)
+                GO ON
+            NIL
+                GO ON
+    TAKE IT BACK OUT
+
+LEARN IT WELL QUERY() DATABASE.QUERY
+    TAKE IT BACK DATABASE.TABLE("t").ORDER_BY("id", AFFIRMATIVE)
+
+DO IT LEARN IT WELL SIMPLE(DB: int, NUMBER: int, SIZE: int, KEEP: [string]) string
+    STAY HERE PAGE, ERR = PAGINATION.SIMPLE_PAGINATE(DB, QUERY(), ["id"], NUMBER, SIZE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK PAGINATION.RESPOND(PAGE, IDS(PAGE.ROWS), "/t", KEEP).BODY
+
+DO IT LEARN IT WELL FULL(DB: int, NUMBER: int, SIZE: int) string
+    STAY HERE PAGE, ERR = PAGINATION.PAGINATE(DB, QUERY(), ["id"], NUMBER, SIZE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK PAGINATION.RESPOND(PAGE, IDS(PAGE.ROWS), "/t", []).BODY
+
+LEARN IT WELL NUMBER_IN(TARGET: string) int
+    TAKE IT BACK PAGINATION.PAGE_NUMBER(HTTP.INPUT(TARGET, "", ""))
+
+COME OVER AND FIND OUT "a simple page knows whether another follows"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR SIMPLE(DB, 1, 2, []) == "\{\"data\":[1,2],\"links\":\{\"first\":\"/t?page=1\",\"last\":null,\"prev\":null,\"next\":\"/t?page=2\"\},\"meta\":\{\"current_page\":1,\"from\":1,\"path\":\"/t\",\"per_page\":2,\"to\":2\}\}"
+        NO FEAR SIMPLE(DB, 3, 2, ["q", "a&b c"]) == "\{\"data\":[5],\"links\":\{\"first\":\"/t?q=a%26b+c&page=1\",\"last\":null,\"prev\":\"/t?q=a%26b+c&page=2\",\"next\":null\},\"meta\":\{\"current_page\":3,\"from\":5,\"path\":\"/t\",\"per_page\":2,\"to\":5\}\}"
+
+COME OVER AND FIND OUT "a full page also gives the total and the last page"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR FULL(DB, 2, 2) == "\{\"data\":[3,4],\"links\":\{\"first\":\"/t?page=1\",\"last\":\"/t?page=3\",\"prev\":\"/t?page=1\",\"next\":\"/t?page=3\"\},\"meta\":\{\"current_page\":2,\"from\":3,\"last_page\":3,\"path\":\"/t\",\"per_page\":2,\"to\":4,\"total\":5\}\}"
+        NO FEAR FULL(DB, 1, 5) == "\{\"data\":[1,2,3,4,5],\"links\":\{\"first\":\"/t?page=1\",\"last\":\"/t?page=1\",\"prev\":null,\"next\":null\},\"meta\":\{\"current_page\":1,\"from\":1,\"last_page\":1,\"path\":\"/t\",\"per_page\":5,\"to\":5,\"total\":5\}\}"
+
+COME OVER AND FIND OUT "pages out of range are empty and never overflow"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR string.hasPrefix(SIMPLE(DB, 9, 2, []), "\{\"data\":[],\"links\":\{\"first\":\"/t?page=1\",\"last\":null,\"prev\":\"/t?page=8\",\"next\":null\},\"meta\":\{\"current_page\":9,\"from\":null,")
+        NO FEAR string.hasPrefix(SIMPLE(DB, 9223372036854775807, 100, []), "\{\"data\":[],")
+        NO FEAR string.hasPrefix(SIMPLE(DB, -4, 2, []), "\{\"data\":[1,2],")
+        NO FEAR string.hasPrefix(SIMPLE(DB, 1, 0, []), "\{\"data\":[1],")
+
+COME OVER AND FIND OUT "a page number that makes no sense is page 1"
+    NO FEAR NUMBER_IN("/t?page=3") == 3 && NUMBER_IN("/t") == 1
+    REPEAT BAD in ["0", "-2", "x", "", "1.5", "99999999999999999999"]
+        NO FEAR NUMBER_IN("/t?page={BAD}") == 1

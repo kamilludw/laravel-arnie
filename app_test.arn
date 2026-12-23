@@ -95,7 +95,7 @@ COME OVER AND FIND OUT "create, read, update, filter and delete"
         NO FEAR CALL(DB, "GET", "/tasks/2", ME, "") == "200 \{\"data\":\{\"id\":2,\"title\":\"Two\",\"done\":true\}\}"
         NO FEAR CALL(DB, "PATCH", "/tasks/2", ME, "\{\"title\":\"Deux\"\}") == "200 \{\"data\":\{\"id\":2,\"title\":\"Deux\",\"done\":true\}\}"
         NO FEAR CALL(DB, "PATCH", "/tasks/2", ME, "\{\}") == "200 \{\"data\":\{\"id\":2,\"title\":\"Deux\",\"done\":true\}\}"
-        NO FEAR CALL(DB, "GET", "/tasks?done=1", ME, "") == "200 \{\"data\":[\{\"id\":2,\"title\":\"Deux\",\"done\":true\}],\"links\":\{\"prev\":null,\"next\":null\},\"meta\":\{\"current_page\":1,\"per_page\":15\}\}"
+        NO FEAR CALL(DB, "GET", "/tasks?done=1", ME, "") == "200 \{\"data\":[\{\"id\":2,\"title\":\"Deux\",\"done\":true\}],\"links\":\{\"first\":\"/tasks?done=1&page=1\",\"last\":\"/tasks?done=1&page=1\",\"prev\":null,\"next\":null\},\"meta\":\{\"current_page\":1,\"from\":1,\"last_page\":1,\"path\":\"/tasks\",\"per_page\":15,\"to\":1,\"total\":1\}\}"
         NO FEAR CALL(DB, "DELETE", "/tasks/2", ME, "") == "204 "
         NO FEAR CALL(DB, "GET", "/tasks/2", ME, "") == "404 \{\"message\":\"Not Found\"\}"
 
@@ -110,14 +110,15 @@ COME OVER AND FIND OUT "lists come in pages of 15"
         REPEAT COUNT < 15
             COUNT += 1
             NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"t\"\}"), "201")
-        NO FEAR string.hasSuffix(CALL(DB, "GET", "/tasks", ME, ""), "\"links\":\{\"prev\":null,\"next\":null\},\"meta\":\{\"current_page\":1,\"per_page\":15\}\}")
+        NO FEAR string.hasSuffix(CALL(DB, "GET", "/tasks", ME, ""), "\"links\":\{\"first\":\"/tasks?page=1\",\"last\":\"/tasks?page=1\",\"prev\":null,\"next\":null\},\"meta\":\{\"current_page\":1,\"from\":1,\"last_page\":1,\"path\":\"/tasks\",\"per_page\":15,\"to\":15,\"total\":15\}\}")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"last\"\}"), "201")
         STAY HERE FIRST = CALL(DB, "GET", "/tasks?done=0", ME, "")
-        NO FEAR string.search(FIRST, "last") == NO CHANCE
-        NO FEAR string.search(FIRST, "\"next\":\"/tasks?page=2&done=0\"") != NO CHANCE
-        NO FEAR CALL(DB, "GET", "/tasks?page=2", ME, "") == "200 \{\"data\":[\{\"id\":16,\"title\":\"last\",\"done\":false\}],\"links\":\{\"prev\":\"/tasks?page=1\",\"next\":null\},\"meta\":\{\"current_page\":2,\"per_page\":15\}\}"
-        REPEAT BAD in ["0", "-1", "x", "9223372036854775807", "99999999999999999999"]
-            NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks?page={BAD}", ME, ""), "422")
+        NO FEAR string.search(FIRST, "\"title\":\"last\"") == NO CHANCE
+        NO FEAR string.search(FIRST, "\"next\":\"/tasks?done=0&page=2\"") != NO CHANCE
+        NO FEAR CALL(DB, "GET", "/tasks?page=2", ME, "") == "200 \{\"data\":[\{\"id\":16,\"title\":\"last\",\"done\":false\}],\"links\":\{\"first\":\"/tasks?page=1\",\"last\":\"/tasks?page=2\",\"prev\":\"/tasks?page=1\",\"next\":null\},\"meta\":\{\"current_page\":2,\"from\":16,\"last_page\":2,\"path\":\"/tasks\",\"per_page\":15,\"to\":16,\"total\":16\}\}"
+        REPEAT ODD in ["0", "-1", "x", "99999999999999999999"]
+            NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks?page={ODD}", ME, ""), "200 \{\"data\":[\{\"id\":1,")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks?page=9223372036854775807", ME, ""), "200 \{\"data\":[],")
 
 COME OVER AND FIND OUT "a full page of the longest titles still fits in a response"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
@@ -388,6 +389,36 @@ COME OVER AND FIND OUT "a password change needs the current password, five guess
             NO FEAR CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("wrong", "new password")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"current_password\":[\"current_password is wrong.\"]\}\}"
         NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new password")), "429")
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200")
+
+LEARN IT WELL HEADER_IN(RAW: string, NAME: string) string
+    REPEAT LINE in string.split(RAW, "\r\n")
+        WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "{NAME}: ")
+            TAKE IT BACK string.cut(LINE, ": ")[1]
+    TAKE IT BACK ""
+
+COME OVER AND FIND OUT "a user gets sixty requests a minute over all routes and logins"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE OTHER = MEMBER(DB, "b@example.com")
+        STAY HERE MADE = CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"laptop\"\}")
+        STAY HERE BEARER = "Authorization: Bearer {string.split(string.cut(MADE, "\"token\":\"")[1], "\"")[0]}\r\n"
+        STAY HERE SECOND = EXCHANGE(DB, "GET", "/user", BEARER, "")
+        NO FEAR HEADER_IN(SECOND, "X-RateLimit-Limit") == "60" && HEADER_IN(SECOND, "X-RateLimit-Remaining") == "58"
+        LIQUID METAL COUNT = 2
+        REPEAT COUNT < 60
+            COUNT += 1
+            NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200")
+        STAY HERE REFUSED = EXCHANGE(DB, "GET", "/tasks", BEARER, "")
+        NO FEAR string.hasPrefix(BRIEF(REFUSED), "429 ") && HEADER_IN(REFUSED, "Retry-After") != ""
+        NO FEAR HEADER_IN(REFUSED, "X-RateLimit-Limit") == "60" && HEADER_IN(REFUSED, "X-RateLimit-Remaining") == "0"
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "429")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", OTHER, ""), "200")
+        # Leaving must always work.
+        NO FEAR CALL(DB, "POST", "/logout", ME, "") == "204 "
 
 COME OVER AND FIND OUT "every migration can be undone"
     STAY HERE DB, ERR = ioSqlOpen(":memory:")

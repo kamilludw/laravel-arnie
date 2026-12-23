@@ -24,3 +24,7 @@ Found with 0.98.0 and 0.99.0 on macOS arm64. Numbers are issues in [kamilludw/ar
 | 26 | `NO FEAR` cannot check an error and use its result | test helpers |
 | 27 | `TAKE IT BACK` cannot forward several results | bind, check, return |
 | 28 | Lists cannot hold maps | `LAYER` in `LARAVEL/SESSION/values.arn` |
+
+## Not filed yet
+
+* A statement takes at most 64 bindings. SQLite allows 32,766. Lists of numbers go into the SQL text instead, see `SET` in `LARAVEL/DATABASE/conditions.arn`. A list of more than 64 texts fails.

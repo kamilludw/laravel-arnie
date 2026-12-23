@@ -62,17 +62,27 @@ DO IT LEARN IT WELL RUN(DB: int, ITEM: STATEMENT) ([ROW], IoError?)
         TAKE IT BACK [], CLOSE_ERR
     TAKE IT BACK ROWS, NO CHANCE
 
-DO IT LEARN IT WELL COUNTER(DB: int, SQL: string) (int, IoError?)
-    STAY HERE ROWS, ERR = RUN(DB, STATEMENT(SQL = SQL, BINDINGS = [], WIDTH = 1))
+## Run a statement that gives one number, such as COUNT or SUM. NIL counts as zero. Text
+## or no row at all is an error.
+TURN IT ON DO IT LEARN IT WELL FETCH_NUMBER(DB: int, ITEM: STATEMENT) (int, IoError?)
+    STAY HERE ROWS, ERR = RUN(DB, ITEM)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK 0, ERR
+    WHAT IF THIS IS A DREAM list.length(ROWS) == 0
+        TAKE IT BACK 0, IoError.Read
     HOW DO I LOOK ROWS[0].CELLS[0]
         NUMBER(N)
             TAKE IT BACK N, NO CHANCE
         TEXT(_)
             TAKE IT BACK 0, IoError.Encoding
         NIL
-            TAKE IT BACK 0, IoError.Encoding
+            TAKE IT BACK 0, NO CHANCE
+
+DO IT LEARN IT WELL COUNTER(DB: int, SQL: string) (int, IoError?)
+    STAY HERE COUNT, ERR = FETCH_NUMBER(DB, STATEMENT(SQL = SQL, BINDINGS = [], WIDTH = 1))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK COUNT, NO CHANCE
 
 ## Run a SELECT and return every row.
 TURN IT ON DO IT LEARN IT WELL FETCH(DB: int, ITEM: STATEMENT) ([ROW], IoError?)

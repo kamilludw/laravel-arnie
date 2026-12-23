@@ -49,3 +49,25 @@ COME OVER AND FIND OUT "wrong method is 405 with the allowed methods"
 COME OVER AND FIND OUT "duplicate or malformed definitions are reported, not hidden as 404"
     NO FEAR OUTCOME([ROUTING.GET("/a", "x"), ROUTING.GET("/a", "y")], "GET", "/a") == "bad GET"
     NO FEAR OUTCOME([ROUTING.GET("a//", "x")], "GET", "/b") == "bad GET"
+
+LEARN IT WELL POLICY_AT(TABLE: [ROUTING.ROUTE], TARGET: string) string
+    STAY HERE HIT, MISS = ROUTING.RESOLVE(TABLE, "GET", TARGET)
+    WHAT IF THIS IS A DREAM MISS != NO CHANCE
+        TAKE IT BACK "404"
+    LIQUID METAL LIMIT = "uncounted"
+    STAY HERE PER_MINUTE = HIT.POLICY.PER_MINUTE
+    WHAT IF THIS IS A DREAM PER_MINUTE != NO CHANCE
+        LIMIT = string.fromInt(PER_MINUTE)
+    HOW DO I LOOK HIT.POLICY.ACCESS
+        GUESTS
+            TAKE IT BACK "guests {LIMIT}"
+        SESSIONS
+            TAKE IT BACK "sessions {LIMIT}"
+        USERS
+            TAKE IT BACK "users {LIMIT}"
+
+COME OVER AND FIND OUT "a route needs a user unless its group says otherwise"
+    STAY HERE OPEN = ROUTING.GROUP([ROUTING.GET("/", "home"), ROUTING.GET("/b/:int", "b")], "/a", ROUTING.POLICY(ACCESS = ROUTING.ACCESS.GUESTS, PER_MINUTE = 5))
+    STAY HERE TABLE = list.append(OPEN, ROUTING.GET("/c", "c"))
+    NO FEAR POLICY_AT(TABLE, "/a") == "guests 5" && POLICY_AT(TABLE, "/a/b/1") == "guests 5"
+    NO FEAR POLICY_AT(TABLE, "/c") == "users uncounted" && POLICY_AT(TABLE, "/b/1") == "404"

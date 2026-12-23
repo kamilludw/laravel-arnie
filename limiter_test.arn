@@ -10,10 +10,16 @@ DO IT LEARN IT WELL READY(DB: int) bool
 
 # Two attempts per 10 seconds.
 DO IT LEARN IT WELL WAIT(DB: int, KEY: string, NOW: int) int
-    STAY HERE SECONDS, ERR = LIMITER.ATTEMPT(DB, KEY, 2, 10000, NOW)
+    STAY HERE VERDICT, ERR = LIMITER.ATTEMPT(DB, KEY, 2, 10000, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK -1
-    TAKE IT BACK SECONDS
+    TAKE IT BACK VERDICT.WAIT
+
+DO IT LEARN IT WELL LEFT(DB: int, KEY: string, NOW: int) int
+    STAY HERE VERDICT, ERR = LIMITER.ATTEMPT(DB, KEY, 2, 10000, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK VERDICT.REMAINING
 
 COME OVER AND FIND OUT "attempts beyond the limit wait for the window to end"
     STAY HERE DB, ERR = ioSqlOpen(":memory:")
@@ -44,3 +50,11 @@ COME OVER AND FIND OUT "a clock set back cannot lock a key for longer than one w
         NO FEAR READY(DB)
         NO FEAR WAIT(DB, "a", 900000) == 0 && WAIT(DB, "a", 900000) == 0
         NO FEAR WAIT(DB, "a", 0) == 0
+
+COME OVER AND FIND OUT "each attempt uses up one of those remaining"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR LEFT(DB, "a", 0) == 1 && LEFT(DB, "a", 0) == 0 && LEFT(DB, "a", 0) == 0
+        NO FEAR LEFT(DB, "a", 10000) == 1

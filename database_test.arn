@@ -34,6 +34,51 @@ COME OVER AND FIND OUT "writes bind assignments before conditions"
     NO FEAR CHANGE.BINDINGS[2] == DATABASE.CELL.NUMBER(7)
     NO FEAR SHAPE(ONE.DELETE()) == "delete from `tasks` where `id` = ? [1]"
 
+LEARN IT WELL IS(COLUMN: string, N: int) DATABASE.CONDITION
+    TAKE IT BACK DATABASE.COMPARE(COLUMN, DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(N))
+
+LEARN IT WELL NUMBERS(ITEMS: [int]) [DATABASE.CELL]
+    LIQUID METAL OUT: [DATABASE.CELL] = []
+    REPEAT ITEM in ITEMS
+        OUT = list.append(OUT, DATABASE.CELL.NUMBER(ITEM))
+    TAKE IT BACK OUT
+
+LEARN IT WELL MATCHED(ITEM: DATABASE.CONDITION) string
+    TAKE IT BACK string.cut(SHAPE(DATABASE.TABLE("t").MATCHING(ITEM).SELECT(["a"])), " where ")[1]
+
+COME OVER AND FIND OUT "conditions combine with or, and grouped"
+    NO FEAR MATCHED(DATABASE.ANY([IS("a", 1), IS("b", 2)])) == "(`a` = ? or `b` = ?) [2]"
+    NO FEAR MATCHED(DATABASE.ANY([IS("a", 1), DATABASE.ALL([IS("b", 2), IS("c", 3)])])) == "(`a` = ? or (`b` = ? and `c` = ?)) [3]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("x", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(9)).MATCHING(DATABASE.ANY([IS("a", 1), IS("b", 2)])).SELECT(["a"])) == "select `a` from `t` where `x` = ? and (`a` = ? or `b` = ?) [3]"
+    # Nothing satisfies an empty choice, and everything satisfies no demands.
+    NO FEAR MATCHED(DATABASE.ANY([])) == "0 = 1 [0]" && MATCHED(DATABASE.ALL([])) == "1 = 1 [0]"
+
+COME OVER AND FIND OUT "among, between and column comparisons"
+    NO FEAR MATCHED(DATABASE.AMONG("a", NUMBERS([1, 2, 3]))) == "`a` in (1, 2, 3) [0]"
+    NO FEAR MATCHED(DATABASE.AMONG("a", [])) == "0 = 1 [0]"
+    NO FEAR MATCHED(DATABASE.NOT_AMONG("a", NUMBERS([1]))) == "`a` not in (1) [0]"
+    NO FEAR MATCHED(DATABASE.AMONG("a", [DATABASE.CELL.TEXT("x'"), DATABASE.CELL.NUMBER(-5), DATABASE.CELL.NIL])) == "`a` in (?, -5, null) [1]"
+    NO FEAR MATCHED(DATABASE.NOT_AMONG("a", [])) == "1 = 1 [0]"
+    NO FEAR MATCHED(DATABASE.BETWEEN("a", DATABASE.CELL.NUMBER(1), DATABASE.CELL.NUMBER(5))) == "`a` between ? and ? [2]"
+    NO FEAR MATCHED(DATABASE.COLUMNS("t.a", DATABASE.OPERATOR.LESS, "t.b")) == "`t`.`a` < `t`.`b` [0]"
+
+COME OVER AND FIND OUT "joins, groups and having"
+    STAY HERE Q = DATABASE.TABLE("tasks").JOIN("users", "tasks.user_id", "users.id").LEFT_JOIN("teams", "users.team_id", "teams.id")
+    NO FEAR SHAPE(Q.SELECT(["tasks.id", "users.name"])) == "select `tasks`.`id`, `users`.`name` from `tasks` inner join `users` on `tasks`.`user_id` = `users`.`id` left join `teams` on `users`.`team_id` = `teams`.`id` [0]"
+    STAY HERE G = DATABASE.TABLE("t").HAVING(IS("a", 2)).WHERE("b", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(1)).GROUP_BY("a").SELECT(["a"])
+    NO FEAR SHAPE(G) == "select `a` from `t` where `b` = ? group by `a` having `a` = ? [2]"
+    NO FEAR G.BINDINGS[0] == DATABASE.CELL.NUMBER(1) && G.BINDINGS[1] == DATABASE.CELL.NUMBER(2)
+
+COME OVER AND FIND OUT "an update or delete obeys joins, limits and offsets"
+    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("a", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(1)).ORDER_BY("id", AFFIRMATIVE).LIMIT(2).DELETE()) == "delete from `t` where rowid in (select `t`.rowid from `t` where `a` = ? order by `id` asc limit 2) [1]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").JOIN("u", "t.u_id", "u.id").UPDATE([DATABASE.ASSIGN("a", DATABASE.CELL.NUMBER(1))])) == "update `t` set `a` = ? where rowid in (select `t`.rowid from `t` inner join `u` on `t`.`u_id` = `u`.`id`) [1]"
+
+COME OVER AND FIND OUT "upsert and increment"
+    STAY HERE SET = [DATABASE.ASSIGN("k", DATABASE.CELL.TEXT("x")), DATABASE.ASSIGN("n", DATABASE.CELL.NUMBER(1))]
+    NO FEAR SHAPE(DATABASE.TABLE("t").UPSERT(SET, ["k"], ["n"])) == "insert into `t` (`k`, `n`) values (?, ?) on conflict (`k`) do update set `n` = excluded.`n` [2]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").UPSERT(SET, ["k"], [])) == "insert into `t` (`k`, `n`) values (?, ?) on conflict (`k`) do nothing [2]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("k", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT("x")).INCREMENT("n", -2)) == "update `t` set `n` = `n` + ? where `k` = ? [2]"
+
 LEARN IT WELL PLAN() [DATABASE.MIGRATION]
     TAKE IT BACK [DATABASE.MIGRATION(NAME = "1_tasks", UP = ["create table tasks (id integer primary key autoincrement, title text not null, note text)", "create index tasks_title on tasks (title)"], DOWN = ["drop table tasks"]), DATABASE.MIGRATION(NAME = "2_tags", UP = ["create table tags (id integer primary key, task_id integer references tasks (id))"], DOWN = ["drop table tags"])]
 
@@ -130,3 +175,94 @@ COME OVER AND FIND OUT "CONFIGURE turns foreign keys on"
         NO FEAR ERR == NO CHANCE
         NO FEAR MIGRATED(DB, PLAN()) == "2"
         NO FEAR !ADDS_TAG(DB, 99)
+
+DO IT LEARN IT WELL AFFECTED(DB: int, ITEM: DATABASE.STATEMENT) int
+    STAY HERE COUNT, ERR = DATABASE.AFFECT(DB, ITEM)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL NUMBER(DB: int, ITEM: DATABASE.STATEMENT) int
+    STAY HERE COUNT, ERR = DATABASE.FETCH_NUMBER(DB, ITEM)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+# The first column of every row.
+DO IT LEARN IT WELL FIRSTS(DB: int, ITEM: DATABASE.STATEMENT) string
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, ITEM)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    LIQUID METAL OUT = ""
+    REPEAT ITEM_ROW in ROWS
+        HOW DO I LOOK ITEM_ROW.CELLS[0]
+            TEXT(S)
+                OUT = "{OUT}{S} "
+            NUMBER(N)
+                OUT = "{OUT}{N} "
+            NIL
+                OUT = "{OUT}null "
+    TAKE IT BACK OUT
+
+# Users 1 to 3. Sales: user 1 has 10 and 30, user 2 has 5, user 3 none.
+DO IT LEARN IT WELL SHOP(DB: int) bool
+    STAY HERE UP = ["create table users (id integer primary key, name text not null unique, visits integer not null default 0) strict", "create table sales (id integer primary key, user_id integer not null references users (id), amount integer) strict", "insert into users (id, name) values (1, 'ann'), (2, 'bob'), (3, 'cy')", "insert into sales (id, user_id, amount) values (1, 1, 10), (2, 2, 5), (3, 1, 30)"]
+    TAKE IT BACK MIGRATED(DB, [DATABASE.MIGRATION(NAME = "shop", UP = UP, DOWN = [])]) == "1"
+
+COME OVER AND FIND OUT "aggregates count what a select would return"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE SALES = DATABASE.TABLE("sales")
+        STAY HERE NONE = SALES.MATCHING(DATABASE.ANY([]))
+        NO FEAR NUMBER(DB, SALES.COUNT()) == 3 && NUMBER(DB, NONE.COUNT()) == 0
+        NO FEAR NUMBER(DB, SALES.LIMIT(2).COUNT()) == 2 && NUMBER(DB, SALES.GROUP_BY("user_id").COUNT()) == 2
+        NO FEAR NUMBER(DB, SALES.SUM("amount")) == 45 && NUMBER(DB, NONE.SUM("amount")) == 0
+        NO FEAR FIRSTS(DB, SALES.MAX("amount")) == "30 " && FIRSTS(DB, SALES.MIN("sales.amount")) == "5 "
+        NO FEAR FIRSTS(DB, NONE.MAX("amount")) == "null " && NUMBER(DB, NONE.MAX("amount")) == 0
+        STAY HERE TOTALS = SALES.GROUP_BY("user_id").HAVING(DATABASE.RAW("sum(amount) > ?", NUMBERS([5])))
+        NO FEAR FIRSTS(DB, TOTALS.SELECT_RAW(["sum(amount)", "user_id"])) == "40 "
+        NO FEAR FIRSTS(DB, SALES.MATCHING(DATABASE.RAW("amount = ? or amount = ?", NUMBERS([5, 10]))).WHERE("user_id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(2)).SELECT(["amount"])) == "5 "
+        NO FEAR NUMBER(DB, SALES.EXISTS()) == 1 && NUMBER(DB, NONE.EXISTS()) == 0
+        NO FEAR NUMBER(DB, SALES.JOIN("users", "sales.user_id", "users.id").WHERE("users.name", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT("ann")).SUM("sales.amount")) == 40
+
+COME OVER AND FIND OUT "joins, choices and sets find the right rows"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE USERS = DATABASE.TABLE("users")
+        NO FEAR FIRSTS(DB, USERS.LEFT_JOIN("sales", "users.id", "sales.user_id").WHERE("sales.id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL).SELECT(["users.name"])) == "cy "
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.ANY([IS("id", 1), IS("id", 3)])).ORDER_BY("id", NEGATIVE).SELECT(["name"])) == "cy ann "
+        LIQUID METAL IDS = [-9223372036854775807 - 1]
+        REPEAT list.length(IDS) < 1000
+            IDS = list.append(IDS, list.length(IDS) + 1)
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.AMONG("id", NUMBERS(IDS))).SELECT(["name"])) == "bob cy "
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.NOT_AMONG("id", NUMBERS([1, 3]))).SELECT(["name"])) == "bob "
+        NO FEAR FIRSTS(DB, DATABASE.TABLE("sales").MATCHING(DATABASE.BETWEEN("amount", DATABASE.CELL.NUMBER(5), DATABASE.CELL.NUMBER(10))).ORDER_BY("amount", AFFIRMATIVE).SELECT(["amount"])) == "5 10 "
+
+COME OVER AND FIND OUT "a limited or joined write touches only those rows"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE SALES = DATABASE.TABLE("sales")
+        NO FEAR AFFECTED(DB, SALES.JOIN("users", "sales.user_id", "users.id").WHERE("users.name", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT("bob")).UPDATE([DATABASE.ASSIGN("amount", DATABASE.CELL.NUMBER(6))])) == 1
+        NO FEAR NUMBER(DB, SALES.SUM("amount")) == 46
+        NO FEAR AFFECTED(DB, SALES.ORDER_BY("id", NEGATIVE).LIMIT(1).DELETE()) == 1
+        NO FEAR FIRSTS(DB, SALES.ORDER_BY("id", AFFIRMATIVE).SELECT(["id"])) == "1 2 "
+
+COME OVER AND FIND OUT "upsert inserts once, then updates, and increment adds"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE USERS = DATABASE.TABLE("users")
+        STAY HERE DEE = USERS.WHERE("name", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT("dee"))
+        REPEAT VISITS in [1, 7]
+            NO FEAR AFFECTED(DB, USERS.UPSERT([DATABASE.ASSIGN("name", DATABASE.CELL.TEXT("dee")), DATABASE.ASSIGN("visits", DATABASE.CELL.NUMBER(VISITS))], ["name"], ["visits"])) == 1
+        NO FEAR NUMBER(DB, USERS.COUNT()) == 4 && FIRSTS(DB, DEE.SELECT(["visits"])) == "7 "
+        NO FEAR AFFECTED(DB, USERS.UPSERT([DATABASE.ASSIGN("name", DATABASE.CELL.TEXT("dee"))], ["name"], [])) == 0
+        NO FEAR AFFECTED(DB, DEE.INCREMENT("visits", 3)) == 1 && AFFECTED(DB, DEE.INCREMENT("visits", -1)) == 1
+        NO FEAR FIRSTS(DB, DEE.SELECT(["visits"])) == "9 "
