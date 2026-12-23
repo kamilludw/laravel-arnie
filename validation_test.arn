@@ -2,6 +2,12 @@ I HAVE DETAILED FILES LARAVEL.HTTP
 
 I HAVE DETAILED FILES LARAVEL.VALIDATION
 
+LEARN IT WELL TEXT_IN(DATA: bytes) string
+    STAY HERE TEXT = string.decode(DATA)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK "not text"
+    TAKE IT BACK TEXT
+
 LEARN IT WELL TITLE() [VALIDATION.CHECK]
     TAKE IT BACK [VALIDATION.CHECK(FIELD = "title", RULES = [VALIDATION.RULE.REQUIRED, VALIDATION.RULE.STRING, VALIDATION.RULE.MAX(5)])]
 
@@ -58,10 +64,10 @@ COME OVER AND FIND OUT "failure response is 422 with every field"
     STAY HERE ERRORS = VALIDATION.VALIDATE(HTTP.INPUT("/", "application/json", "\{\"size\":\"x\"\}"), CHECKS)
     STAY HERE RESPONSE = VALIDATION.FAILED(ERRORS)
     NO FEAR RESPONSE.STATUS == 422
-    NO FEAR RESPONSE.BODY == "\{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"title is required.\"],\"size\":[\"size must be a whole number.\"]\}\}"
+    NO FEAR TEXT_IN(RESPONSE.BODY) == "\{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"title is required.\"],\"size\":[\"size must be a whole number.\"]\}\}"
 
 COME OVER AND FIND OUT "a single failed field is summarised in the singular"
-    NO FEAR string.hasPrefix(VALIDATION.FAILED(VALIDATION.VALIDATE(HTTP.INPUT("/", "", ""), TITLE())).BODY, "\{\"message\":\"1 field needs attention.\"")
+    NO FEAR string.hasPrefix(TEXT_IN(VALIDATION.FAILED(VALIDATION.VALIDATE(HTTP.INPUT("/", "", ""), TITLE())).BODY), "\{\"message\":\"1 field needs attention.\"")
 
 COME OVER AND FIND OUT "EMAIL accepts one bare address"
     NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":\"a.b+c@example.com\"\}") == "ok"
@@ -81,3 +87,23 @@ COME OVER AND FIND OUT "MAX_BYTES counts UTF-8 bytes, not characters"
 COME OVER AND FIND OUT "PRINTABLE refuses control characters"
     NO FEAR ONE([VALIDATION.RULE.PRINTABLE], "\{\"x\":\"a b\"\}") == "ok"
     NO FEAR ONE([VALIDATION.RULE.PRINTABLE], "\{\"x\":\"a\\nb\"\}") == "x must not contain control characters."
+
+LEARN IT WELL FILE_PROBLEMS(NAME: string, TYPE: string, DATA: string) string
+    STAY HERE FILES = {"doc": HTTP.UPLOAD(NAME = NAME, TYPE = TYPE, DATA = bytes.encode(DATA))}
+    TAKE IT BACK PROBLEMS_OF(VALIDATION.CHECK_FILE(FILES, VALIDATION.FILE_CHECK(FIELD = "doc", TYPES = ["image/png", "text/plain"], MAX_BYTES = 3)))
+
+LEARN IT WELL PROBLEMS_OF(FAILURES: [VALIDATION.FAILURE]) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT ITEM in FAILURES
+        OUT = list.append(OUT, "{ITEM.FIELD}: {string.join(ITEM.MESSAGES, " ")}")
+    TAKE IT BACK string.join(OUT, "|")
+
+COME OVER AND FIND OUT "files are checked for presence, type, size and name"
+    NO FEAR FILE_PROBLEMS("a", "text/plain", "abc") == ""
+    NO FEAR FILE_PROBLEMS("a", "application/pdf", "abcd") == "doc: doc must be of type image/png, text/plain. doc must be at most 3 bytes."
+    LIQUID METAL LONG = "é"
+    REPEAT string.length(LONG) < 255
+        LONG = "{LONG}é"
+    NO FEAR FILE_PROBLEMS(LONG, "text/plain", "") == "" && FILE_PROBLEMS("{LONG}é", "text/plain", "") == "doc: doc must have a name of at most 255 characters."
+    LIQUID METAL NONE: {string: HTTP.UPLOAD} = {}
+    NO FEAR PROBLEMS_OF(VALIDATION.CHECK_FILE(NONE, VALIDATION.FILE_CHECK(FIELD = "doc", TYPES = [], MAX_BYTES = 3))) == "doc: doc is required."

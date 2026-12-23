@@ -8,13 +8,18 @@ I HAVE DETAILED FILES LARAVEL.MAIL
 
 I HAVE DETAILED FILES LARAVEL.QUEUE
 
+I HAVE DETAILED FILES LARAVEL.STORAGE
+
 # Where the latest message ends up.
 LEARN IT WELL LETTERBOX() string
     TAKE IT BACK "build/app_test.eml"
 
+LEARN IT WELL FILES() STORAGE.DISK
+    TAKE IT BACK STORAGE.DISK(ROOT = "build/app_test_files")
+
 # Run every job that is due and return how many there were.
 DO IT LEARN IT WELL WORKED(DB: int, LETTERS: string) int
-    STAY HERE OPTIONS = APP.WORKER(KEY = "test key", URL = "https://app.test", MAILER = MAIL.MAILER.FILE(LETTERS), MAIL_FROM = "app@app.test")
+    STAY HERE OPTIONS = APP.WORKER(KEY = "test key", URL = "https://app.test", MAILER = MAIL.MAILER.FILE(LETTERS), MAIL_FROM = "app@app.test", FILES = FILES())
     LIQUID METAL COUNT = 0
     REPEAT
         STAY HERE FOUND, ERR = APP.WORK_ONE(DB, OPTIONS, ["default"])
@@ -49,9 +54,12 @@ DO IT LEARN IT WELL LINK_TO(DB: int, TO: string) string
     TAKE IT BACK ""
 
 DO IT LEARN IT WELL EXCHANGE(DB: int, METHOD: string, TARGET: string, HEADERS: string, BODY: string) string
+    TAKE IT BACK EXCHANGE_OF(DB, METHOD, TARGET, HEADERS, "application/json", BODY)
+
+DO IT LEARN IT WELL EXCHANGE_OF(DB: int, METHOD: string, TARGET: string, HEADERS: string, TYPE: string, BODY: string) string
     STAY HERE SIZE = bytes.length(bytes.encode(BODY))
-    STAY HERE WIRE = "{METHOD} {TARGET} HTTP/1.1\r\nHost: t\r\n{HEADERS}Content-Type: application/json\r\nContent-Length: {SIZE}\r\n\r\n{BODY}"
-    STAY HERE OPTIONS = APP.CONFIG(COST = 4, SECURE = AFFIRMATIVE, TRUST_PROXY = AFFIRMATIVE, KEY = "test key")
+    STAY HERE WIRE = "{METHOD} {TARGET} HTTP/1.1\r\nHost: t\r\n{HEADERS}Content-Type: {TYPE}\r\nContent-Length: {SIZE}\r\n\r\n{BODY}"
+    STAY HERE OPTIONS = APP.CONFIG(COST = 4, SECURE = AFFIRMATIVE, TRUST_PROXY = AFFIRMATIVE, KEY = "test key", FILES = FILES())
     STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, DO IT(PATH: string, ID: int) bytes => APP.HANDLE(DB, OPTIONS, PATH, ID))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK "recorder failed"
@@ -514,7 +522,7 @@ COME OVER AND FIND OUT "every migration can be undone"
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         NO FEAR READY(DB)
-        NO FEAR UNDONE(DB) == 16
+        NO FEAR UNDONE(DB) == 17
         NO FEAR SESSIONS(DB) == -1
         NO FEAR READY(DB)
 
@@ -750,3 +758,102 @@ COME OVER AND FIND OUT "the schedule queues the cleanup, which deletes only what
         STAY HERE LISTED = ARTISAN(DB, "schedule:list")
         NO FEAR string.search(LISTED, "0 * * * *  cleanup.expired  next 20") != NO CHANCE && string.search(LISTED, "never") == NO CHANCE
         NO FEAR string.hasPrefix(ARTISAN(DB, "schedule:run"), "ok Jobs queued: ") && string.hasPrefix(ARTISAN(DB, "schedule:x"), "no Usage")
+
+DO IT LEARN IT WELL UPLOADED(DB: int, TARGET: string, HEADERS: string, NAME: string, DATA: string) string
+    STAY HERE BODY = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{NAME}\"\r\n\r\n{DATA}\r\n--b--\r\n"
+    TAKE IT BACK BRIEF(EXCHANGE_OF(DB, "POST", TARGET, HEADERS, "multipart/form-data; boundary=b", BODY))
+
+# How many of the attachments still have their file, and how many attachments there are.
+DO IT LEARN IT WELL KEPT_FILES(DB: int, PATHS: [string]) string
+    LIQUID METAL FOUND = 0
+    REPEAT PATH in PATHS
+        WHAT IF THIS IS A DREAM STORAGE.EXISTS(FILES(), PATH)
+            FOUND += 1
+    TAKE IT BACK "{FOUND}/{list.length(PATHS_OF(DB))}"
+
+DO IT LEARN IT WELL PATHS_OF(DB: int) [string]
+    LIQUID METAL OUT: [string] = []
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("attachments").SELECT(["path"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK ["failed"]
+    REPEAT ROW in ROWS
+        STAY HERE CELL = ROW.CELLS[0]
+        HOW DO I LOOK CELL
+            TEXT(PATH)
+                OUT = list.append(OUT, PATH)
+            NUMBER(_)
+                OUT = list.append(OUT, "number")
+            NIL
+                OUT = list.append(OUT, "nil")
+    TAKE IT BACK OUT
+
+COME OVER AND FIND OUT "files are attached to a task, listed, downloaded and deleted"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        NO FEAR WORKED(DB, LETTERBOX()) == 1 && string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"x\"\}"), "201")
+        NO FEAR CALL(DB, "GET", "/tasks/1/attachments", ME, "") == "200 \{\"data\":[]\}"
+        STAY HERE ONE = "\{\"id\":1,\"name\":\"Żółw.txt\",\"type\":\"text/plain\",\"size\":3\}"
+        STAY HERE TWO = "\{\"id\":2,\"name\":\"passwd\",\"type\":\"image/gif\",\"size\":6\}"
+        NO FEAR UPLOADED(DB, "/tasks/1/attachments", ME, "Żółw.txt", "one") == "201 \{\"data\":{ONE}\}"
+        NO FEAR UPLOADED(DB, "/tasks/1/attachments", ME, "../../etc/passwd", "GIF89a") == "201 \{\"data\":{TWO}\}"
+        NO FEAR CALL(DB, "GET", "/tasks/1/attachments", ME, "") == "200 \{\"data\":[{ONE},{TWO}]\}"
+        STAY HERE RAW = EXCHANGE(DB, "GET", "/tasks/1/attachments/1", ME, "")
+        NO FEAR BRIEF(RAW) == "200 one" && HEADER_IN(RAW, "Content-Type") == "text/plain" && HEADER_IN(RAW, "X-Content-Type-Options") == "nosniff" && HEADER_IN(RAW, "Cache-Control") == "no-store"
+        NO FEAR HEADER_IN(RAW, "Content-Disposition") == "attachment; filename*=UTF-8''%C5%BB%C3%B3%C5%82w.txt"
+        STAY HERE PATHS = PATHS_OF(DB)
+        NO FEAR KEPT_FILES(DB, PATHS) == "2/2" && string.hasPrefix(PATHS[1], "attachments/") && string.search(PATHS[1], "passwd") == NO CHANCE
+        NO FEAR CALL(DB, "DELETE", "/tasks/1/attachments/1", ME, "") == "204 " && string.hasPrefix(CALL(DB, "GET", "/tasks/1/attachments/1", ME, ""), "404")
+        NO FEAR string.hasPrefix(CALL(DB, "DELETE", "/tasks/1/attachments/1", ME, ""), "404")
+        # The file goes with the next job, so a crash cannot leave it behind.
+        NO FEAR KEPT_FILES(DB, PATHS) == "2/1" && WORKED(DB, LETTERBOX()) == 1 && KEPT_FILES(DB, PATHS) == "1/1"
+        NO FEAR CALL(DB, "DELETE", "/tasks/1", ME, "") == "204 " && WORKED(DB, LETTERBOX()) == 1 && KEPT_FILES(DB, PATHS) == "0/0"
+
+COME OVER AND FIND OUT "uploads are checked"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE ALL = "/tasks/1/attachments"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"x\"\}"), "201")
+        NO FEAR string.search(CALL(DB, "POST", ALL, ME, "\{\"file\":\"x\"\}"), "file is required.") != NO CHANCE
+        NO FEAR string.search(UPLOADED(DB, ALL, ME, "", ""), "file is required.") != NO CHANCE
+        NO FEAR string.search(UPLOADED(DB, ALL, ME, "a.png", "PK\0"), "file must be of type") != NO CHANCE
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 20
+            NO FEAR string.hasPrefix(UPLOADED(DB, ALL, ME, "a", "x"), "201")
+            COUNT += 1
+        NO FEAR string.search(UPLOADED(DB, ALL, ME, "a", "x"), "A task can have at most 20 files.") != NO CHANCE
+        STAY HERE PATHS = PATHS_OF(DB)
+        NO FEAR KEPT_FILES(DB, PATHS) == "20/20" && CALL(DB, "DELETE", "/tasks/1", ME, "") == "204 "
+        NO FEAR WORKED(DB, LETTERBOX()) == 21 && KEPT_FILES(DB, PATHS) == "0/0"
+
+COME OVER AND FIND OUT "attachments follow the rules of their task"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE OTHER = MEMBER(DB, "other@example.com")
+        STAY HERE ALL = "/tasks/1/attachments"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"x\"\}"), "201") && string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"y\"\}"), "201")
+        NO FEAR string.hasPrefix(UPLOADED(DB, ALL, ME, "a", "x"), "201")
+        REPEAT WHO in [ME, OTHER]
+            LIQUID METAL TARGET = "/tasks/2/attachments/1"
+            WHAT IF THIS IS A DREAM WHO == OTHER
+                TARGET = "/tasks/1/attachments/1"
+                NO FEAR string.hasPrefix(CALL(DB, "GET", ALL, WHO, ""), "404") && string.hasPrefix(UPLOADED(DB, ALL, WHO, "a", "x"), "404")
+            NO FEAR string.hasPrefix(CALL(DB, "GET", TARGET, WHO, ""), "404") && string.hasPrefix(CALL(DB, "DELETE", TARGET, WHO, ""), "404")
+        STAY HERE READER = BEARER_WITH(DB, ME, "tasks:read")
+        STAY HERE WRITER = BEARER_WITH(DB, ME, "tasks:write")
+        NO FEAR string.hasPrefix(UPLOADED(DB, ALL, READER, "a", "x"), "403") && string.hasPrefix(CALL(DB, "DELETE", "{ALL}/1", READER, ""), "403")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", ALL, WRITER, ""), "403") && string.hasPrefix(CALL(DB, "GET", "{ALL}/1", WRITER, ""), "403")
+        NO FEAR CALL(DB, "GET", "{ALL}/1", READER, "") == "200 x"
+        NO FEAR string.hasPrefix(UPLOADED(DB, ALL, "{string.split(ME, "\r\n")[0]}\r\n", "a", "x"), "419")
+        NO FEAR CALL(DB, "DELETE", "/tasks/1", WRITER, "") == "204 " && WORKED(DB, LETTERBOX()) == 3

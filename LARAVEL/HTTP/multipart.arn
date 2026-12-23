@@ -1,0 +1,155 @@
+## A file from a multipart form. NAME is the sender's name for it without directories, never
+## empty, and must not become a path. TYPE is what the content looks like, whatever the
+## sender said.
+TURN IT ON WHAT'S IN THIS UPLOAD
+    NAME: string
+    TYPE: string
+    DATA: bytes
+
+# FILE is the name of a file as sent, empty when none was chosen, absent for a field.
+WHAT'S IN THIS PART
+    NAME: string
+    FILE: string?
+    DATA: bytes
+
+# Whether DATA is text without control characters other than white space.
+LEARN IT WELL IS_TEXT(DATA: bytes) bool
+    STAY HERE TEXT = string.decode(DATA)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    REPEAT CODE in string.codePoints(TEXT)
+        WHAT IF THIS IS A DREAM CODE < 32 && (CODE < 9 || CODE > 13) || CODE == 127
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL STARTS(DATA: bytes, HEX: string) bool
+    STAY HERE MARK = bytes.baseDecode(HEX, "hex")
+    WHAT IF THIS IS A DREAM MARK == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK bytes.hasPrefix(DATA, MARK)
+
+## The media type that DATA begins like. All text is text/plain, HTML and SVG too, so
+## nothing here is safe to show as a page.
+TURN IT ON LEARN IT WELL TYPE_OF(DATA: bytes) string
+    WHAT IF THIS IS A DREAM STARTS(DATA, "89504e470d0a1a0a")
+        TAKE IT BACK "image/png"
+    WHAT IF THIS IS A DREAM STARTS(DATA, "ffd8ff")
+        TAKE IT BACK "image/jpeg"
+    WHAT IF THIS IS A DREAM bytes.hasPrefix(DATA, bytes.encode("GIF87a")) || bytes.hasPrefix(DATA, bytes.encode("GIF89a"))
+        TAKE IT BACK "image/gif"
+    WHAT IF THIS IS A DREAM bytes.length(DATA) >= 12 && bytes.hasPrefix(DATA, bytes.encode("RIFF"))
+        WHAT IF THIS IS A DREAM bytes.slice(DATA, 8, 12) == bytes.encode("WEBP")
+            TAKE IT BACK "image/webp"
+    WHAT IF THIS IS A DREAM bytes.hasPrefix(DATA, bytes.encode("%PDF-"))
+        TAKE IT BACK "application/pdf"
+    WHAT IF THIS IS A DREAM STARTS(DATA, "504b0304")
+        TAKE IT BACK "application/zip"
+    WHAT IF THIS IS A DREAM IS_TEXT(DATA)
+        TAKE IT BACK "text/plain"
+    TAKE IT BACK "application/octet-stream"
+
+LEARN IT WELL BOUNDARY_IN(CONTENT_TYPE: string) string
+    STAY HERE TYPE = string.parseMediaType(CONTENT_TYPE)
+    WHAT IF THIS IS A DREAM MEDIA_TYPE(CONTENT_TYPE) != "multipart/form-data"
+        TAKE IT BACK ""
+    LIQUID METAL AT = 1
+    REPEAT AT < list.length(TYPE)
+        WHAT IF THIS IS A DREAM TYPE[AT] == "boundary"
+            TAKE IT BACK TYPE[AT + 1]
+        AT += 2
+    TAKE IT BACK ""
+
+# The part that a Content-Disposition value announces.
+LEARN IT WELL ANNOUNCED(DISPOSITION: string, DATA: bytes) PART?
+    REPEAT CODE in string.codePoints(DISPOSITION)
+        WHAT IF THIS IS A DREAM CODE < 32 || CODE == 127
+            TAKE IT BACK NO CHANCE
+    # Some clients send a quote inside a name as \". A line feed, which cannot be there,
+    # holds its place while the text is cut at the other quotes.
+    STAY HERE PIECES = string.split(string.replace(DISPOSITION, "\\\"", "\n"), "\"")
+    WHAT IF THIS IS A DREAM list.length(PIECES) % 2 == 0
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL NAME = ""
+    LIQUID METAL FILE: string? = NO CHANCE
+    LIQUID METAL AT = 0
+    REPEAT AT + 1 < list.length(PIECES)
+        STAY HERE KEY = string.replace(SUPPORT.LOWER(PIECES[AT]), " ", "")
+        STAY HERE TEXT = string.replace(PIECES[AT + 1], "\n", "\"")
+        WHAT IF THIS IS A DREAM AT == 0 && !string.hasPrefix(KEY, "form-data;")
+            TAKE IT BACK NO CHANCE
+        WHAT IF THIS IS A DREAM KEY == "form-data;name=" || KEY == ";name="
+            NAME = TEXT
+        WHAT IF THIS IS A DREAM KEY == "form-data;filename=" || KEY == ";filename="
+            FILE = TEXT
+        AT += 2
+    WHAT IF THIS IS A DREAM NAME == ""
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK PART(NAME = NAME, FILE = FILE, DATA = DATA)
+
+# RAW is what stands between two delimiters: a line break, headers, a blank line, content.
+LEARN IT WELL PART_IN(RAW: bytes) PART?
+    STAY HERE END = bytes.search(RAW, bytes.encode("\r\n\r\n"))
+    WHAT IF THIS IS A DREAM END == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM !bytes.hasPrefix(RAW, bytes.encode("\r\n")) || END > 8192
+        TAKE IT BACK NO CHANCE
+    STAY HERE HEAD = string.decode(bytes.slice(RAW, 0, END))
+    WHAT IF THIS IS A DREAM HEAD == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    REPEAT LINE in string.split(HEAD, "\r\n")
+        STAY HERE HALVES = string.cut(LINE, ":")
+        WHAT IF THIS IS A DREAM list.length(HALVES) == 2
+            WHAT IF THIS IS A DREAM SUPPORT.LOWER(HALVES[0]) == "content-disposition"
+                TAKE IT BACK ANNOUNCED(HALVES[1], bytes.slice(RAW, END + 4, bytes.length(RAW)))
+    TAKE IT BACK NO CHANCE
+
+# The parts of a multipart form, in order. Empty for other content types and when anything
+# is malformed or cut short, as with JSON. arnie's ioMultipart refuses the names of files
+# that are not ASCII, which browsers send as they are.
+LEARN IT WELL PARTS_IN(CONTENT_TYPE: string, BODY: bytes) [PART]
+    STAY HERE BOUNDARY = BOUNDARY_IN(CONTENT_TYPE)
+    WHAT IF THIS IS A DREAM BOUNDARY == ""
+        TAKE IT BACK []
+    # Every delimiter but the first has a line break before it.
+    STAY HERE PIECES = bytes.split(bytes.concat(bytes.encode("\r\n"), BODY), bytes.encode("\r\n--{BOUNDARY}"))
+    LIQUID METAL OUT: [PART] = []
+    LIQUID METAL AT = 1
+    REPEAT AT < list.length(PIECES)
+        WHAT IF THIS IS A DREAM bytes.hasPrefix(PIECES[AT], bytes.encode("--"))
+            TAKE IT BACK OUT
+        STAY HERE ITEM = PART_IN(PIECES[AT])
+        WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+            TAKE IT BACK []
+        WHAT IF THIS IS A DREAM ITEM.FILE == NO CHANCE && string.decode(ITEM.DATA) == NO CHANCE
+            TAKE IT BACK []
+        OUT = list.append(OUT, ITEM)
+        AT += 1
+    TAKE IT BACK []
+
+LEARN IT WELL PART_FIELDS(SEED: {string: FIELD}, PARTS: [PART]) {string: FIELD}
+    LIQUID METAL FIELDS = SEED
+    REPEAT ITEM in PARTS
+        STAY HERE TEXT = string.decode(ITEM.DATA)
+        WHAT IF THIS IS A DREAM ITEM.FILE != NO CHANCE
+            GO ON
+        WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+            FIELDS = map.put(FIELDS, ITEM.NAME, FIELD(VALUE = TEXT_VALUE(ITEM.NAME, TEXT)))
+    TAKE IT BACK FIELDS
+
+LEARN IT WELL LAST_OF(PATH: string, SEPARATOR: string) string
+    STAY HERE PIECES = string.split(PATH, SEPARATOR)
+    TAKE IT BACK PIECES[list.length(PIECES) - 1]
+
+LEARN IT WELL PART_FILES(PARTS: [PART]) {string: UPLOAD}
+    LIQUID METAL FILES: {string: UPLOAD} = {}
+    REPEAT ITEM in PARTS
+        STAY HERE SENT = ITEM.FILE
+        WHAT IF THIS IS A DREAM SENT == NO CHANCE
+            GO ON
+        WHAT IF THIS IS A DREAM SENT == ""
+            GO ON
+        LIQUID METAL NAME = string.trim(LAST_OF(LAST_OF(SENT, "/"), "\\"))
+        WHAT IF THIS IS A DREAM NAME == ""
+            NAME = "file"
+        FILES = map.put(FILES, ITEM.NAME, UPLOAD(NAME = NAME, TYPE = TYPE_OF(ITEM.DATA), DATA = ITEM.DATA))
+    TAKE IT BACK FILES

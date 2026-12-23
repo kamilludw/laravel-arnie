@@ -2,4 +2,4 @@ I HAVE DETAILED FILES LARAVEL.BLUEPRINT
 
 ## The models of the application. Run `make models` after a change.
 TURN IT ON LEARN IT WELL MODELS() [BLUEPRINT.PLAN]
-    TAKE IT BACK [BLUEPRINT.DEFINE("task", "tasks", [BLUEPRINT.WHOLE("user_id").HIDDEN(), BLUEPRINT.TEXT("title"), BLUEPRINT.FLAG("done")])]
+    TAKE IT BACK [BLUEPRINT.DEFINE("task", "tasks", [BLUEPRINT.WHOLE("user_id").HIDDEN(), BLUEPRINT.TEXT("title"), BLUEPRINT.FLAG("done")]), BLUEPRINT.DEFINE("attachment", "attachments", [BLUEPRINT.WHOLE("task_id").HIDDEN(), BLUEPRINT.TEXT("path").HIDDEN(), BLUEPRINT.TEXT("name"), BLUEPRINT.TEXT("type"), BLUEPRINT.WHOLE("size")])]

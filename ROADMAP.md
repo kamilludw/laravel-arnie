@@ -4,15 +4,18 @@ What is left of Laravel, in the order the parts depend on each other.
 
 ## Next
 
-1. **File storage and uploads.** Uploads are limited by arnie's 64 KiB request bodies.
-2. **Views:** a Blade-like template compiler with escaping by default.
-3. **Notifications, localisation, broadcasting.**
-4. **Encryption.** Blocked: arnie has no cipher.
-5. **More databases.** Blocked: arnie speaks only SQLite.
+1. **Views:** a Blade-like template compiler with escaping by default.
+2. **Notifications, localisation, broadcasting.**
+3. **Encryption.** Blocked: arnie has no cipher.
+4. **More databases.** Blocked: arnie speaks only SQLite.
 
 ## Left out of the cache
 
 Other stores, `flexible`, `pull`, `many` and `putMany`.
+
+## Left out of file storage
+
+Other disks such as S3, public files with URLs, directories as such, modification times, visibility, several files under one name, image dimensions, and files over 64 KiB, which arnie's requests cannot carry.
 
 ## Left out of mail
 
@@ -36,4 +39,4 @@ Time zones, names of days and months in cron expressions, periods shorter than a
 
 ## Validation rules still missing
 
-`array`, nested fields with `*`, `date`, `url`, `regex`, `unique`, `exists`, `required_if`, `same`, `different`, `between`, `digits`, `file`.
+`array`, nested fields with `*`, `date`, `url`, `regex`, `unique`, `exists`, `required_if`, `same`, `different`, `between`, `digits`.

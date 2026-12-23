@@ -1,0 +1,129 @@
+I HAVE DETAILED FILES LARAVEL.STORAGE
+
+# Runs a check on a disk whose directory does not exist yet. Callbacks cannot be passed on,
+# so checks have names.
+DO IT LEARN IT WELL ON_DISK(CHECK: string) string
+    STAY HERE STATUS, CLEAN_ERR, ERR = ioWithTempDir("build", DO IT(ROOT: string) int => SHOWN(CHECK, OUTCOME(CHECK, "{ROOT}/disk")))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "no directory"
+    WHAT IF THIS IS A DREAM CLEAN_ERR != NO CHANCE
+        TAKE IT BACK "not cleaned"
+    WHAT IF THIS IS A DREAM STATUS != 0
+        TAKE IT BACK "wrong"
+    TAKE IT BACK ""
+
+DO IT LEARN IT WELL OUTCOME(CHECK: string, ROOT: string) string
+    WHAT IF THIS IS A DREAM CHECK == "basics"
+        TAKE IT BACK BASICS(ROOT)
+    WHAT IF THIS IS A DREAM CHECK == "copies"
+        TAKE IT BACK COPIES(ROOT)
+    TAKE IT BACK ESCAPES(ROOT)
+
+DO IT LEARN IT WELL SHOWN(CHECK: string, WRONG: string) int
+    WHAT IF THIS IS A DREAM WRONG == ""
+        TAKE IT BACK 0
+    STAY HERE ERR = ioStdout(bytes.encode("{CHECK} failed at: {WRONG}\n"))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 2
+    TAKE IT BACK 1
+
+LEARN IT WELL DISK(ROOT: string) STORAGE.DISK
+    TAKE IT BACK STORAGE.DISK(ROOT = ROOT)
+
+DO IT LEARN IT WELL READ(ROOT: string, PATH: string) string
+    STAY HERE DATA, ERR = STORAGE.GET(DISK(ROOT), PATH)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM DATA == NO CHANCE
+        TAKE IT BACK "nothing"
+    STAY HERE TEXT = string.decode(DATA)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK "bytes"
+    TAKE IT BACK "<{TEXT}>"
+
+DO IT LEARN IT WELL WROTE(ROOT: string, PATH: string, TEXT: string) bool
+    TAKE IT BACK STORAGE.PUT(DISK(ROOT), PATH, bytes.encode(TEXT)) == NO CHANCE
+
+DO IT LEARN IT WELL NAMES(ROOT: string, DIRECTORY: string) string
+    STAY HERE FOUND, ERR = STORAGE.FILES(DISK(ROOT), DIRECTORY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK string.join(FOUND, ",")
+
+DO IT LEARN IT WELL SIZE_AT(ROOT: string, PATH: string) int
+    STAY HERE SIZE, ERR = STORAGE.SIZE(DISK(ROOT), PATH)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -2
+    WHAT IF THIS IS A DREAM SIZE == NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK SIZE
+
+DO IT LEARN IT WELL BASICS(ROOT: string) string
+    WHAT IF THIS IS A DREAM READ(ROOT, "a/b/c.txt") != "nothing" || NAMES(ROOT, "") != "" || SIZE_AT(ROOT, "a") != -1
+        TAKE IT BACK "empty disk"
+    WHAT IF THIS IS A DREAM STORAGE.DELETE(DISK(ROOT), "a") != NO CHANCE
+        TAKE IT BACK "delete nothing"
+    WHAT IF THIS IS A DREAM !WROTE(ROOT, "a/b/c.txt", "one") || !WROTE(ROOT, "a/b/c.txt", "two!") || !WROTE(ROOT, "-rf é", "")
+        TAKE IT BACK "put"
+    WHAT IF THIS IS A DREAM READ(ROOT, "a/b/c.txt") != "<two!>" || READ(ROOT, "-rf é") != "<>" || SIZE_AT(ROOT, "a/b/c.txt") != 4
+        TAKE IT BACK "get"
+    WHAT IF THIS IS A DREAM READ(ROOT, "a/b") != "nothing" || STORAGE.EXISTS(DISK(ROOT), "a/b") || !STORAGE.EXISTS(DISK(ROOT), "a/b/c.txt")
+        TAKE IT BACK "a directory is no file"
+    WHAT IF THIS IS A DREAM NAMES(ROOT, "") != "-rf é" || NAMES(ROOT, "a") != "" || NAMES(ROOT, "a/b") != "c.txt"
+        TAKE IT BACK "files"
+    WHAT IF THIS IS A DREAM STORAGE.DELETE(DISK(ROOT), "-rf é") != NO CHANCE || READ(ROOT, "-rf é") != "nothing" || READ(ROOT, "a/b/c.txt") != "<two!>"
+        TAKE IT BACK "delete"
+    WHAT IF THIS IS A DREAM STORAGE.DELETE(DISK(ROOT), "a/b") == NO CHANCE || WROTE(ROOT, "a/b", "x") || WROTE(ROOT, "a/b/c.txt/d", "x")
+        TAKE IT BACK "directories stay"
+    TAKE IT BACK ""
+
+COME OVER AND FIND OUT "files are stored, replaced, listed and deleted"
+    NO FEAR ON_DISK("basics") == ""
+
+DO IT LEARN IT WELL COPIES(ROOT: string) string
+    WHAT IF THIS IS A DREAM !WROTE(ROOT, "a", "one") || !WROTE(ROOT, "x", "old")
+        TAKE IT BACK "put"
+    WHAT IF THIS IS A DREAM STORAGE.COPY(DISK(ROOT), "a", "b/c") != NO CHANCE || READ(ROOT, "a") != "<one>" || READ(ROOT, "b/c") != "<one>"
+        TAKE IT BACK "copy"
+    WHAT IF THIS IS A DREAM STORAGE.MOVE(DISK(ROOT), "a", "x") != NO CHANCE || READ(ROOT, "a") != "nothing" || READ(ROOT, "x") != "<one>"
+        TAKE IT BACK "move"
+    WHAT IF THIS IS A DREAM STORAGE.MOVE(DISK(ROOT), "x", "x") != NO CHANCE || READ(ROOT, "x") != "<one>"
+        TAKE IT BACK "move to itself"
+    WHAT IF THIS IS A DREAM STORAGE.COPY(DISK(ROOT), "none", "x") == NO CHANCE || READ(ROOT, "x") != "<one>"
+        TAKE IT BACK "copy nothing"
+    TAKE IT BACK ""
+
+COME OVER AND FIND OUT "files are copied and moved"
+    NO FEAR ON_DISK("copies") == ""
+
+DO IT LEARN IT WELL ESCAPES(ROOT: string) string
+    WHAT IF THIS IS A DREAM ioWrite("{ROOT}/../secret", bytes.encode("s")) == NO CHANCE
+        TAKE IT BACK "the disk exists already"
+    WHAT IF THIS IS A DREAM !WROTE(ROOT, "in", "x") || ioWrite("{ROOT}/../secret", bytes.encode("s")) != NO CHANCE
+        TAKE IT BACK "set-up"
+    REPEAT PATH in ["../secret", "a/../../secret", "./in", "a//b", "/etc/hosts", "", "in/", "a\0", "a\nb", ".."]
+        WHAT IF THIS IS A DREAM READ(ROOT, PATH) != "failed" || WROTE(ROOT, PATH, "x") || STORAGE.DELETE(DISK(ROOT), PATH) == NO CHANCE || STORAGE.EXISTS(DISK(ROOT), PATH)
+            TAKE IT BACK "accepted {PATH}"
+    WHAT IF THIS IS A DREAM NAMES(ROOT, "..") != "failed"
+        TAKE IT BACK "listed the parent"
+    STAY HERE STATUS, _, _, LINK_ERR = ioRun(["/bin/ln", "-s", "../", "{ROOT}/up"], [], 0)
+    WHAT IF THIS IS A DREAM LINK_ERR != NO CHANCE
+        TAKE IT BACK "no link"
+    STAY HERE FILE_STATUS, _, _, FILE_ERR = ioRun(["/bin/ln", "-s", "../secret", "{ROOT}/peek"], [], 0)
+    WHAT IF THIS IS A DREAM FILE_ERR != NO CHANCE
+        TAKE IT BACK "no link"
+    WHAT IF THIS IS A DREAM STATUS != 0 || FILE_STATUS != 0
+        TAKE IT BACK "no link"
+    WHAT IF THIS IS A DREAM READ(ROOT, "up/secret") != "nothing" || READ(ROOT, "peek") != "nothing" || WROTE(ROOT, "up/new", "x") || WROTE(ROOT, "up/new/deep", "x")
+        TAKE IT BACK "followed a link"
+    WHAT IF THIS IS A DREAM STORAGE.DELETE(DISK(ROOT), "up/secret") != NO CHANCE || NAMES(ROOT, "") != "in" || NAMES(ROOT, "up") != ""
+        TAKE IT BACK "followed a link"
+    STAY HERE KEPT, KEPT_ERR = ioRead("{ROOT}/../secret")
+    WHAT IF THIS IS A DREAM KEPT_ERR != NO CHANCE
+        TAKE IT BACK "deleted through a link"
+    WHAT IF THIS IS A DREAM KEPT != bytes.encode("s")
+        TAKE IT BACK "changed through a link"
+    TAKE IT BACK ""
+
+COME OVER AND FIND OUT "no path or link leads out of the disk"
+    NO FEAR ON_DISK("escapes") == ""

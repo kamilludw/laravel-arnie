@@ -1,0 +1,142 @@
+## Files below the directory ROOT, which only this application may change. It is created
+## when needed. Paths are relative, with slashes. One that is malformed or tries to leave
+## the disk is a Path error, and links below ROOT are never followed.
+TURN IT ON WHAT'S IN THIS DISK
+    ROOT: string
+
+LEARN IT WELL IS_INSIDE(PATH: string) bool
+    REPEAT CODE in string.codePoints(PATH)
+        WHAT IF THIS IS A DREAM CODE < 32 || CODE == 127
+            TAKE IT BACK NEGATIVE
+    REPEAT NAME in string.split(PATH, "/")
+        WHAT IF THIS IS A DREAM NAME == "" || NAME == "." || NAME == ".."
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+# What is at PATH: file, directory, link or other, "" for nothing and "blocked" when
+# something other than a directory is on the way there. arnie does not tell nothing from
+# a directory it may not read.
+DO IT LEARN IT WELL KIND_OF(ON: DISK, PATH: string) string
+    LIQUID METAL AT = ON.ROOT
+    LIQUID METAL KIND = "directory"
+    REPEAT NAME in string.split(PATH, "/")
+        WHAT IF THIS IS A DREAM KIND != "directory"
+            TAKE IT BACK "blocked"
+        AT = "{AT}/{NAME}"
+        STAY HERE FOUND, ERR = ioKind(AT)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK ""
+        KIND = FOUND
+    TAKE IT BACK KIND
+
+# arnie can neither create directories nor delete files, so the tools of macOS do.
+DO IT LEARN IT WELL RUN(COMMAND: [string]) IoError?
+    STAY HERE STATUS, _, _, ERR = ioRunTimed(COMMAND, [], 0, 10000)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK ERR
+    WHAT IF THIS IS A DREAM STATUS != 0
+        TAKE IT BACK IoError.Write
+    TAKE IT BACK NO CHANCE
+
+DO IT LEARN IT WELL PREPARE(ON: DISK, PATH: string) IoError?
+    STAY HERE HALVES = string.cutLast(PATH, "/")
+    WHAT IF THIS IS A DREAM list.length(HALVES) == 2
+        STAY HERE KIND = KIND_OF(ON, HALVES[0])
+        WHAT IF THIS IS A DREAM KIND == "directory"
+            TAKE IT BACK NO CHANCE
+        WHAT IF THIS IS A DREAM KIND != ""
+            TAKE IT BACK IoError.Path
+        TAKE IT BACK RUN(["/bin/mkdir", "-p", "--", "{ON.ROOT}/{HALVES[0]}"])
+    STAY HERE _, ERR = ioKind(ON.ROOT)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK RUN(["/bin/mkdir", "-p", "--", ON.ROOT])
+
+## Store a file, replacing the one at PATH, and create the directories it needs. Readers
+## see the old content or the new, never a part. Only the user of this process can read it.
+TURN IT ON DO IT LEARN IT WELL PUT(ON: DISK, PATH: string, DATA: bytes) IoError?
+    WHAT IF THIS IS A DREAM !IS_INSIDE(PATH)
+        TAKE IT BACK IoError.Path
+    STAY HERE PREPARE_ERR = PREPARE(ON, PATH)
+    WHAT IF THIS IS A DREAM PREPARE_ERR != NO CHANCE
+        TAKE IT BACK PREPARE_ERR
+    TAKE IT BACK ioReplace("{ON.ROOT}/{PATH}", DATA)
+
+## Read a file, absent when there is none.
+TURN IT ON DO IT LEARN IT WELL GET(ON: DISK, PATH: string) (bytes?, IoError?)
+    WHAT IF THIS IS A DREAM !IS_INSIDE(PATH)
+        TAKE IT BACK NO CHANCE, IoError.Path
+    WHAT IF THIS IS A DREAM KIND_OF(ON, PATH) != "file"
+        TAKE IT BACK NO CHANCE, NO CHANCE
+    STAY HERE DATA, ERR = ioRead("{ON.ROOT}/{PATH}")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE, ERR
+    TAKE IT BACK DATA, NO CHANCE
+
+## Whether there is a file at PATH.
+TURN IT ON DO IT LEARN IT WELL EXISTS(ON: DISK, PATH: string) bool
+    WHAT IF THIS IS A DREAM !IS_INSIDE(PATH)
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK KIND_OF(ON, PATH) == "file"
+
+## The size of a file in bytes, absent when there is none.
+TURN IT ON DO IT LEARN IT WELL SIZE(ON: DISK, PATH: string) (int?, IoError?)
+    WHAT IF THIS IS A DREAM !IS_INSIDE(PATH)
+        TAKE IT BACK NO CHANCE, IoError.Path
+    WHAT IF THIS IS A DREAM KIND_OF(ON, PATH) != "file"
+        TAKE IT BACK NO CHANCE, NO CHANCE
+    STAY HERE COUNT, ERR = ioSize("{ON.ROOT}/{PATH}")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE, ERR
+    TAKE IT BACK COUNT, NO CHANCE
+
+## Delete a file. An absent one is no error, a directory is.
+TURN IT ON DO IT LEARN IT WELL DELETE(ON: DISK, PATH: string) IoError?
+    WHAT IF THIS IS A DREAM !IS_INSIDE(PATH)
+        TAKE IT BACK IoError.Path
+    STAY HERE KIND = KIND_OF(ON, PATH)
+    WHAT IF THIS IS A DREAM KIND == "" || KIND == "blocked"
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM KIND != "file"
+        TAKE IT BACK IoError.Path
+    TAKE IT BACK RUN(["/bin/rm", "-f", "--", "{ON.ROOT}/{PATH}"])
+
+## Copy a file. An absent one is an error.
+TURN IT ON DO IT LEARN IT WELL COPY(ON: DISK, FROM: string, TO: string) IoError?
+    STAY HERE DATA, ERR = GET(ON, FROM)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK ERR
+    WHAT IF THIS IS A DREAM DATA == NO CHANCE
+        TAKE IT BACK IoError.Open
+    TAKE IT BACK PUT(ON, TO, DATA)
+
+## Move a file. It is in both places for a moment, and stays so when this is interrupted.
+TURN IT ON DO IT LEARN IT WELL MOVE(ON: DISK, FROM: string, TO: string) IoError?
+    STAY HERE ERR = COPY(ON, FROM, TO)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE || FROM == TO
+        TAKE IT BACK ERR
+    TAKE IT BACK DELETE(ON, FROM)
+
+## The names of the files right in DIRECTORY, sorted, or in the root when it is empty. None
+## when there is no such directory.
+TURN IT ON DO IT LEARN IT WELL FILES(ON: DISK, DIRECTORY: string) ([string], IoError?)
+    LIQUID METAL PLACE = ON.ROOT
+    LIQUID METAL PREFIX = ""
+    WHAT IF THIS IS A DREAM DIRECTORY != ""
+        WHAT IF THIS IS A DREAM !IS_INSIDE(DIRECTORY)
+            TAKE IT BACK [], IoError.Path
+        WHAT IF THIS IS A DREAM KIND_OF(ON, DIRECTORY) != "directory"
+            TAKE IT BACK [], NO CHANCE
+        PLACE = "{ON.ROOT}/{DIRECTORY}"
+        PREFIX = "{DIRECTORY}/"
+    STAY HERE _, ROOT_ERR = ioKind(ON.ROOT)
+    WHAT IF THIS IS A DREAM ROOT_ERR != NO CHANCE
+        TAKE IT BACK [], NO CHANCE
+    STAY HERE NAMES, ERR = ioDirectory(PLACE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK [], ERR
+    LIQUID METAL OUT: [string] = []
+    REPEAT NAME in NAMES
+        WHAT IF THIS IS A DREAM KIND_OF(ON, "{PREFIX}{NAME}") == "file"
+            OUT = list.append(OUT, NAME)
+    TAKE IT BACK OUT, NO CHANCE

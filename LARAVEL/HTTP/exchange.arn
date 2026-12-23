@@ -12,6 +12,7 @@ TURN IT ON WHAT'S IN THIS REQUEST
     CLIENT: string
     COOKIES: {string: string}
     INPUT: {string: FIELD}
+    FILES: {string: UPLOAD}
 
 ## A response header.
 TURN IT ON WHAT'S IN THIS HEADER
@@ -22,7 +23,7 @@ TURN IT ON WHAT'S IN THIS HEADER
 TURN IT ON WHAT'S IN THIS RESPONSE
     STATUS: int
     HEADERS: [HEADER]
-    BODY: string
+    BODY: bytes
 
 ## A cookie for the whole site. MAX_AGE counts seconds and zero deletes it.
 TURN IT ON WHAT'S IN THIS COOKIE
@@ -34,11 +35,19 @@ TURN IT ON WHAT'S IN THIS COOKIE
 
 ## Respond with JSON text.
 TURN IT ON LEARN IT WELL JSON(STATUS: int, BODY: string) RESPONSE
-    TAKE IT BACK RESPONSE(STATUS = STATUS, HEADERS = [HEADER(NAME = "Content-Type", VALUE = "application/json")], BODY = BODY)
+    TAKE IT BACK RESPONSE(STATUS = STATUS, HEADERS = [HEADER(NAME = "Content-Type", VALUE = "application/json")], BODY = bytes.encode(BODY))
 
 ## Respond 204.
 TURN IT ON LEARN IT WELL NO_CONTENT() RESPONSE
-    TAKE IT BACK RESPONSE(STATUS = 204, HEADERS = [], BODY = "")
+    TAKE IT BACK RESPONSE(STATUS = 204, HEADERS = [], BODY = bytes.encode(""))
+
+## Respond with a file for the browser to save under NAME, never to show as a page. Absent
+## when NAME is empty or has control characters.
+TURN IT ON LEARN IT WELL DOWNLOAD(NAME: string, TYPE: string, DATA: bytes) RESPONSE?
+    STAY HERE DISPOSITION = SUPPORT.ATTACHMENT_HEADER(NAME)
+    WHAT IF THIS IS A DREAM DISPOSITION == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK RESPONSE(STATUS = 200, HEADERS = [HEADER(NAME = "Content-Type", VALUE = TYPE), HEADER(NAME = "Content-Disposition", VALUE = DISPOSITION), HEADER(NAME = "X-Content-Type-Options", VALUE = "nosniff")], BODY = DATA)
 
 ## Respond with an error status and a JSON message.
 TURN IT ON LEARN IT WELL ABORT(STATUS: int, MESSAGE: string) RESPONSE
@@ -94,7 +103,7 @@ DO IT LEARN IT WELL HEADERS_OF(ID: int, NAMES: [string]) ([string], IoError?)
 ## Read the current server exchange into a REQUEST. Set TRUST_PROXY only when every
 ## request arrives through a proxy that sends one X-Forwarded-For line, client last.
 TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: bool) (REQUEST, IoError?)
-    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", COOKIES = {}, INPUT = {})
+    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", COOKIES = {}, INPUT = {}, FILES = {})
     STAY HERE METHOD, METHOD_ERR = ioHttpMethod(ID)
     WHAT IF THIS IS A DREAM METHOD_ERR != NO CHANCE
         TAKE IT BACK BLANK, METHOD_ERR
@@ -112,11 +121,12 @@ TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: boo
     WHAT IF THIS IS A DREAM CSRF == ""
         CSRF = HEADERS[5]
     STAY HERE PATH = string.split(TARGET, "?")[0]
-    TAKE IT BACK REQUEST(METHOD = METHOD, TARGET = TARGET, PATH = PATH, TOKEN = BEARER(HEADERS[1]), CSRF = CSRF, CLIENT = CLIENT_ADDRESS(HEADERS[3], TRUST_PROXY), COOKIES = COOKIES(HEADERS[2]), INPUT = INPUT(TARGET, HEADERS[0], TEXT)), NO CHANCE
+    STAY HERE PARTS = PARTS_IN(HEADERS[0], BODY)
+    TAKE IT BACK REQUEST(METHOD = METHOD, TARGET = TARGET, PATH = PATH, TOKEN = BEARER(HEADERS[1]), CSRF = CSRF, CLIENT = CLIENT_ADDRESS(HEADERS[3], TRUST_PROXY), COOKIES = COOKIES(HEADERS[2]), INPUT = PART_FIELDS(INPUT(TARGET, HEADERS[0], TEXT), PARTS), FILES = PART_FILES(PARTS)), NO CHANCE
 
 # Checked as one block first: a header that fails halfway would leave earlier ones sent.
 LEARN IT WELL IS_SENDABLE(RESPONSE_OF: RESPONSE) bool
-    WHAT IF THIS IS A DREAM bytes.length(bytes.encode(RESPONSE_OF.BODY)) > 65536
+    WHAT IF THIS IS A DREAM bytes.length(RESPONSE_OF.BODY) > 65536
         TAKE IT BACK NEGATIVE
     REPEAT ITEM in RESPONSE_OF.HEADERS
         REPEAT POINT in string.codePoints(ITEM.VALUE)
@@ -142,7 +152,7 @@ DO IT LEARN IT WELL SEND_HEAD(ID: int, RESPONSE_OF: RESPONSE) IoError?
 TURN IT ON DO IT LEARN IT WELL SEND(ID: int, RESPONSE_OF: RESPONSE) bytes
     STAY HERE ERR = SEND_HEAD(ID, RESPONSE_OF)
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
-        TAKE IT BACK bytes.encode(RESPONSE_OF.BODY)
+        TAKE IT BACK RESPONSE_OF.BODY
     SUPPORT.REPORT("response refused", "status {RESPONSE_OF.STATUS}")
     STAY HERE _, STATUS_ERR = ioHttpStatus(ID, 500)
     WHAT IF THIS IS A DREAM STATUS_ERR != NO CHANCE

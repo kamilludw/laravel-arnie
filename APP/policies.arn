@@ -1,10 +1,11 @@
 I HAVE DETAILED FILES LARAVEL.GATE
 
-# Whether USER may use a route of the tasks they own. A route counts as writing unless it
+# Whether USER may use a route of the tasks they own and their
+# attachments. A route counts as writing unless it
 # is known to read, so a forgotten one stays closed.
 LEARN IT WELL TASK_POLICY(USER: AUTH.USER, ROUTE: string) GATE.DECISION
     LIQUID METAL ABILITY = "tasks:write"
-    WHAT IF THIS IS A DREAM ROUTE == "tasks.index" || ROUTE == "tasks.show"
+    WHAT IF THIS IS A DREAM ROUTE == "tasks.index" || ROUTE == "tasks.show" || ROUTE == "tasks.attachments.index" || ROUTE == "tasks.attachments.show"
         ABILITY = "tasks:read"
     WHAT IF THIS IS A DREAM !AUTH.CAN(USER, ABILITY)
         TAKE IT BACK GATE.DECISION.DENY("This token lacks the ability {ABILITY}.")

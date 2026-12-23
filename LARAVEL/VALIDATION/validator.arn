@@ -183,6 +183,35 @@ TURN IT ON LEARN IT WELL VALIDATE(INPUT: {string: HTTP.FIELD}, CHECKS: [CHECK]) 
             OUT = list.append(OUT, FAILURE(FIELD = ITEM.FIELD, MESSAGES = FOUND))
     TAKE IT BACK OUT
 
+## The rules for one uploaded file, which is always required. TYPES are the media types it
+## may have, any when empty.
+TURN IT ON WHAT'S IN THIS FILE_CHECK
+    FIELD: string
+    TYPES: [string]
+    MAX_BYTES: int
+
+LEARN IT WELL IS_ONE_OF(TEXT: string, CHOICES: [string]) bool
+    REPEAT CHOICE in CHOICES
+        WHAT IF THIS IS A DREAM CHOICE == TEXT
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+## Check one uploaded file. An empty list means it passed.
+TURN IT ON LEARN IT WELL CHECK_FILE(FILES: {string: HTTP.UPLOAD}, ITEM: FILE_CHECK) [FAILURE]
+    STAY HERE FILE = FILES[ITEM.FIELD]
+    WHAT IF THIS IS A DREAM FILE == NO CHANCE
+        TAKE IT BACK [FAILURE(FIELD = ITEM.FIELD, MESSAGES = ["{ITEM.FIELD} is required."])]
+    LIQUID METAL FOUND: [string] = []
+    WHAT IF THIS IS A DREAM list.length(ITEM.TYPES) > 0 && !IS_ONE_OF(FILE.TYPE, ITEM.TYPES)
+        FOUND = list.append(FOUND, "{ITEM.FIELD} must be of type {string.join(ITEM.TYPES, ", ")}.")
+    WHAT IF THIS IS A DREAM bytes.length(FILE.DATA) > ITEM.MAX_BYTES
+        FOUND = list.append(FOUND, "{ITEM.FIELD} must be at most {ITEM.MAX_BYTES} bytes.")
+    WHAT IF THIS IS A DREAM string.length(FILE.NAME) > 255
+        FOUND = list.append(FOUND, "{ITEM.FIELD} must have a name of at most 255 characters.")
+    WHAT IF THIS IS A DREAM list.length(FOUND) == 0
+        TAKE IT BACK []
+    TAKE IT BACK [FAILURE(FIELD = ITEM.FIELD, MESSAGES = FOUND)]
+
 ## Turn failures into a 422 response with a summary and the messages by field.
 TURN IT ON LEARN IT WELL FAILED(FAILURES: [FAILURE]) HTTP.RESPONSE
     LIQUID METAL MEMBERS: [HTTP.MEMBER] = []

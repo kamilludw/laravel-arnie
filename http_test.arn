@@ -1,5 +1,7 @@
 I HAVE DETAILED FILES LARAVEL.HTTP
 
+I HAVE DETAILED FILES LARAVEL.VALIDATION
+
 LEARN IT WELL JSON_INPUT(BODY: string) {string: HTTP.FIELD}
     TAKE IT BACK HTTP.INPUT("/tasks", "application/json; charset=utf-8", BODY)
 
@@ -55,7 +57,7 @@ COME OVER AND FIND OUT "JSON object encoding escapes text"
 COME OVER AND FIND OUT "abort has a JSON message body"
     STAY HERE RESPONSE = HTTP.ABORT(404, "Not Found")
     NO FEAR RESPONSE.STATUS == 404
-    NO FEAR RESPONSE.BODY == "\{\"message\":\"Not Found\"\}"
+    NO FEAR RESPONSE.BODY == bytes.encode("\{\"message\":\"Not Found\"\}")
     NO FEAR RESPONSE.HEADERS[0].NAME == "Content-Type"
     NO FEAR RESPONSE.HEADERS[0].VALUE == "application/json"
 
@@ -131,3 +133,98 @@ COME OVER AND FIND OUT "a checkbox is on for true, 1, on and yes only"
     STAY HERE OFF = JSON_INPUT("\{\"a\":false,\"b\":0,\"c\":\"0\",\"d\":\"off\",\"e\":null,\"f\":[true],\"g\":2,\"h\":\"\"\}")
     REPEAT NAME in ["a", "b", "c", "d", "e", "f", "g", "h", "absent"]
         NO FEAR !HTTP.IS_ON(OFF, NAME)
+
+# What CAPTURE makes of a multipart body: every field, then every file with its name, type
+# and size, sorted by the names in ORDER.
+DO IT LEARN IT WELL WHAT_ARRIVED(BODY: bytes, KIND: string, ORDER: string) string
+    STAY HERE HEAD = "POST /x?q=query HTTP/1.1\r\nHost: t\r\nContent-Type: {KIND}\r\nContent-Length: {bytes.length(BODY)}\r\n\r\n"
+    STAY HERE OUT, ERR = ioHttpTest(bytes.concat(bytes.encode(HEAD), BODY), NEGATIVE, DO IT(TARGET: string, ID: int) bytes => LISTED(TARGET, ID, ORDER))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "recorder failed"
+    STAY HERE TEXT = string.decode(OUT)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK "not text"
+    TAKE IT BACK string.cut(TEXT, "\r\n\r\n")[1]
+
+DO IT LEARN IT WELL LISTED(TARGET: string, ID: int, ORDER: string) bytes
+    STAY HERE REQUEST, ERR = HTTP.CAPTURE(ID, TARGET, NEGATIVE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK bytes.encode("capture failed")
+    LIQUID METAL OUT: [string] = []
+    REPEAT NAME in string.split(ORDER, ",")
+        STAY HERE VALUE = READ(REQUEST.INPUT, NAME)
+        WHAT IF THIS IS A DREAM VALUE == HTTP.VALUE.NIL
+            OUT = list.append(OUT, "{NAME}=null")
+        STAY HERE WORDS = VALIDATION.TEXT_AT(REQUEST.INPUT, NAME)
+        WHAT IF THIS IS A DREAM WORDS != ""
+            OUT = list.append(OUT, "{NAME}={WORDS}")
+        STAY HERE FILE = REQUEST.FILES[NAME]
+        WHAT IF THIS IS A DREAM FILE != NO CHANCE
+            OUT = list.append(OUT, "{NAME}:{FILE.NAME}:{FILE.TYPE}:{bytes.length(FILE.DATA)}")
+    TAKE IT BACK HTTP.SEND(ID, HTTP.JSON(200, "{string.join(OUT, "|")} {map.length(REQUEST.INPUT)}/{map.length(REQUEST.FILES)}"))
+
+LEARN IT WELL SECTION(DISPOSITION: string, DATA: string) string
+    TAKE IT BACK "--b\r\nContent-Disposition: {DISPOSITION}\r\nContent-Type: image/png\r\n\r\n{DATA}\r\n"
+
+DO IT LEARN IT WELL FORM(BODY: string, ORDER: string) string
+    TAKE IT BACK WHAT_ARRIVED(bytes.encode("{BODY}--b--\r\n"), "multipart/form-data; boundary=b", ORDER)
+
+COME OVER AND FIND OUT "a multipart form brings fields and files"
+    STAY HERE BOTH = "{SECTION("form-data; name=\"title\"", "  Żółw ")}{SECTION("form-data; name=\"doc\"; filename=\"Żółw 1.txt\"", "a\r\n--c\r\n")}"
+    NO FEAR FORM(BOTH, "q,title,doc") == "q=query|title=Żółw|doc:Żółw 1.txt:text/plain:8 2/1"
+    NO FEAR FORM("{SECTION("form-data; name=\"q\"", "")}{SECTION("form-data; name=\"password\"", " x ")}", "q,password") == "q=null|password= x  2/0"
+    NO FEAR FORM("preamble\r\n{BOTH}", "title") == "title=Żółw 2/1"
+    NO FEAR WHAT_ARRIVED(bytes.encode(string.replace(BOTH, "--b\r\n", "--a b\r\n")), "Multipart/Form-Data; charset=utf-8; boundary=\"a b\"", "q") == "q=query 1/0"
+
+COME OVER AND FIND OUT "a file name loses its directories and no chosen file is no file"
+    REPEAT NAME in ["../../etc/passwd", "C:\\temp\\passwd", "/passwd"]
+        NO FEAR FORM(SECTION("form-data; name=\"a\"; filename=\"{NAME}\"", "x"), "a") == "a:passwd:text/plain:1 1/1"
+    NO FEAR FORM(SECTION("form-data; filename=\"a\\\"b;c.txt\"; name=\"a\"", ""), "a") == "a:a\"b;c.txt:text/plain:0 1/1"
+    NO FEAR FORM(SECTION("form-data; name=\"a\"; filename=\"dir/\"", "x"), "a") == "a:file:text/plain:1 1/1"
+    NO FEAR FORM(SECTION("form-data; name=\"a\"; filename=\"\"", ""), "a") == " 1/0"
+
+COME OVER AND FIND OUT "a malformed form brings nothing at all"
+    STAY HERE GOOD = SECTION("form-data; name=\"a\"", "1")
+    NO FEAR FORM(GOOD, "a") == "a=1 2/0"
+    REPEAT BAD in ["attachment; name=\"b\"", "form-data", "form-data; name=b", "form-data; name=\"\"", "form-data; filename=\"x\"", "form-data; name=\"b", "form-data; name=\"b\t\""]
+        NO FEAR FORM("{GOOD}{SECTION(BAD, "2")}", "a,b") == " 1/0"
+    NO FEAR FORM("{GOOD}--b\r\n\r\nx\r\n", "a") == " 1/0"
+    NO FEAR FORM("{GOOD}--bx\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\nx\r\n", "a") == " 1/0"
+    NO FEAR WHAT_ARRIVED(bytes.encode(GOOD), "multipart/form-data; boundary=b", "a") == " 1/0"
+    NO FEAR WHAT_ARRIVED(bytes.encode("{GOOD}--b--"), "multipart/form-data", "a") == " 1/0"
+    NO FEAR WHAT_ARRIVED(bytes.encode("{GOOD}--b--"), "multipart/form-data; boundary=b", "a") == "a=1 2/0"
+
+COME OVER AND FIND OUT "bytes that are no text break a field but not a file"
+    STAY HERE RAW = bytes.concat(bytes.fromInt(255), bytes.fromInt(0))
+    STAY HERE END = bytes.encode("\r\n--b--\r\n")
+    STAY HERE FILE_HEAD = bytes.encode("--b\r\nContent-Disposition: form-data; name=\"a\"; filename=\"a\"\r\n\r\n")
+    STAY HERE FIELD_HEAD = bytes.encode("--b\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n")
+    NO FEAR WHAT_ARRIVED(bytes.concat(bytes.concat(FILE_HEAD, RAW), END), "multipart/form-data; boundary=b", "a") == "a:a:application/octet-stream:2 1/1"
+    NO FEAR WHAT_ARRIVED(bytes.concat(bytes.concat(FIELD_HEAD, RAW), END), "multipart/form-data; boundary=b", "a") == " 1/0"
+
+LEARN IT WELL TYPE_OF_HEX(HEX: string) string
+    STAY HERE DATA = bytes.baseDecode(HEX, "hex")
+    WHAT IF THIS IS A DREAM DATA == NO CHANCE
+        TAKE IT BACK "bad test"
+    TAKE IT BACK HTTP.TYPE_OF(DATA)
+
+COME OVER AND FIND OUT "the type of a file comes from its content"
+    NO FEAR TYPE_OF_HEX("89504e470d0a1a0a00") == "image/png" && TYPE_OF_HEX("89504e47") == "application/octet-stream"
+    NO FEAR TYPE_OF_HEX("ffd8ffe0") == "image/jpeg" && TYPE_OF_HEX("504b030400") == "application/zip"
+    NO FEAR TYPE_OF_HEX("524946460000000057454250") == "image/webp" && TYPE_OF_HEX("524946460000000057415645") == "application/octet-stream"
+    NO FEAR HTTP.TYPE_OF(bytes.encode("GIF89a")) == "image/gif" && HTTP.TYPE_OF(bytes.encode("%PDF-1.7")) == "application/pdf"
+    NO FEAR HTTP.TYPE_OF(bytes.encode("<script>\t\r\n")) == "text/plain" && HTTP.TYPE_OF(bytes.encode("a\0")) == "application/octet-stream"
+
+LEARN IT WELL DOWNLOADED(NAME: string) string
+    STAY HERE REPLY = HTTP.DOWNLOAD(NAME, "image/png", bytes.encode("x"))
+    WHAT IF THIS IS A DREAM REPLY == NO CHANCE
+        TAKE IT BACK "refused"
+    LIQUID METAL OUT: [string] = []
+    REPEAT ITEM in REPLY.HEADERS
+        OUT = list.append(OUT, "{ITEM.NAME}: {ITEM.VALUE}")
+    TAKE IT BACK string.join(OUT, "|")
+
+COME OVER AND FIND OUT "a download is saved and never shown as a page"
+    NO FEAR DOWNLOADED("a b.png") == "Content-Type: image/png|Content-Disposition: attachment; filename=\"a b.png\"|X-Content-Type-Options: nosniff"
+    NO FEAR DOWNLOADED("Ż\".png") == "Content-Type: image/png|Content-Disposition: attachment; filename*=UTF-8''%C5%BB%22.png|X-Content-Type-Options: nosniff"
+    NO FEAR DOWNLOADED("a\r\nX: y") == "refused" && DOWNLOADED("") == "refused"

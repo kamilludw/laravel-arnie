@@ -31,6 +31,7 @@ sleep 4
 curl -b jar -c jar "$(grep -o 'http://.*' mail.eml | tr -d '\r')"
 curl -b jar -c jar -H "$(csrf)" $U/tokens -d 'name=laptop'
 curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
+curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md'
 ```
 
 ## What exists
@@ -40,8 +41,8 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `Route::apiResource`, groups with prefix, access and rate limit, 404, 405 with `Allow`, HEAD via GET | `LARAVEL/ROUTING` |
 | Signed URLs with expiry (HMAC-SHA-256) | `LARAVEL/ROUTING` |
 | Gates and policies: allow, deny with a reason, deny as not found | `LARAVEL/GATE` |
-| Request input from query, form and JSON, trimmed, blank to null, cookies | `LARAVEL/HTTP` |
-| `required nullable string integer boolean min max in email confirmed`, 422 body | `LARAVEL/VALIDATION` |
+| Request input from query, form, multipart form and JSON, trimmed, blank to null, cookies, uploaded files, downloads | `LARAVEL/HTTP` |
+| `required nullable string integer boolean min max in email confirmed`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
 | Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
 | `paginate`, `simplePaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
@@ -50,6 +51,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
 | `RateLimiter` | `LARAVEL/LIMITER` |
+| `Storage` with a local disk: `put get exists size delete copy move files` | `LARAVEL/STORAGE` |
 | `Mail` with a file and an SMTP mailer: text, HTML, attachments | `LARAVEL/MAIL` |
 | Queues with a database driver: delays, named queues, tries with backoff, failed jobs | `LARAVEL/QUEUE` |
 | Scheduler with cron expressions, one server at a time, no overlap | `LARAVEL/SCHEDULE` |
@@ -64,7 +66,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, `POST /forgot-password`, `POST /reset-password` | anyone |
 | `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int` | session |
 | `POST /tokens` | session, verified address |
-| `GET /user`, `/tasks` resource | session or API token |
+| `GET /user`, `/tasks` resource, `/tasks/:int/attachments` to list, upload, download and delete | session or API token |
 
 ## Models
 
@@ -107,6 +109,19 @@ That waits up to five seconds for a lock that lasts a minute. `OWNER` is absent 
 * A lock ends by itself, so work that can take longer must refresh it and stop when that fails.
 * Locks have their own table. `CACHE.FLUSH` does not drop them.
 * `PUT_TAGGED` stores a value with tags and `FLUSH_TAGS` removes all values with any of them. Unlike in Laravel, tags are not needed to read the value. Flushing by tag reads the whole cache.
+
+## Files
+
+```
+STORAGE.PUT(FILES, "attachments/{TOKEN}", FILE.DATA)
+```
+
+* Paths cannot leave the disk, and links on it are never followed.
+* A file is replaced in one step, so no reader sees half of it. Only the user of the server can read it.
+* `REQUEST.FILES` holds uploads. `NAME` comes from the sender, so never use it as a path. `TYPE` comes from the content, whatever the sender said.
+* `HTTP.DOWNLOAD` makes the browser save a file and never show it as a page.
+* A task can have 20 files of up to 60,000 bytes: PNG, JPEG, GIF, WebP, PDF or text.
+* Deleting an attachment or its task queues a job in the same transaction, and the worker deletes the files.
 
 ## Mail
 
@@ -157,6 +172,7 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 | Variable | Default | Meaning |
 |---|---|---|
 | `APP_KEY` | none, required | signs links, at least 32 characters. The same for every server and worker. A new one makes the links already sent useless |
+| `STORAGE_PATH` | `storage` | where uploads are kept. The same directory for every server and worker |
 | `APP_URL` | `http://127.0.0.1:8000` | worker: where browsers find the application |
 | `MAIL_MAILER` | `file` | worker: `file` keeps only the latest message, in `mail.eml`. `smtp` sends through a relay on this machine |
 | `MAIL_PORT` | `25` | worker: the port of the relay |
@@ -168,7 +184,9 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * **The proxy must send exactly one `X-Forwarded-For` line**, with the client last. arnie shows only the first line, so if the proxy adds a second one, clients can forge their address and avoid the rate limits.
 * **Set `MAIL_MAILER=smtp`** and run a relay such as Postfix on the same machine. arnie can only connect to 127.0.0.1, so the relay does TLS and DKIM. Mail that it refuses is tried five times over about 20 minutes and is then a failed job.
 * **Serve a page at `APP_URL/reset-password`.** The mailed link opens it with `token` and `email`, and it sends both to `POST /reset-password` with the new password. This project has no pages yet.
-* **Run at least one `queue:work`,** or no mail is sent. Several share the work.
+* **Refuse bodies over 64 KiB in the proxy,** in nginx with `client_max_body_size 64k`. arnie resets the connection instead of answering 413.
+* **Back up `tasks.db` and `STORAGE_PATH` together.**
+* **Run at least one `queue:work`,** or no mail is sent and no deleted file goes. Several share the work.
 * **Run one `schedule:work`,** or call `schedule:run` from cron every minute. Without it expired sessions, tokens and rate limits are never deleted and the database only grows.
 * **Run `queue:restart` after an upgrade.** Workers finish their job and stop, the scheduler stops too, and the supervisor starts the new version. arnie cannot catch signals, so killing a worker interrupts its job, which runs again after 90 seconds.
 * **Run server, workers and scheduler under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
@@ -197,6 +215,9 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * When a session has expired, the next write gets a 419 even if the browser is remembered. Fetch `/sanctum/csrf-cookie` and send it again.
 * One request at a time per process. A login holds it for about 0.35 seconds.
 * 32 idle connections block others for up to ten seconds. The proxy prevents this.
-* Bodies stop at 64 KiB in both directions. A larger response becomes a logged 500.
+* Bodies stop at 64 KiB in both directions, so files do too. A larger response becomes a logged 500.
+* A server that dies in the middle of an upload can leave a file that nothing refers to.
+* There is no limit to how much one user can store, only to files per task and requests per minute.
+* A file input can take one file. Of several under one name the last wins.
 * After stopping, the port can stay busy for about 30 seconds.
 * `arnie fmt` works only on files in the root.

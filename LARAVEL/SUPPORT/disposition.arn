@@ -1,0 +1,15 @@
+## The Content-Disposition value for a file to save under NAME, in mail and HTTP. Absent
+## when NAME is empty or has control characters, so it cannot start another header.
+TURN IT ON LEARN IT WELL ATTACHMENT_HEADER(NAME: string) string?
+    WHAT IF THIS IS A DREAM NAME == ""
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL PLAIN = string.length(NAME) <= 60
+    REPEAT CODE in string.codePoints(NAME)
+        WHAT IF THIS IS A DREAM CODE < 32 || CODE == 127
+            TAKE IT BACK NO CHANCE
+        # A quote or a backslash would need escapes, which not every reader understands.
+        WHAT IF THIS IS A DREAM CODE > 127 || CODE == 34 || CODE == 92
+            PLAIN = NEGATIVE
+    WHAT IF THIS IS A DREAM PLAIN
+        TAKE IT BACK "attachment; filename=\"{NAME}\""
+    TAKE IT BACK "attachment; filename*=UTF-8''{string.queryEncode(NAME)}"

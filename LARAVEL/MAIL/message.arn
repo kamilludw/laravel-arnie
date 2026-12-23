@@ -115,17 +115,6 @@ LEARN IT WELL PARTS_IN(KIND: string, BOUNDARY: string, PARTS: [string]) string
     STAY HERE LINE = "\r\n--{BOUNDARY}\r\n"
     TAKE IT BACK "Content-Type: multipart/{KIND}; boundary=\"{BOUNDARY}\"\r\n{LINE}{string.join(PARTS, LINE)}\r\n--{BOUNDARY}--"
 
-LEARN IT WELL FILE_NAME(NAME: string) string?
-    WHAT IF THIS IS A DREAM NAME == ""
-        TAKE IT BACK NO CHANCE
-    REPEAT CODE in string.codePoints(NAME)
-        WHAT IF THIS IS A DREAM CODE < 32 || CODE == 127
-            TAKE IT BACK NO CHANCE
-    STAY HERE QUOTED = string.search(NAME, "\"") != NO CHANCE || string.search(NAME, "\\") != NO CHANCE
-    WHAT IF THIS IS A DREAM IS_PLAIN(NAME) && !QUOTED && string.length(NAME) <= 60
-        TAKE IT BACK "filename=\"{NAME}\""
-    TAKE IT BACK "filename*=UTF-8''{string.queryEncode(NAME)}"
-
 # The media type written afresh, or NO CHANCE when it is malformed or would hold parts of
 # its own, which must not be base64.
 LEARN IT WELL FILE_TYPE(TYPE: string) string?
@@ -138,13 +127,13 @@ LEARN IT WELL FILE_TYPE(TYPE: string) string?
     TAKE IT BACK string.formatMediaType(PARTS)
 
 LEARN IT WELL FILE_PART(ITEM: ATTACHMENT) string?
-    STAY HERE NAME = FILE_NAME(ITEM.NAME)
+    STAY HERE DISPOSITION = SUPPORT.ATTACHMENT_HEADER(ITEM.NAME)
     STAY HERE TYPE = FILE_TYPE(ITEM.TYPE)
-    WHAT IF THIS IS A DREAM NAME == NO CHANCE
+    WHAT IF THIS IS A DREAM DISPOSITION == NO CHANCE
         TAKE IT BACK NO CHANCE
     WHAT IF THIS IS A DREAM TYPE == NO CHANCE
         TAKE IT BACK NO CHANCE
-    TAKE IT BACK "Content-Type: {TYPE}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; {NAME}\r\n\r\n{WRAPPED(ITEM.DATA)}"
+    TAKE IT BACK "Content-Type: {TYPE}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: {DISPOSITION}\r\n\r\n{WRAPPED(ITEM.DATA)}"
 
 LEARN IT WELL CONTENT(ITEM: MESSAGE, ID: string) string?
     LIQUID METAL BODY = TEXT_PART("text/plain", ITEM.TEXT)
