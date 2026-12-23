@@ -1,0 +1,92 @@
+LEARN IT WELL LANGUAGE_OF(LOCALE: string) string
+    TAKE IT BACK SUPPORT.LOWER(string.split(string.replace(LOCALE, "_", "-"), "-")[0])
+
+LEARN IT WELL SPEAKS(LOCALE: string, LANGUAGES: string) bool
+    REPEAT ITEM in string.split(LANGUAGES, " ")
+        WHAT IF THIS IS A DREAM ITEM == LANGUAGE_OF(LOCALE)
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+# The number of the first condition that holds, or how many there are.
+LEARN IT WELL FIRST_TRUE(CONDITIONS: [bool]) int
+    REPEAT INDEX, HOLDS in CONDITIONS
+        WHAT IF THIS IS A DREAM HOLDS
+            TAKE IT BACK INDEX
+    TAKE IT BACK list.length(CONDITIONS)
+
+# Which plural form of LOCALE goes with N, counted from zero, in the order Laravel uses.
+LEARN IT WELL PLURAL_FORM(LOCALE: string, N: int) int
+    STAY HERE TENS = N % 10
+    STAY HERE HUNDREDS = N % 100
+    STAY HERE IS_TEEN = HUNDREDS > 10 && HUNDREDS < 20
+    STAY HERE IS_FEW = TENS >= 2 && TENS <= 4 && !IS_TEEN
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "az bo dz id ja jv ka km kn ko ms th tr vi zh")
+        TAKE IT BACK 0
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "am bh fil fr gun hi hy ln mg nso ti wa xbr") || SUPPORT.LOWER(string.replace(LOCALE, "-", "_")) == "pt_br"
+        TAKE IT BACK FIRST_TRUE([N == 0 || N == 1])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "be bs hr ru sr uk")
+        TAKE IT BACK FIRST_TRUE([TENS == 1 && HUNDREDS != 11, IS_FEW])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "cs sk")
+        TAKE IT BACK FIRST_TRUE([N == 1, N >= 2 && N <= 4])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "ga")
+        TAKE IT BACK FIRST_TRUE([N == 1, N == 2])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "lt")
+        TAKE IT BACK FIRST_TRUE([TENS == 1 && HUNDREDS != 11, TENS >= 2 && !IS_TEEN])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "sl")
+        TAKE IT BACK FIRST_TRUE([HUNDREDS == 1, HUNDREDS == 2, HUNDREDS == 3 || HUNDREDS == 4])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "mk")
+        TAKE IT BACK FIRST_TRUE([TENS == 1])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "mt")
+        TAKE IT BACK FIRST_TRUE([N == 1, N == 0 || HUNDREDS > 1 && HUNDREDS < 11, IS_TEEN])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "lv")
+        TAKE IT BACK FIRST_TRUE([N == 0, TENS == 1 && HUNDREDS != 11])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "pl")
+        TAKE IT BACK FIRST_TRUE([N == 1, IS_FEW])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "cy")
+        TAKE IT BACK FIRST_TRUE([N == 1, N == 2, N == 8 || N == 11])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "ro")
+        TAKE IT BACK FIRST_TRUE([N == 1, N == 0 || HUNDREDS > 0 && HUNDREDS < 20])
+    WHAT IF THIS IS A DREAM SPEAKS(LOCALE, "ar")
+        TAKE IT BACK FIRST_TRUE([N == 0, N == 1, N == 2, HUNDREDS >= 3 && HUNDREDS <= 10, HUNDREDS >= 11])
+    TAKE IT BACK FIRST_TRUE([N == 1])
+
+# A form such as `{0} None` or `[2,*] Many`. CONDITION is empty for a form without one.
+WHAT'S IN THIS FORM
+    CONDITION: string
+    WORDS: string
+
+LEARN IT WELL FORM_IN(SEGMENT: string) FORM
+    STAY HERE TEXT = string.trim(SEGMENT)
+    REPEAT CLOSE in ["\}", "]"]
+        STAY HERE HALVES = string.cut(TEXT, CLOSE)
+        WHAT IF THIS IS A DREAM list.length(HALVES) == 2 && (string.hasPrefix(TEXT, "\{") && CLOSE == "\}" || string.hasPrefix(TEXT, "[") && CLOSE == "]")
+            TAKE IT BACK FORM(CONDITION = string.replace(string.replace(HALVES[0], "\{", ""), "[", ""), WORDS = string.trim(HALVES[1]))
+    TAKE IT BACK FORM(CONDITION = "", WORDS = TEXT)
+
+# Whether N is on the right side of one end of a range. `*` has no end.
+LEARN IT WELL REACHES(END: string, N: int, IS_LOW: bool) bool
+    WHAT IF THIS IS A DREAM string.trim(END) == "*"
+        TAKE IT BACK AFFIRMATIVE
+    STAY HERE LIMIT = int.parse(string.trim(END))
+    WHAT IF THIS IS A DREAM LIMIT == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK IS_LOW && N >= LIMIT || !IS_LOW && N <= LIMIT
+
+LEARN IT WELL COVERS(CONDITION: string, N: int) bool
+    WHAT IF THIS IS A DREAM CONDITION == ""
+        TAKE IT BACK NEGATIVE
+    STAY HERE ENDS = string.split(CONDITION, ",")
+    TAKE IT BACK REACHES(ENDS[0], N, AFFIRMATIVE) && REACHES(ENDS[list.length(ENDS) - 1], N, NEGATIVE)
+
+# The form of LINE for N. A condition that covers N beats the plural rule of LOCALE.
+LEARN IT WELL CHOSEN(LOCALE: string, LINE: string, N: int) string
+    LIQUID METAL ALL: [string] = []
+    REPEAT SEGMENT in string.split(LINE, "|")
+        STAY HERE ITEM = FORM_IN(SEGMENT)
+        WHAT IF THIS IS A DREAM COVERS(ITEM.CONDITION, N)
+            TAKE IT BACK ITEM.WORDS
+        ALL = list.append(ALL, ITEM.WORDS)
+    STAY HERE INDEX = PLURAL_FORM(LOCALE, N)
+    WHAT IF THIS IS A DREAM INDEX >= list.length(ALL)
+        TAKE IT BACK ALL[0]
+    TAKE IT BACK ALL[INDEX]

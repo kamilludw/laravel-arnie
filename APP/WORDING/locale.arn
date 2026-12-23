@@ -1,0 +1,11 @@
+I HAVE DETAILED FILES LARAVEL.LANG
+
+## The languages of the application. The first is for visitors who like none of them.
+TURN IT ON LEARN IT WELL LOCALES() [string]
+    TAKE IT BACK ["en", "pl"]
+
+## The lines in one of LOCALES, in English for any other.
+TURN IT ON LEARN IT WELL WORDS_FOR(LOCALE: string) LANG.TRANSLATOR
+    WHAT IF THIS IS A DREAM LOCALE == "pl"
+        TAKE IT BACK LANG.TRANSLATOR(LOCALE = "pl", LINES = POLISH(), FALLBACK = "en", FALLBACK_LINES = ENGLISH())
+    TAKE IT BACK LANG.IN_LANGUAGE("en", ENGLISH())

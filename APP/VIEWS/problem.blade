@@ -1,6 +1,7 @@
-@props(TITLE: string, MESSAGE: string)
-@extends(LAYOUT(TITLE, "", "", "", "narrow", BODY))
+@use(LARAVEL.LANG)
+@props(WORDS: LANG.TRANSLATOR, TITLE: string, MESSAGE: string)
+@extends(LAYOUT(WORDS, TITLE, "", "", "", "narrow", BODY))
 @section(BODY)
 <p>{{ MESSAGE }}</p>
-<p><a href="/tasks">Go to your tasks</a></p>
+<p><a href="/tasks">@lang("problem.back")</a></p>
 @endsection

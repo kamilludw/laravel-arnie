@@ -1,0 +1,26 @@
+{{-- Mail programs drop style sheets, so the styles stand in the tags. --}}
+@props(LANGUAGE: string, TITLE: string, BEFORE: [string], LABEL: string, URL: string, AFTER: [string], NOTE: string)
+<!doctype html>
+<html lang="{{ LANGUAGE }}">
+<head>
+<meta charset="utf-8">
+<title>{{ TITLE }}</title>
+</head>
+<body style="margin: 0; padding: 24px; background: #f4f4f6">
+<div style="max-width: 520px; margin: 0 auto; padding: 28px; background: #ffffff; border-radius: 8px; font: 16px/1.5 sans-serif; color: #18181b">
+<h1 style="margin: 0 0 16px; font-size: 20px">{{ TITLE }}</h1>
+@foreach(BEFORE as TEXT)
+<p style="margin: 0 0 16px">{{ TEXT }}</p>
+@endforeach
+@if(URL != "")
+<p style="margin: 24px 0"><a href="{{ VIEW.SAFE_URL(URL) }}" style="display: inline-block; padding: 10px 18px; background: #1d4ed8; border-radius: 6px; color: #ffffff; text-decoration: none">{{ LABEL }}</a></p>
+@endif
+@foreach(AFTER as TEXT)
+<p style="margin: 0 0 16px">{{ TEXT }}</p>
+@endforeach
+@if(URL != "")
+<p style="margin: 24px 0 0; font-size: 13px; color: #5b5b66; word-break: break-all">{{ NOTE }} {{ URL }}</p>
+@endif
+</div>
+</body>
+</html>

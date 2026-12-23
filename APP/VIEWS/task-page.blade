@@ -1,29 +1,30 @@
+@use(LARAVEL.LANG)
 @use(APP.MODELS)
-@props(USER: string, TASK: MODELS.TASK, FILES: [MODELS.ATTACHMENT], TITLE: string, CSRF: string, STATUS: string, ERRORS: {string: string})
-@extends(LAYOUT(TASK.TITLE, USER, CSRF, STATUS, "", BODY))
+@props(WORDS: LANG.TRANSLATOR, USER: string, TASK: MODELS.TASK, FILES: [MODELS.ATTACHMENT], TITLE: string, CSRF: string, STATUS: string, ERRORS: {string: string})
+@extends(LAYOUT(WORDS, TASK.TITLE, USER, CSRF, STATUS, "", BODY))
 @section(BODY)
 <form method="post" action="/tasks/{{ TASK.ID }}">
 @csrf
 @method(PATCH)
-@include(FIELD("Title", "title", "text", TITLE, "off", ERRORS))
+@include(FIELD(WORDS.GET("task.title", {}), "title", "text", TITLE, "off", ERRORS))
 {{-- An unticked box sends nothing, so the hidden field says no. --}}
 <input type="hidden" name="done" value="0">
-<label class="check"><input type="checkbox" name="done" value="1" @checked(TASK.DONE)> Done</label>
-<button class="main">Save</button>
+<label class="check"><input type="checkbox" name="done" value="1" @checked(TASK.DONE)> @lang("tasks.done")</label>
+<button class="main">@lang("task.save")</button>
 </form>
-<h2>Files</h2>
+<h2>@lang("task.files")</h2>
 @if(list.length(FILES) == 0)
-<p class="soft">No files yet.</p>
+<p class="soft">@lang("task.no_files")</p>
 @else
 <ul class="items">
 @foreach(FILES as FILE)
 <li>
 <a id="file-{{ FILE.ID }}" href="/tasks/{{ TASK.ID }}/attachments/{{ FILE.ID }}">{{ FILE.NAME }}</a>
-<span class="soft">{{ FILE.SIZE }} bytes</span>
+<span class="soft">@choice("task.bytes", FILE.SIZE)</span>
 <form method="post" action="/tasks/{{ TASK.ID }}/attachments/{{ FILE.ID }}">
 @csrf
 @method(DELETE)
-<button aria-describedby="file-{{ FILE.ID }}">Delete</button>
+<button aria-describedby="file-{{ FILE.ID }}">@lang("task.delete_file")</button>
 </form>
 </li>
 @endforeach
@@ -32,18 +33,18 @@
 <form method="post" action="/tasks/{{ TASK.ID }}/attachments" enctype="multipart/form-data">
 @csrf
 <div class="field">
-<label for="file">Add a file</label>
+<label for="file">@lang("task.add_file")</label>
 <input id="file" name="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain" required aria-describedby="file-help">
-<p class="soft" id="file-help">An image, a PDF or plain text of at most 60,000 bytes.</p>
+<p class="soft" id="file-help">@lang("task.file_help")</p>
 @error("file")<p class="error">{{ MESSAGE }}</p>@enderror
 </div>
-<button>Upload</button>
+<button>@lang("task.upload")</button>
 </form>
-<h2>Delete this task</h2>
+<h2>@lang("task.delete_title")</h2>
 <form method="post" action="/tasks/{{ TASK.ID }}">
 @csrf
 @method(DELETE)
-<p>Its files go with it. This cannot be undone.</p>
-<button>Delete the task</button>
+<p>@lang("task.delete_text")</p>
+<button>@lang("task.delete")</button>
 </form>
 @endsection

@@ -47,6 +47,15 @@ LEARN IT WELL HEAD_OF(TOKENS: [TOKEN]) HEAD
             PARENT = ARGUMENT_OF(ITEM)
     TAKE IT BACK HEAD(PROPS = PROPS, USES = USES, PARENT = PARENT, REST = [])
 
+# The code of a translated line. The values for its placeholders may be left out.
+LEARN IT WELL WORDING(NAME: string, ARGUMENT: string) string
+    LIQUID METAL GIVEN = ARGUMENT
+    WHAT IF THIS IS A DREAM !string.hasSuffix(GIVEN, "\}")
+        GIVEN = "{GIVEN}, \{\}"
+    WHAT IF THIS IS A DREAM NAME == "choice"
+        TAKE IT BACK "VIEW.ESCAPED(WORDS.CHOICE({GIVEN}))"
+    TAKE IT BACK "VIEW.ESCAPED(WORDS.GET({GIVEN}))"
+
 # The code of the string that a token adds to the page.
 LEARN IT WELL ADDITION(ITEM: TOKEN) string
     HOW DO I LOOK ITEM.KIND
@@ -59,6 +68,8 @@ LEARN IT WELL ADDITION(ITEM: TOKEN) string
         DIRECTIVE
             WHAT IF THIS IS A DREAM ITEM.TEXT == "csrf"
                 TAKE IT BACK "\"<input type=\\\"hidden\\\" name=\\\"_token\\\" value=\\\"\{VIEW.ESCAPED(CSRF)\}\\\">\""
+            WHAT IF THIS IS A DREAM IS_WORDING(ITEM.TEXT)
+                TAKE IT BACK WORDING(ITEM.TEXT, ARGUMENT_OF(ITEM))
             WHAT IF THIS IS A DREAM ITEM.TEXT == "method"
                 TAKE IT BACK QUOTED("<input type=\"hidden\" name=\"_method\" value=\"{ARGUMENT_OF(ITEM)}\">")
             TAKE IT BACK "VIEW.MARKUP({ARGUMENT_OF(ITEM)})"

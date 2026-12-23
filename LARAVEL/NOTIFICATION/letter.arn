@@ -1,0 +1,48 @@
+I HAVE DETAILED FILES LARAVEL.LANG
+
+I HAVE DETAILED FILES LARAVEL.MAIL
+
+## A mail made of paragraphs and at most one button. Build one with WRITE.
+TURN IT ON WHAT'S IN THIS LETTER
+    LANGUAGE: string
+    NOTE: string
+    SUBJECT: string
+    BEFORE: [string]
+    LABEL: string
+    URL: string
+    AFTER: [string]
+
+## Chainable parts of a letter. LINE adds a paragraph, below the button once there is one.
+## ACTION adds the button. MAIL gives the finished message, as text and as HTML.
+TURN IT ON TRUST ME WRITING
+    LEARN IT WELL LINE(TEXT: string) LETTER
+    LEARN IT WELL ACTION(LABEL: string, URL: string) LETTER
+    LEARN IT WELL MAIL(FROM: string, TO: string) MAIL.MESSAGE
+
+YOU ARE JOHN CONNOR WRITING for LETTER
+    LEARN IT WELL LINE(TEXT: string) LETTER
+        WHAT IF THIS IS A DREAM self.URL == ""
+            TAKE IT BACK LETTER(LANGUAGE = self.LANGUAGE, NOTE = self.NOTE, SUBJECT = self.SUBJECT, BEFORE = list.append(self.BEFORE, TEXT), LABEL = "", URL = "", AFTER = [])
+        TAKE IT BACK LETTER(LANGUAGE = self.LANGUAGE, NOTE = self.NOTE, SUBJECT = self.SUBJECT, BEFORE = self.BEFORE, LABEL = self.LABEL, URL = self.URL, AFTER = list.append(self.AFTER, TEXT))
+
+    LEARN IT WELL ACTION(LABEL: string, URL: string) LETTER
+        TAKE IT BACK LETTER(LANGUAGE = self.LANGUAGE, NOTE = self.NOTE, SUBJECT = self.SUBJECT, BEFORE = self.BEFORE, LABEL = LABEL, URL = URL, AFTER = self.AFTER)
+
+    LEARN IT WELL MAIL(FROM: string, TO: string) MAIL.MESSAGE
+        TAKE IT BACK MAIL.WRITE(FROM, TO, self.SUBJECT, PLAIN(self)).WITH_HTML(LETTER_PAGE(self.LANGUAGE, self.SUBJECT, self.BEFORE, self.LABEL, self.URL, self.AFTER, self.NOTE).TEXT)
+
+LEARN IT WELL PLAIN(ITEM: LETTER) string
+    LIQUID METAL PARTS = ITEM.BEFORE
+    WHAT IF THIS IS A DREAM ITEM.URL != ""
+        PARTS = list.append(list.append(PARTS, "{ITEM.LABEL}:"), ITEM.URL)
+    REPEAT TEXT in ITEM.AFTER
+        PARTS = list.append(PARTS, TEXT)
+    TAKE IT BACK "{string.join(PARTS, "\n\n")}\n"
+
+## The lines that letters need from a translator, in English.
+TURN IT ON LEARN IT WELL LINES() {string: string}
+    TAKE IT BACK {"notification.address": "If the button does not work, open this address:"}
+
+## An empty letter in the language of WORDS, which must have the lines in LINES.
+TURN IT ON LEARN IT WELL WRITE(WORDS: LANG.TRANSLATOR, SUBJECT: string) LETTER
+    TAKE IT BACK LETTER(LANGUAGE = WORDS.LOCALE, NOTE = WORDS.GET("notification.address", {}), SUBJECT = SUBJECT, BEFORE = [], LABEL = "", URL = "", AFTER = [])

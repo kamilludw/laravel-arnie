@@ -1,8 +1,9 @@
 {{-- A page for a problem does not know who is asking. It has no CSRF token and names no one. --}}
-@props(TITLE: string, USER: string, CSRF: string, STATUS: string, WIDTH: string, CONTENT: VIEW.HTML)
+@use(LARAVEL.LANG)
+@props(WORDS: LANG.TRANSLATOR, TITLE: string, USER: string, CSRF: string, STATUS: string, WIDTH: string, CONTENT: VIEW.HTML)
 
 <!doctype html>
-<html lang="en">
+<html lang="{{ WORDS.LOCALE }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,13 +12,13 @@
 </head>
 <body>
 <header>
-<a href="/tasks">Tasks</a>
+<a href="/tasks">@lang("nav.tasks")</a>
 @if(USER != "")
 <a href="/account">{{ USER }}</a>
-<form method="post" action="/logout">@csrf<button class="link">Log out</button></form>
+<form method="post" action="/logout">@csrf<button class="link">@lang("nav.logout")</button></form>
 @elseif(CSRF != "")
-<a href="/login">Log in</a>
-<a href="/register">Register</a>
+<a href="/login">@lang("nav.login")</a>
+<a href="/register">@lang("nav.register")</a>
 @endif
 </header>
 <main class="{{ WIDTH }}">

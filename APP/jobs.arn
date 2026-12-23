@@ -15,15 +15,29 @@ LEARN IT WELL LINK_LIFETIME() int
 LEARN IT WELL MAIL_JOB(NAME: string, PAYLOAD: string) QUEUE.JOB
     TAKE IT BACK QUEUE.NEW(NAME, PAYLOAD).TRIES(5).BACKOFF([10000, 60000, 300000, 900000])
 
-LEARN IT WELL VERIFICATION_JOB(USER_ID: int) QUEUE.JOB
-    TAKE IT BACK MAIL_JOB("mail.verification", "{USER_ID}")
+# LOCALE is the language of the message.
+LEARN IT WELL VERIFICATION_JOB(LOCALE: string, USER_ID: int) QUEUE.JOB
+    TAKE IT BACK MAIL_JOB("mail.verification", "{LOCALE} {USER_ID}")
 
-LEARN IT WELL PASSWORD_CHANGED_JOB(USER_ID: int) QUEUE.JOB
-    TAKE IT BACK MAIL_JOB("mail.password-changed", "{USER_ID}")
+LEARN IT WELL PASSWORD_CHANGED_JOB(LOCALE: string, USER_ID: int) QUEUE.JOB
+    TAKE IT BACK MAIL_JOB("mail.password-changed", "{LOCALE} {USER_ID}")
 
 # The token is made when the mail is sent, or it would be readable in the jobs table.
-LEARN IT WELL RESET_JOB(EMAIL: string) QUEUE.JOB
-    TAKE IT BACK MAIL_JOB("mail.password-reset", EMAIL)
+LEARN IT WELL RESET_JOB(LOCALE: string, EMAIL: string) QUEUE.JOB
+    TAKE IT BACK MAIL_JOB("mail.password-reset", "{LOCALE} {EMAIL}")
+
+# Whom a mail job is for and the words to use.
+WHAT'S IN THIS RECIPIENT
+    WORDS: LANG.TRANSLATOR
+    WHO: string
+
+# Jobs from before there were languages name only the recipient.
+LEARN IT WELL RECIPIENT_IN(PAYLOAD: string) RECIPIENT
+    STAY HERE HALVES = string.cut(PAYLOAD, " ")
+    REPEAT LOCALE in WORDING.LOCALES()
+        WHAT IF THIS IS A DREAM list.length(HALVES) == 2 && HALVES[0] == LOCALE
+            TAKE IT BACK RECIPIENT(WORDS = WORDING.WORDS_FOR(LOCALE), WHO = HALVES[1])
+    TAKE IT BACK RECIPIENT(WORDS = WORDING.WORDS_FOR("en"), WHO = PAYLOAD)
 
 # The hash ties the link to the address, so it dies when the address changes.
 LEARN IT WELL VERIFY_PATH(USER: AUTH.USER) string
@@ -41,14 +55,20 @@ LEARN IT WELL AUTH_OUTCOME(ERR: AUTH.PROBLEM) QUEUE.OUTCOME
         TAKEN
             TAKE IT BACK QUEUE.OUTCOME.FAILED("address taken")
 
-DO IT LEARN IT WELL SEND(OPTIONS: WORKER, TO: string, SUBJECT: string, TEXT: string, NOW: int) QUEUE.OUTCOME
-    STAY HERE CAUSE = MAIL.SEND(OPTIONS.MAILER, MAIL.WRITE(OPTIONS.MAIL_FROM, TO, SUBJECT, TEXT), NOW)
+DO IT LEARN IT WELL SEND(OPTIONS: WORKER, TO: string, ITEM: NOTIFICATION.LETTER, NOW: int) QUEUE.OUTCOME
+    STAY HERE CAUSE = MAIL.SEND(OPTIONS.MAILER, ITEM.MAIL(OPTIONS.MAIL_FROM, TO), NOW)
     WHAT IF THIS IS A DREAM CAUSE != NO CHANCE
         TAKE IT BACK QUEUE.OUTCOME.AGAIN(CAUSE)
     TAKE IT BACK QUEUE.OUTCOME.DONE
 
+# The letter from the lines under `mail.` and NAME, with a button that opens URL.
+LEARN IT WELL LETTER_FOR(WORDS: LANG.TRANSLATOR, NAME: string, URL: string) NOTIFICATION.LETTER
+    STAY HERE TOP = NOTIFICATION.WRITE(WORDS, WORDS.GET("mail.{NAME}.subject", {})).LINE(WORDS.GET("mail.{NAME}.text", {}))
+    TAKE IT BACK TOP.ACTION(WORDS.GET("mail.{NAME}.action", {}), URL).LINE(WORDS.GET("mail.{NAME}.after", {}))
+
 DO IT LEARN IT WELL SEND_VERIFICATION(DB: int, OPTIONS: WORKER, PAYLOAD: string, NOW: int) QUEUE.OUTCOME
-    STAY HERE ID = int.parse(PAYLOAD)
+    STAY HERE FOR = RECIPIENT_IN(PAYLOAD)
+    STAY HERE ID = int.parse(FOR.WHO)
     WHAT IF THIS IS A DREAM ID == NO CHANCE
         TAKE IT BACK QUEUE.OUTCOME.FAILED("no user id")
     STAY HERE USER, ERR = AUTH.FIND(DB, ID)
@@ -59,22 +79,26 @@ DO IT LEARN IT WELL SEND_VERIFICATION(DB: int, OPTIONS: WORKER, PAYLOAD: string,
     STAY HERE LINK = ROUTING.SIGNED_URL(OPTIONS.KEY, VERIFY_PATH(USER), [], NOW + LINK_LIFETIME())
     WHAT IF THIS IS A DREAM LINK == NO CHANCE
         TAKE IT BACK QUEUE.OUTCOME.FAILED("no key to sign with")
-    TAKE IT BACK SEND(OPTIONS, USER.EMAIL, "Confirm your email address", "Open this link in the browser where you are logged in to confirm your address:\n\n{OPTIONS.URL}{LINK}\n\nIt works for an hour. If you did not create an account, ignore this message.", NOW)
+    TAKE IT BACK SEND(OPTIONS, USER.EMAIL, LETTER_FOR(FOR.WORDS, "verify", "{OPTIONS.URL}{LINK}"), NOW)
 
 DO IT LEARN IT WELL SEND_PASSWORD_CHANGED(DB: int, OPTIONS: WORKER, PAYLOAD: string, NOW: int) QUEUE.OUTCOME
-    STAY HERE ID = int.parse(PAYLOAD)
+    STAY HERE FOR = RECIPIENT_IN(PAYLOAD)
+    STAY HERE ID = int.parse(FOR.WHO)
     WHAT IF THIS IS A DREAM ID == NO CHANCE
         TAKE IT BACK QUEUE.OUTCOME.FAILED("no user id")
     STAY HERE USER, ERR = AUTH.FIND(DB, ID)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK AUTH_OUTCOME(ERR)
-    TAKE IT BACK SEND(OPTIONS, USER.EMAIL, "Your password was changed", "The password of your account at {OPTIONS.URL} was changed, and every other login and API token has ended.\n\nIf that was not you, ask for a password reset now.", NOW)
+    STAY HERE WORDS = FOR.WORDS
+    STAY HERE LETTER = NOTIFICATION.WRITE(WORDS, WORDS.GET("mail.changed.subject", {})).LINE(WORDS.GET("mail.changed.text", {"url": OPTIONS.URL})).LINE(WORDS.GET("mail.changed.after", {}))
+    TAKE IT BACK SEND(OPTIONS, USER.EMAIL, LETTER, NOW)
 
-DO IT LEARN IT WELL SEND_RESET(DB: int, OPTIONS: WORKER, EMAIL: string, NOW: int) QUEUE.OUTCOME
-    STAY HERE TOKEN, ERR = AUTH.ISSUE_RESET(DB, EMAIL, NOW, LINK_LIFETIME())
+DO IT LEARN IT WELL SEND_RESET(DB: int, OPTIONS: WORKER, PAYLOAD: string, NOW: int) QUEUE.OUTCOME
+    STAY HERE FOR = RECIPIENT_IN(PAYLOAD)
+    STAY HERE TOKEN, ERR = AUTH.ISSUE_RESET(DB, FOR.WHO, NOW, LINK_LIFETIME())
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK AUTH_OUTCOME(ERR)
-    TAKE IT BACK SEND(OPTIONS, EMAIL, "Reset your password", "Open this link to choose a new password:\n\n{OPTIONS.URL}/reset-password?token={TOKEN}&email={string.queryEncode(EMAIL)}\n\nIt works once, for an hour. If you did not ask for it, ignore this message.", NOW)
+    TAKE IT BACK SEND(OPTIONS, FOR.WHO, LETTER_FOR(FOR.WORDS, "reset", "{OPTIONS.URL}/reset-password?token={TOKEN}&email={string.queryEncode(FOR.WHO)}"), NOW)
 
 DO IT LEARN IT WELL PERFORM(DB: int, OPTIONS: WORKER, ITEM: QUEUE.JOB, NOW: int) QUEUE.OUTCOME
     WHAT IF THIS IS A DREAM ITEM.NAME == "mail.verification"

@@ -2,7 +2,11 @@ I HAVE DETAILED FILES APP.MODELS
 
 I HAVE DETAILED FILES APP.VIEWS
 
+I HAVE DETAILED FILES APP.WORDING
+
 I HAVE DETAILED FILES FIXTURES.PAGES
+
+I HAVE DETAILED FILES LARAVEL.LANG
 
 I HAVE DETAILED FILES LARAVEL.VIEW
 
@@ -34,6 +38,7 @@ DO IT LEARN IT WELL IS_CURRENT(DIRECTORY: string) bool
 COME OVER AND FIND OUT "the generated views match their templates, or run make views"
     NO FEAR IS_CURRENT("APP/VIEWS")
     NO FEAR IS_CURRENT("FIXTURES/PAGES")
+    NO FEAR IS_CURRENT("LARAVEL/NOTIFICATION")
 
 COME OVER AND FIND OUT "values are escaped and markup is not"
     STAY HERE PAGE = SAMPLE(1, NEGATIVE, NO CHANCE)
@@ -60,6 +65,11 @@ COME OVER AND FIND OUT "one branch of an if shows"
 COME OVER AND FIND OUT "loops count, and an empty list shows its own part"
     NO FEAR PAGES.TAG_LIST(["a b", "c"], "c").TEXT == "<ul><li data-n=\"1\" class=\"tag \"><a href='/tags/a%20b'>a b</a></li><li data-n=\"2\" class=\"tag on \"><a href='/tags/c'>c</a></li></ul>\n"
     NO FEAR PAGES.TAG_LIST([], "").TEXT == "<ul><li>None</li></ul>\n"
+
+COME OVER AND FIND OUT "translated lines are escaped, values and all"
+    STAY HERE WORDS = LANG.IN_LANGUAGE("en", {"hello": "\"Hi\", :name", "plain": "a < b", "apples": "one|:count apples", "shared": ":name has one|:name has :count"})
+    NO FEAR PAGES.WORDING(WORDS, "<Al>", 3).TEXT == "<p title=\"&quot;Hi&quot;, &lt;Al&gt;\">a &lt; b</p>\n<p>3 apples &lt;Al&gt; has 3</p>\n"
+    NO FEAR REFUSES("<script>@lang(\"x\")</script>", "line 1") && REFUSES("<a href=\"@lang(\"x\")\">", "line 1") && REFUSES("<a class=@lang(\"x\")>", "line 1")
 
 COME OVER AND FIND OUT "forms carry their token, method, state and errors"
     STAY HERE PAGE = SAMPLE(1, NEGATIVE, NO CHANCE)
@@ -161,5 +171,11 @@ COME OVER AND FIND OUT "the largest pages fit into a response"
     STAY HERE OLD = "{LONG}{LONG}{LONG}{LONG}"
     STAY HERE ERRORS = {"title": LONG}
     STAY HERE CSRF = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab"
-    NO FEAR bytes.length(bytes.encode(VIEWS.TASK_LIST(LONG, TASKS, "0", 1000000000000, AFFIRMATIVE, OLD, CSRF, LONG, ERRORS).TEXT)) < 65536
-    NO FEAR bytes.length(bytes.encode(VIEWS.TASK_PAGE(LONG, TASKS[0], FILES, OLD, CSRF, LONG, ERRORS).TEXT)) < 65536
+    # The longer of the languages.
+    STAY HERE WORDS = WORDING.WORDS_FOR("pl")
+    LIQUID METAL NOTICES: [VIEWS.NOTICE_LINE] = []
+    REPEAT list.length(NOTICES) < 20
+        NOTICES = list.append(NOTICES, VIEWS.NOTICE_LINE(TEXT = LONG, WHEN = "2026-12-23 10:00 UTC", IS_NEW = AFFIRMATIVE))
+    NO FEAR bytes.length(bytes.encode(VIEWS.ACCOUNT(WORDS, LONG, LONG, NEGATIVE, NOTICES, AFFIRMATIVE, CSRF, LONG, {"password": LONG, "current_password": LONG}).TEXT)) < 65536
+    NO FEAR bytes.length(bytes.encode(VIEWS.TASK_LIST(WORDS, LONG, TASKS, "0", 1000000000000, AFFIRMATIVE, OLD, CSRF, LONG, ERRORS).TEXT)) < 65536
+    NO FEAR bytes.length(bytes.encode(VIEWS.TASK_PAGE(WORDS, LONG, TASKS[0], FILES, OLD, CSRF, LONG, ERRORS).TEXT)) < 65536

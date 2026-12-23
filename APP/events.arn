@@ -1,18 +1,30 @@
-# What happened to a user, by id.
+# What happened to a user. TOKEN_CREATED holds the name of the API token.
 WHAT THE HELL ARE YOU EVENT
-    REGISTERED(int)
-    PASSWORD_CHANGED(int)
+    REGISTERED
+    PASSWORD_CHANGED
+    TOKEN_CREATED(string)
 
-# The listeners of every event. A new event does not compile until it has some. What
-# happened stays so when a listener fails, so that is only logged.
-DO IT LEARN IT WELL ANNOUNCE(DB: int, NEWS: EVENT, NOW: int) void
-    LIQUID METAL ITEM = QUEUE.NEW("", "")
-    HOW DO I LOOK NEWS
-        REGISTERED(ID)
-            ITEM = VERIFICATION_JOB(ID)
-        PASSWORD_CHANGED(ID)
-            ITEM = PASSWORD_CHANGED_JOB(ID)
+DO IT LEARN IT WELL PUSH_LISTENER(DB: int, ITEM: QUEUE.JOB, NOW: int) void
     STAY HERE _, ERR = QUEUE.PUSH(DB, ITEM, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         SUPPORT.REPORT("listener not queued", "{ITEM.NAME}: {SUPPORT.ERROR_NAME(ERR)}")
+    TAKE IT BACK
+
+DO IT LEARN IT WELL LEAVE_NOTICE(DB: int, USER_ID: int, KIND: string, DETAIL: string, NOW: int) void
+    STAY HERE ERR = NOTIFICATION.NOTIFY(DB, USER_ID, KIND, DETAIL, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        SUPPORT.REPORT("notice not stored", "{KIND}: {SUPPORT.ERROR_NAME(ERR)}")
+    TAKE IT BACK
+
+# The listeners of every event. A new event does not compile until it has some. What
+# happened stays so when a listener fails, so that is only logged. Mail is in LOCALE.
+DO IT LEARN IT WELL ANNOUNCE(DB: int, LOCALE: string, USER_ID: int, NEWS: EVENT, NOW: int) void
+    HOW DO I LOOK NEWS
+        REGISTERED
+            PUSH_LISTENER(DB, VERIFICATION_JOB(LOCALE, USER_ID), NOW)
+        PASSWORD_CHANGED
+            PUSH_LISTENER(DB, PASSWORD_CHANGED_JOB(LOCALE, USER_ID), NOW)
+            LEAVE_NOTICE(DB, USER_ID, "password-changed", "", NOW)
+        TOKEN_CREATED(NAME)
+            LEAVE_NOTICE(DB, USER_ID, "token-created", NAME, NOW)
     TAKE IT BACK

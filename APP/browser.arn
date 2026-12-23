@@ -2,8 +2,8 @@
 # what a browser needs: a redirect after a form, the form again with its errors, or a page
 # that explains the problem.
 
-# Where a form leads. STATUS is shown there after a success unless the answer has a message
-# of its own. OLD names the fields to fill in again after a failure, never a secret.
+# Where a form leads. STATUS is the key of the line shown there after a success unless the
+# answer has a message of its own. OLD names the fields to fill in again after a failure, never a secret.
 WHAT'S IN THIS LANDING
     DONE: string
     REFUSED: string
@@ -26,18 +26,18 @@ LEARN IT WELL LIST_URL(INPUT: {string: HTTP.FIELD}) string
 # Where the forms for tasks lead, absent for a route without a form.
 LEARN IT WELL TASK_LANDING(INPUT: {string: HTTP.FIELD}, MATCH: ROUTING.MATCH) LANDING?
     WHAT IF THIS IS A DREAM MATCH.NAME == "tasks.store"
-        TAKE IT BACK LAND("/tasks", "/tasks", "The task is added.", ["title"])
+        TAKE IT BACK LAND("/tasks", "/tasks", "done.task_added", ["title"])
     WHAT IF THIS IS A DREAM MATCH.NAME == "tasks.destroy"
-        TAKE IT BACK LAND("/tasks", "/tasks", "The task is deleted.", [])
+        TAKE IT BACK LAND("/tasks", "/tasks", "done.task_deleted", [])
     WHAT IF THIS IS A DREAM list.length(MATCH.PARAMETERS) == 0
         TAKE IT BACK NO CHANCE
     STAY HERE ONE = "/tasks/{MATCH.PARAMETERS[0]}"
     WHAT IF THIS IS A DREAM MATCH.NAME == "tasks.update"
-        TAKE IT BACK LAND(LIST_URL(INPUT), ONE, "The task is saved.", ["title"])
+        TAKE IT BACK LAND(LIST_URL(INPUT), ONE, "done.task_saved", ["title"])
     WHAT IF THIS IS A DREAM MATCH.NAME == "tasks.attachments.store"
-        TAKE IT BACK LAND(ONE, ONE, "The file is added.", [])
+        TAKE IT BACK LAND(ONE, ONE, "done.file_added", [])
     WHAT IF THIS IS A DREAM MATCH.NAME == "tasks.attachments.destroy"
-        TAKE IT BACK LAND(ONE, ONE, "The file is deleted.", [])
+        TAKE IT BACK LAND(ONE, ONE, "done.file_deleted", [])
     TAKE IT BACK NO CHANCE
 
 LEARN IT WELL LANDING_OF(CALL: CONTEXT, MATCH: ROUTING.MATCH) LANDING?
@@ -45,19 +45,21 @@ LEARN IT WELL LANDING_OF(CALL: CONTEXT, MATCH: ROUTING.MATCH) LANDING?
     WHAT IF THIS IS A DREAM MATCH.NAME == "login"
         TAKE IT BACK LAND(SESSION.GET(CALL.VISIT, "intended", "/tasks"), "/login", "", ["email"])
     WHAT IF THIS IS A DREAM MATCH.NAME == "register"
-        TAKE IT BACK LAND(SESSION.GET(CALL.VISIT, "intended", "/tasks"), "/register", "Welcome! We sent you a link to confirm your address.", ["name", "email"])
+        TAKE IT BACK LAND(SESSION.GET(CALL.VISIT, "intended", "/tasks"), "/register", "done.registered", ["name", "email"])
     WHAT IF THIS IS A DREAM MATCH.NAME == "logout"
-        TAKE IT BACK LAND("/login", "/login", "You are logged out.", [])
+        TAKE IT BACK LAND("/login", "/login", "done.logged_out", [])
     WHAT IF THIS IS A DREAM MATCH.NAME == "password.email"
         TAKE IT BACK LAND("/forgot-password", "/forgot-password", "", ["email"])
     WHAT IF THIS IS A DREAM MATCH.NAME == "password.store"
         TAKE IT BACK LAND("/login", RESET_URL(INPUT), "", [])
     WHAT IF THIS IS A DREAM MATCH.NAME == "password.update"
-        TAKE IT BACK LAND("/account", "/account", "The password is changed.", [])
+        TAKE IT BACK LAND("/account", "/account", "done.password_changed", [])
     WHAT IF THIS IS A DREAM MATCH.NAME == "verification.send"
-        TAKE IT BACK LAND("/account", "/account", "Your address is confirmed already.", [])
+        TAKE IT BACK LAND("/account", "/account", "done.already_confirmed", [])
     WHAT IF THIS IS A DREAM MATCH.NAME == "verification.verify"
-        TAKE IT BACK LAND("/account", "/account", "Your address is confirmed.", [])
+        TAKE IT BACK LAND("/account", "/account", "done.confirmed", [])
+    WHAT IF THIS IS A DREAM MATCH.NAME == "notifications.read"
+        TAKE IT BACK LAND("/account", "/account", "done.notices_read", [])
     TAKE IT BACK TASK_LANDING(INPUT, MATCH)
 
 LEARN IT WELL IS_JSON(REPLY: HTTP.RESPONSE) bool
@@ -78,22 +80,23 @@ LEARN IT WELL REPLACED(REPLY: HTTP.RESPONSE, INSTEAD: HTTP.RESPONSE) HTTP.RESPON
             OUT = HTTP.WITH_HEADER(OUT, ITEM.NAME, ITEM.VALUE)
     TAKE IT BACK OUT
 
-LEARN IT WELL TITLE_OF(STATUS: int) string
-    REPEAT PART in [HTTP.HEADER(NAME = "401", VALUE = "Please log in"), HTTP.HEADER(NAME = "403", VALUE = "Not allowed"), HTTP.HEADER(NAME = "404", VALUE = "Page not found"), HTTP.HEADER(NAME = "405", VALUE = "Page not found"), HTTP.HEADER(NAME = "419", VALUE = "This page has expired"), HTTP.HEADER(NAME = "429", VALUE = "Too many attempts")]
-        WHAT IF THIS IS A DREAM PART.NAME == string.fromInt(STATUS)
-            TAKE IT BACK PART.VALUE
-    TAKE IT BACK "Something went wrong"
+# The lines about a problem, which some statuses share.
+LEARN IT WELL PROBLEM_KEY(STATUS: int) string
+    WHAT IF THIS IS A DREAM STATUS == 405
+        TAKE IT BACK "problem.404"
+    REPEAT KNOWN in [401, 403, 404, 419, 429]
+        WHAT IF THIS IS A DREAM KNOWN == STATUS
+            TAKE IT BACK "problem.{STATUS}"
+    TAKE IT BACK "problem.500"
 
-# A page for a problem that no form could show.
-LEARN IT WELL PROBLEM_PAGE(REPLY: HTTP.RESPONSE) HTTP.RESPONSE
+# A page for a problem that no form could show. The answer's own message stands where the
+# status alone does not explain enough.
+LEARN IT WELL PROBLEM_PAGE(WORDS: LANG.TRANSLATOR, REPLY: HTTP.RESPONSE) HTTP.RESPONSE
+    STAY HERE KEY = PROBLEM_KEY(REPLY.STATUS)
     LIQUID METAL MESSAGE = MESSAGE_IN(REPLY)
-    WHAT IF THIS IS A DREAM REPLY.STATUS == 404 || REPLY.STATUS == 405
-        MESSAGE = "There is nothing at this address, or it is not yours to see."
-    WHAT IF THIS IS A DREAM REPLY.STATUS == 419
-        MESSAGE = "It was open for too long. Go back, reload it and try again."
-    WHAT IF THIS IS A DREAM REPLY.STATUS >= 500
-        MESSAGE = "That is our fault. Try again in a moment."
-    TAKE IT BACK REPLACED(REPLY, PAGE_OF(REPLY.STATUS, VIEWS.PROBLEM(TITLE_OF(REPLY.STATUS), MESSAGE)))
+    WHAT IF THIS IS A DREAM KEY == "problem.404" || KEY == "problem.419" || KEY == "problem.500"
+        MESSAGE = WORDS.GET("{KEY}.text", {})
+    TAKE IT BACK REPLACED(REPLY, PAGE_OF(REPLY.STATUS, VIEWS.PROBLEM(WORDS, WORDS.GET("{KEY}.title", {}), MESSAGE)))
 
 # Remember the page a guest asked for, to open it after the login.
 LEARN IT WELL TO_LOGIN(CALL: CONTEXT, RESULT: OUTCOME) OUTCOME
@@ -102,10 +105,10 @@ LEARN IT WELL TO_LOGIN(CALL: CONTEXT, RESULT: OUTCOME) OUTCOME
         VISIT = SESSION.PUT(VISIT, "intended", CALL.REQUEST.TARGET)
     TAKE IT BACK OUTCOME(REPLY = REPLACED(RESULT.REPLY, HTTP.REDIRECT("/login")), VISIT = VISIT)
 
-LEARN IT WELL ON_SUCCESS(PLACE: LANDING, RESULT: OUTCOME) OUTCOME
+LEARN IT WELL ON_SUCCESS(WORDS: LANG.TRANSLATOR, PLACE: LANDING, RESULT: OUTCOME) OUTCOME
     LIQUID METAL STATUS = MESSAGE_IN(RESULT.REPLY)
-    WHAT IF THIS IS A DREAM STATUS == ""
-        STATUS = PLACE.STATUS
+    WHAT IF THIS IS A DREAM STATUS == "" && PLACE.STATUS != ""
+        STATUS = WORDS.GET(PLACE.STATUS, {})
     LIQUID METAL VISIT = RESULT.VISIT
     WHAT IF THIS IS A DREAM PLACE.DONE == SESSION.GET(VISIT, "intended", "")
         VISIT = SESSION.FORGET(VISIT, "intended")
@@ -136,7 +139,7 @@ LEARN IT WELL FOR_BROWSER(CALL: CONTEXT, MATCH: ROUTING.MATCH, RESULT: OUTCOME) 
     STAY HERE PLACE = LANDING_OF(CALL, MATCH)
     WHAT IF THIS IS A DREAM PLACE != NO CHANCE
         WHAT IF THIS IS A DREAM REPLY.STATUS < 300
-            TAKE IT BACK ON_SUCCESS(PLACE, RESULT)
+            TAKE IT BACK ON_SUCCESS(WORDS_OF(CALL.REQUEST), PLACE, RESULT)
         WHAT IF THIS IS A DREAM REPLY.STATUS == 422
             TAKE IT BACK ON_REFUSAL(CALL, PLACE, RESULT)
     TAKE IT BACK RESULT

@@ -1,0 +1,71 @@
+I HAVE DETAILED FILES APP.WORDING
+
+I HAVE DETAILED FILES LARAVEL.LANG
+
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+COME OVER AND FIND OUT "every language has every line and no others"
+    NO FEAR LANG.MISSING(WORDING.POLISH(), WORDING.ENGLISH()) == "" && LANG.MISSING(WORDING.ENGLISH(), WORDING.POLISH()) == "attributes.abilities, attributes.current_password, attributes.done, attributes.email, attributes.file, attributes.name, attributes.password, attributes.title"
+
+# The placeholders in LINE, each once, in lower case.
+LEARN IT WELL PLACEHOLDERS(LINE: string) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT NAME in ["attribute", "count", "types", "ability", "name", "url"]
+        WHAT IF THIS IS A DREAM string.search(SUPPORT.LOWER(LINE), ":{NAME}") != NO CHANCE
+            OUT = list.append(OUT, NAME)
+    TAKE IT BACK string.join(OUT, " ")
+
+COME OVER AND FIND OUT "translations keep the placeholders and have every plural form"
+    STAY HERE POLISH = WORDING.POLISH()
+    REPEAT KEY, LINE in WORDING.ENGLISH()
+        STAY HERE OTHER = POLISH[KEY]
+        NO FEAR OTHER != NO CHANCE
+        WHAT IF THIS IS A DREAM OTHER != NO CHANCE
+            NO FEAR PLACEHOLDERS(OTHER) == PLACEHOLDERS(LINE)
+            NO FEAR (list.length(string.split(LINE, "|")) == 2) == (list.length(string.split(OTHER, "|")) == 3)
+
+# The keys in SOURCE that follow OPENING and end at the next quote. Those with a value in
+# them are left out.
+LEARN IT WELL KEYS_AFTER(SOURCE: string, OPENING: string) [string]
+    LIQUID METAL OUT: [string] = []
+    REPEAT INDEX, PIECE in string.split(SOURCE, OPENING)
+        STAY HERE KEY = string.split(PIECE, "\"")[0]
+        WHAT IF THIS IS A DREAM INDEX > 0 && string.search(KEY, "\{") == NO CHANCE
+            OUT = list.append(OUT, KEY)
+    TAKE IT BACK OUT
+
+DO IT LEARN IT WELL SOURCE_OF(PATH: string) string
+    STAY HERE DATA, ERR = ioRead(PATH)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK ""
+    STAY HERE TEXT = string.decode(DATA)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK TEXT
+
+# A misspelt key compiles and would show up as itself on the page.
+COME OVER AND FIND OUT "every line that the application asks for exists"
+    STAY HERE WORDS = WORDING.WORDS_FOR("en")
+    LIQUID METAL FOUND = 0
+    REPEAT DIRECTORY in ["APP", "APP/VIEWS"]
+        STAY HERE NAMES, ERR = ioDirectory(DIRECTORY)
+        NO FEAR ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            REPEAT NAME in NAMES
+                WHAT IF THIS IS A DREAM !string.hasSuffix(NAME, ".arn") && !string.hasSuffix(NAME, ".blade")
+                    GO ON
+                STAY HERE SOURCE = SOURCE_OF("{DIRECTORY}/{NAME}")
+                NO FEAR SOURCE != ""
+                REPEAT OPENING in ["@lang(\"", "@choice(\"", "WORDS.GET(\"", ").GET(\"", "WORDS.CHOICE(\"", "\"done.", "\"auth.", "\"tokens.abil", "\"files.lim"]
+                    REPEAT KEY in KEYS_AFTER(SOURCE, OPENING)
+                        FOUND += 1
+                        LIQUID METAL WHOLE = KEY
+                        WHAT IF THIS IS A DREAM string.hasPrefix(OPENING, "\"")
+                            WHOLE = "{string.cut(OPENING, "\"")[1]}{KEY}"
+                        NO FEAR WHOLE == "" || WORDS.HAS(WHOLE)
+                        WHAT IF THIS IS A DREAM !WORDS.HAS(WHOLE)
+                            TALK TO THE HAND ("no line {WHOLE} for {NAME}")
+    NO FEAR FOUND > 100
+
+COME OVER AND FIND OUT "an unknown language gets English"
+    NO FEAR WORDING.WORDS_FOR("xx").LOCALE == "en" && WORDING.WORDS_FOR("pl").LOCALE == "pl"

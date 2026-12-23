@@ -1,0 +1,4 @@
+@use(LARAVEL.LANG)
+@props(WORDS: LANG.TRANSLATOR, NAME: string, COUNT: int)
+<p title="@lang("hello", {"name": NAME})">@lang("plain")</p>
+<p>@choice("apples", COUNT) @choice("shared", COUNT, {"name": NAME})</p>

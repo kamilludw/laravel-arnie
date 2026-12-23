@@ -1,0 +1,96 @@
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## The lines of one language by key, and those of another for keys that it lacks.
+TURN IT ON WHAT'S IN THIS TRANSLATOR
+    LOCALE: string
+    LINES: {string: string}
+    FALLBACK: string
+    FALLBACK_LINES: {string: string}
+
+## Reading lines. GET fills in `:name`, `:Name` and `:NAME` from VALUES, or returns the key
+## when there is no such line. CHOICE picks the form for COUNT first: by a condition such
+## as `{0}` or `[2,*]`, else by the plural rule of the language. HAS ignores the fallback.
+TURN IT ON TRUST ME READING
+    LEARN IT WELL GET(KEY: string, VALUES: {string: string}) string
+    LEARN IT WELL CHOICE(KEY: string, COUNT: int, VALUES: {string: string}) string
+    LEARN IT WELL HAS(KEY: string) bool
+
+YOU ARE JOHN CONNOR READING for TRANSLATOR
+    LEARN IT WELL GET(KEY: string, VALUES: {string: string}) string
+        TAKE IT BACK FILLED(FOUND_LINE(self, KEY).TEXT, VALUES)
+
+    LEARN IT WELL CHOICE(KEY: string, COUNT: int, VALUES: {string: string}) string
+        STAY HERE FOUND = FOUND_LINE(self, KEY)
+        TAKE IT BACK FILLED(CHOSEN(FOUND.LOCALE, FOUND.TEXT, COUNT), map.put(VALUES, "count", string.fromInt(COUNT)))
+
+    LEARN IT WELL HAS(KEY: string) bool
+        TAKE IT BACK self.LINES[KEY] != NO CHANCE
+
+# A line and the language it is in, which decides its plural rule.
+WHAT'S IN THIS LINE_FOUND
+    LOCALE: string
+    TEXT: string
+
+LEARN IT WELL FOUND_LINE(FROM: TRANSLATOR, KEY: string) LINE_FOUND
+    STAY HERE OWN = FROM.LINES[KEY]
+    WHAT IF THIS IS A DREAM OWN != NO CHANCE
+        TAKE IT BACK LINE_FOUND(LOCALE = FROM.LOCALE, TEXT = OWN)
+    STAY HERE OTHER = FROM.FALLBACK_LINES[KEY]
+    WHAT IF THIS IS A DREAM OTHER != NO CHANCE
+        TAKE IT BACK LINE_FOUND(LOCALE = FROM.FALLBACK, TEXT = OTHER)
+    TAKE IT BACK LINE_FOUND(LOCALE = FROM.FALLBACK, TEXT = KEY)
+
+# TEXT with its first letter raised.
+LEARN IT WELL CAPITAL(TEXT: string) string
+    STAY HERE LETTERS = string.split(TEXT, "")
+    WHAT IF THIS IS A DREAM TEXT == ""
+        TAKE IT BACK ""
+    TAKE IT BACK "{SUPPORT.UPPER(LETTERS[0])}{string.join(LETTERS[1..list.length(LETTERS)], "")}"
+
+# What follows a colon, with the longest name that it starts with replaced.
+LEARN IT WELL FILLED_PIECE(PIECE: string, VALUES: {string: string}) string
+    LIQUID METAL OUT = ":{PIECE}"
+    LIQUID METAL LONGEST = 0
+    REPEAT NAME, VALUE in VALUES
+        WHAT IF THIS IS A DREAM string.length(NAME) <= LONGEST
+            GO ON
+        WHAT IF THIS IS A DREAM string.hasPrefix(PIECE, SUPPORT.UPPER(NAME))
+            OUT = "{SUPPORT.UPPER(VALUE)}{string.cut(PIECE, SUPPORT.UPPER(NAME))[1]}"
+            LONGEST = string.length(NAME)
+        WHAT IF THIS IS A DREAM string.hasPrefix(PIECE, CAPITAL(NAME))
+            OUT = "{CAPITAL(VALUE)}{string.cut(PIECE, CAPITAL(NAME))[1]}"
+            LONGEST = string.length(NAME)
+        WHAT IF THIS IS A DREAM string.hasPrefix(PIECE, NAME)
+            OUT = "{VALUE}{string.cut(PIECE, NAME)[1]}"
+            LONGEST = string.length(NAME)
+    TAKE IT BACK OUT
+
+# In one pass, so a value that looks like a placeholder stays as it is.
+LEARN IT WELL FILLED(TEXT: string, VALUES: {string: string}) string
+    LIQUID METAL OUT = ""
+    REPEAT INDEX, PIECE in string.split(TEXT, ":")
+        WHAT IF THIS IS A DREAM INDEX == 0
+            OUT = PIECE
+        I GUESS NOT
+            OUT = "{OUT}{FILLED_PIECE(PIECE, VALUES)}"
+    TAKE IT BACK OUT
+
+## The keys of COMPLETE that LINES lacks, separated by commas, except for blank lines. A test that wants it empty
+## finds forgotten translations.
+TURN IT ON LEARN IT WELL MISSING(LINES: {string: string}, COMPLETE: {string: string}) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT KEY, TEXT in COMPLETE
+        WHAT IF THIS IS A DREAM LINES[KEY] == NO CHANCE && TEXT != ""
+            OUT = list.append(OUT, KEY)
+    TAKE IT BACK string.join(OUT, ", ")
+
+## A translator for LOCALE without a fallback.
+TURN IT ON LEARN IT WELL IN_LANGUAGE(LOCALE: string, LINES: {string: string}) TRANSLATOR
+    TAKE IT BACK TRANSLATOR(LOCALE = LOCALE, LINES = LINES, FALLBACK = LOCALE, FALLBACK_LINES = {})
+
+## The lines of both. OVER wins where they share a key.
+TURN IT ON LEARN IT WELL MERGED(LINES: {string: string}, OVER: {string: string}) {string: string}
+    LIQUID METAL OUT = LINES
+    REPEAT KEY, TEXT in OVER
+        OUT = map.put(OUT, KEY, TEXT)
+    TAKE IT BACK OUT

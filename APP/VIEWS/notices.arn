@@ -1,0 +1,5 @@
+## One entry in the recent activity of an account.
+TURN IT ON WHAT'S IN THIS NOTICE_LINE
+    TEXT: string
+    WHEN: string
+    IS_NEW: bool

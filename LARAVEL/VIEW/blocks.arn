@@ -19,8 +19,12 @@ LEARN IT WELL IS_HEADING(NAME: string) bool
 LEARN IT WELL IS_ATTRIBUTE(NAME: string) bool
     TAKE IT BACK IS_AMONG(NAME, ["checked", "selected", "disabled"])
 
+# The directives that print a line of the translator.
+LEARN IT WELL IS_WORDING(NAME: string) bool
+    TAKE IT BACK NAME == "lang" || NAME == "choice"
+
 LEARN IT WELL TAKES_ARGUMENT(NAME: string) bool
-    TAKE IT BACK IS_OPENER(NAME) || IS_HEADING(NAME) || IS_ATTRIBUTE(NAME) || IS_AMONG(NAME, ["section", "yield", "include", "elseif", "method"])
+    TAKE IT BACK IS_OPENER(NAME) || IS_HEADING(NAME) || IS_ATTRIBUTE(NAME) || IS_AMONG(NAME, ["section", "yield", "include", "elseif", "method"]) || IS_WORDING(NAME)
 
 LEARN IT WELL IS_KNOWN(NAME: string) bool
     TAKE IT BACK TAKES_ARGUMENT(NAME) || IS_BRANCH(NAME) || IS_CLOSER(NAME) || IS_AMONG(NAME, ["csrf", "endsection"])

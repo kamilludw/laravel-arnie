@@ -28,7 +28,7 @@ csrf() { awk '$6 == "XSRF-TOKEN" { print "X-XSRF-TOKEN: " $7 }' jar; }
 curl -c jar $U/sanctum/csrf-cookie
 curl -b jar -c jar -H "$(csrf)" $U/register -d 'name=Al&email=al@example.com&password=get to it&password_confirmation=get to it'
 sleep 4
-curl -b jar -c jar "$(grep -o 'http://.*' mail.eml | tr -d '\r')"
+curl -b jar -c jar "$(grep -om1 'http://.*' mail.eml | tr -d '\r')"
 curl -b jar -c jar -H "$(csrf)" $U/tokens -d 'name=laptop'
 curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md'
@@ -40,9 +40,11 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 |---|---|
 | `Route::apiResource`, groups with prefix, access and rate limit, 404, 405 with `Allow`, HEAD via GET | `LARAVEL/ROUTING` |
 | Signed URLs with expiry (HMAC-SHA-256) | `LARAVEL/ROUTING` |
-| Blade templates: `{{ }}`, `{!! !!}`, `@if`, `@unless`, `@foreach`, `@forelse`, `@extends`, `@section`, `@yield`, `@include`, `@csrf`, `@method`, `@error`, `@checked`, `@selected`, `@disabled` | `LARAVEL/VIEW` |
+| Blade templates: `{{ }}`, `{!! !!}`, `@if`, `@unless`, `@foreach`, `@forelse`, `@extends`, `@section`, `@yield`, `@include`, `@csrf`, `@method`, `@error`, `@checked`, `@selected`, `@disabled`, `@lang`, `@choice` | `LARAVEL/VIEW` |
 | Gates and policies: allow, deny with a reason, deny as not found | `LARAVEL/GATE` |
 | Request input from query, form, multipart form and JSON, trimmed, blank to null, cookies, uploaded files, downloads | `LARAVEL/HTTP` |
+| Translations with placeholders and plurals, `Accept-Language` | `LARAVEL/LANG` |
+| Notifications by mail and in the database | `LARAVEL/NOTIFICATION` |
 | `required nullable string integer boolean min max in email confirmed`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
 | Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
@@ -67,7 +69,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | pages: `/login`, `/register`, `/forgot-password`, `/reset-password` | anyone |
 | pages: `/tasks`, `/tasks/:int`, `/account` | session |
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, `POST /forgot-password`, `POST /reset-password` | anyone |
-| `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int` | session |
+| `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int`, `GET /notifications`, `POST /notifications/read` | session |
 | `POST /tokens` | session, verified address |
 | `GET /user`, `/tasks` resource, `/tasks/:int/attachments` to list, upload, download and delete | session or API token |
 
@@ -112,6 +114,32 @@ Templates live in `APP/VIEWS/*.blade`. Run `make views` after a change and commi
 * Errors in a template name its line. Errors in an expression name the line in `views.arn`.
 
 A request that accepts `text/html` gets pages from the same actions that answer programs with JSON: `APP/browser.arn` turns their answers into redirects, errors beside the fields, or a page that explains the problem.
+
+## Languages
+
+The lines of the application are in `APP/WORDING`, one function for each language. It has English and Polish. To add one, write its function and name it in `locale.arn`. A test compares the keys, placeholders and plural forms of the languages, and another looks for keys that are used but do not exist.
+
+```
+WORDS.GET("mail.changed.text", {"url": URL})
+WORDS.CHOICE("task.bytes", SIZE, {})
+```
+
+* `:name`, `:Name` and `:NAME` take a value as it is, with a capital or in capitals. A value that looks like a placeholder stays text.
+* A plural line has its forms separated by `|`, in the order Laravel uses, and can start one with `{0}` or `[2,*]`.
+* In a template write `@lang("nav.tasks")` or `@choice("task.bytes", SIZE)`. The view needs a prop `WORDS`. Both escape the line and its values. Blade's `@lang` does not.
+* Pages, validation messages and mail follow the browser's `Accept-Language`. A queued mail keeps the language of the request that caused it.
+* Errors meant for programs, such as `Not Found`, and the output of `artisan` are always English.
+
+## Notifications
+
+```
+NOTIFICATION.WRITE(WORDS, "Reset your password").LINE("Open this link.").ACTION("Choose a password", URL).MAIL(FROM, TO)
+NOTIFICATION.NOTIFY(DB, USER.ID, "token-created", NAME, NOW)
+```
+
+* A letter becomes a mail with a text and an HTML version. It loads nothing from the network.
+* `NOTIFY` leaves a notice for a user, with a kind and one text. The words come when it is read, in the language of the reader.
+* The account page and `GET /notifications` show the latest 20 notices: password changes and new API tokens. The scheduler deletes them after 90 days.
 
 ## Queues
 

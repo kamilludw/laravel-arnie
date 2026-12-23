@@ -4,13 +4,21 @@ What is left of Laravel, in the order the parts depend on each other.
 
 ## Next
 
-1. **Localisation, notifications, broadcasting.**
+1. **Broadcasting.** arnie's HTTP server sends only whole answers, so this needs a server of its own on raw sockets.
 2. **Encryption.** Blocked: arnie has no cipher.
 3. **More databases.** Blocked: arnie speaks only SQLite.
 
 ## Left out of views
 
 `@switch`, `@for`, `@while`, `$loop` beyond the index, `@stack` and `@push`, `@class`, `@json`, `@auth` and `@can`, components with slots as `<x-tags>`, `@php`, view composers, and lines of the template in errors that arnie finds in an expression.
+
+## Left out of localisation
+
+A choice of language that outlasts the browser's, dates and numbers in the style of a language, languages written from right to left, and lines from JSON files.
+
+## Left out of notifications
+
+SMS, Slack and other channels, one notification class for several channels, a preferred channel or language per user, marking or deleting a single notice, and Markdown in letters.
 
 ## Left out of the cache
 

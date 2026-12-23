@@ -1,0 +1,59 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.MODEL
+
+I HAVE DETAILED FILES LARAVEL.SCHEMA
+
+## Something a user should know. KIND names what happened and DATA holds what the
+## application needs to describe it. READ_AT is absent until it was read. Times are Unix
+## milliseconds.
+TURN IT ON WHAT'S IN THIS NOTICE
+    ID: int
+    KIND: string
+    DATA: string
+    READ_AT: int?
+    CREATED_AT: int
+
+## The statements that create the notifications table. Notices go with their user.
+TURN IT ON LEARN IT WELL TABLE(USERS: string) [string]
+    TAKE IT BACK SCHEMA.CREATE("notifications", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("user_id", USERS).ON_DELETE(SCHEMA.ACTION.CASCADE).INDEX(), SCHEMA.TEXT("kind"), SCHEMA.TEXT("data"), SCHEMA.TIMESTAMP("read_at").NULLABLE(), SCHEMA.TIMESTAMP("created_at")])
+
+## Leave a notice for a user.
+TURN IT ON DO IT LEARN IT WELL NOTIFY(DB: int, USER: int, KIND: string, DATA: string, NOW: int) IoError?
+    STAY HERE _, ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE("notifications").INSERT([DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(USER)), DATABASE.ASSIGN("kind", DATABASE.CELL.TEXT(KIND)), DATABASE.ASSIGN("data", DATABASE.CELL.TEXT(DATA)), DATABASE.ASSIGN("created_at", DATABASE.CELL.NUMBER(NOW))]))
+    TAKE IT BACK ERR
+
+LEARN IT WELL OF_USER(USER: int) DATABASE.QUERY
+    TAKE IT BACK DATABASE.TABLE("notifications").WHERE("user_id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(USER))
+
+LEARN IT WELL NUMBER_OR_ZERO(CELL: DATABASE.CELL) int
+    STAY HERE N = MODEL.NUMBER_IN(CELL)
+    WHAT IF THIS IS A DREAM N == NO CHANCE
+        TAKE IT BACK 0
+    TAKE IT BACK N
+
+LEARN IT WELL WORDS_IN(CELL: DATABASE.CELL) string
+    STAY HERE WORDS = MODEL.TEXT_IN(CELL)
+    WHAT IF THIS IS A DREAM WORDS == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK WORDS
+
+## The latest notices of a user, newest first, at most LIMIT of them.
+TURN IT ON DO IT LEARN IT WELL LATEST(DB: int, USER: int, LIMIT: int) ([NOTICE], IoError?)
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, OF_USER(USER).ORDER_BY("id", NEGATIVE).LIMIT(LIMIT).SELECT(["id", "kind", "data", "read_at", "created_at"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK [], ERR
+    LIQUID METAL OUT: [NOTICE] = []
+    REPEAT ROW in ROWS
+        OUT = list.append(OUT, NOTICE(ID = NUMBER_OR_ZERO(ROW.CELLS[0]), KIND = WORDS_IN(ROW.CELLS[1]), DATA = WORDS_IN(ROW.CELLS[2]), READ_AT = MODEL.NUMBER_IN(ROW.CELLS[3]), CREATED_AT = NUMBER_OR_ZERO(ROW.CELLS[4])))
+    TAKE IT BACK OUT, NO CHANCE
+
+## Mark every unread notice of a user as read.
+TURN IT ON DO IT LEARN IT WELL MARK_READ(DB: int, USER: int, NOW: int) IoError?
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, OF_USER(USER).WHERE("read_at", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL).UPDATE([DATABASE.ASSIGN("read_at", DATABASE.CELL.NUMBER(NOW))]))
+    TAKE IT BACK ERR
+
+## Delete the notices left before BEFORE, read or not.
+TURN IT ON DO IT LEARN IT WELL PRUNE(DB: int, BEFORE: int) IoError?
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("notifications").WHERE("created_at", DATABASE.OPERATOR.LESS, DATABASE.CELL.NUMBER(BEFORE)).DELETE())
+    TAKE IT BACK ERR

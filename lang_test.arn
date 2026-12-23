@@ -1,0 +1,75 @@
+I HAVE DETAILED FILES LARAVEL.LANG
+
+LEARN IT WELL ENGLISH() {string: string}
+    TAKE IT BACK {"hello": "Hello, :name!", "shout": ":NAME! :Name, :name, :names, :other", "apples": "one apple|:count apples", "seats": "\{0\} No seats|\{1\} One seat|[2,9] A few seats|[10,*] :count seats", "only": "English only"}
+
+LEARN IT WELL POLISH() {string: string}
+    TAKE IT BACK {"hello": "Cześć, :name!", "apples": ":count jabłko|:count jabłka|:count jabłek"}
+
+LEARN IT WELL EN() LANG.TRANSLATOR
+    TAKE IT BACK LANG.TRANSLATOR(LOCALE = "en", LINES = ENGLISH(), FALLBACK = "en", FALLBACK_LINES = {})
+
+LEARN IT WELL PL() LANG.TRANSLATOR
+    TAKE IT BACK LANG.TRANSLATOR(LOCALE = "pl", LINES = POLISH(), FALLBACK = "en", FALLBACK_LINES = ENGLISH())
+
+LEARN IT WELL COUNTED(LOCALE: string, LINE: string, COUNT: int) string
+    STAY HERE WORDS = LANG.TRANSLATOR(LOCALE = LOCALE, LINES = {"x": LINE}, FALLBACK = LOCALE, FALLBACK_LINES = {})
+    TAKE IT BACK WORDS.CHOICE("x", COUNT, {})
+
+# The form that each of COUNTS takes, as one text.
+LEARN IT WELL FORMS(LOCALE: string, COUNTS: [int]) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT COUNT in COUNTS
+        OUT = list.append(OUT, COUNTED(LOCALE, "a|b|c|d|e|f", COUNT))
+    TAKE IT BACK string.join(OUT, "")
+
+COME OVER AND FIND OUT "a line comes from the locale, then the fallback, then is its key"
+    NO FEAR EN().GET("hello", {"name": "Al"}) == "Hello, Al!"
+    NO FEAR PL().GET("hello", {"name": "Al"}) == "Cześć, Al!"
+    NO FEAR PL().GET("only", {}) == "English only"
+    NO FEAR PL().GET("no.such.line", {}) == "no.such.line"
+    NO FEAR PL().HAS("hello") && !PL().HAS("only")
+
+COME OVER AND FIND OUT "placeholders follow the case they are written in"
+    NO FEAR EN().GET("shout", {"name": "al", "names": "many"}) == "AL! Al, al, many, :other"
+
+COME OVER AND FIND OUT "a value is never read as a placeholder"
+    NO FEAR EN().GET("shout", {"name": ":names", "names": ":name"}) == ":NAMES! :names, :names, :name, :other"
+    NO FEAR EN().GET("hello", {}) == "Hello, :name!" && EN().GET("hello", {"": "x"}) == "Hello, :name!"
+
+COME OVER AND FIND OUT "counts choose a form"
+    NO FEAR EN().CHOICE("apples", 1, {}) == "one apple" && EN().CHOICE("apples", 0, {}) == "0 apples" && EN().CHOICE("apples", 5, {}) == "5 apples"
+    NO FEAR PL().CHOICE("apples", 1, {}) == "1 jabłko" && PL().CHOICE("apples", 22, {}) == "22 jabłka" && PL().CHOICE("apples", 12, {}) == "12 jabłek"
+    NO FEAR EN().CHOICE("seats", 0, {}) == "No seats" && EN().CHOICE("seats", 1, {}) == "One seat" && EN().CHOICE("seats", 9, {}) == "A few seats" && EN().CHOICE("seats", 10, {}) == "10 seats"
+    # A fallback line follows the rules of its own language: 22 is "few" only in Polish.
+    NO FEAR PL().CHOICE("seats", 22, {}) == "22 seats"
+    NO FEAR LANG.TRANSLATOR(LOCALE = "pl", LINES = {}, FALLBACK = "en", FALLBACK_LINES = {"x": "a|b|c"}).CHOICE("x", 5, {}) == "b"
+    NO FEAR COUNTED("en", "just one form", 7) == "just one form" && COUNTED("pl", "a|b", 5) == "a"
+    NO FEAR COUNTED("en", "a|b|\{5\} five", 1) == "a" && COUNTED("en", "a|b|\{5\} five", 5) == "five" && COUNTED("en", "[*,-1] below|a|b", -3) == "below" && COUNTED("en", "a|b", -9223372036854775807) == "b"
+
+COME OVER AND FIND OUT "languages have their own plural forms"
+    STAY HERE COUNTS = [0, 1, 2, 3, 5, 8, 11, 12, 21, 22, 100, 101, 102, 111]
+    NO FEAR FORMS("en", COUNTS) == "babbbbbbbbbbbb" && FORMS("de-AT", COUNTS) == FORMS("en", COUNTS)
+    NO FEAR FORMS("ja", COUNTS) == "aaaaaaaaaaaaaa"
+    NO FEAR FORMS("fr", COUNTS) == "aabbbbbbbbbbbb" && FORMS("pt_BR", COUNTS) == FORMS("fr", COUNTS) && FORMS("pt", COUNTS) == FORMS("en", COUNTS)
+    NO FEAR FORMS("ru", COUNTS) == "cabbccccabcabc"
+    NO FEAR FORMS("cs", COUNTS) == "cabbcccccccccc"
+    NO FEAR FORMS("pl", COUNTS) == "cabbcccccbccbc"
+    NO FEAR FORMS("lt", COUNTS) == "cabbbbccabcabc"
+    NO FEAR FORMS("lv", COUNTS) == "abccccccbccbcc"
+    NO FEAR FORMS("ro", COUNTS) == "babbbbbbcccbbb"
+    NO FEAR FORMS("sl", COUNTS) == "dabcdddddddabd"
+    NO FEAR FORMS("ar", COUNTS) == "abcdddeeeefffe"
+
+COME OVER AND FIND OUT "a visitor gets the language they like best"
+    STAY HERE OFFERED = ["en", "pl", "pt_BR", "pt"]
+    NO FEAR LANG.PREFERRED("pl-PL,pl;q=0.9,en;q=0.8", OFFERED) == "pl"
+    NO FEAR LANG.PREFERRED("en;q=0.5, PL ; q=0.75", OFFERED) == "pl"
+    NO FEAR LANG.PREFERRED("pt-br", OFFERED) == "pt_BR" && LANG.PREFERRED("pt-PT", OFFERED) == "pt"
+    NO FEAR LANG.PREFERRED("de, fr;q=0.9", OFFERED) == "en" && LANG.PREFERRED("", OFFERED) == "en"
+    NO FEAR LANG.PREFERRED("pl;q=0, de", OFFERED) == "en" && LANG.PREFERRED("*", OFFERED) == "en"
+    NO FEAR LANG.PREFERRED("pl;q=x, en;q=0.1", OFFERED) == "en" && LANG.PREFERRED("pl;q=0.x, en;q=0.1", OFFERED) == "en" && LANG.PREFERRED("pl;q=0.1234, en;q=0.2", OFFERED) == "en"
+    NO FEAR LANG.PREFERRED("pl", []) == ""
+
+COME OVER AND FIND OUT "missing translations can be listed"
+    NO FEAR LANG.MISSING(POLISH(), ENGLISH()) == "shout, seats, only" && LANG.MISSING(ENGLISH(), POLISH()) == ""

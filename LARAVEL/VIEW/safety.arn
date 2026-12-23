@@ -204,6 +204,8 @@ LEARN IT WELL UNSAFE(TOKENS: [TOKEN]) string
                     REASON = "markup cannot stand inside a tag, script or comment"
             DIRECTIVE
                 REASON = DIRECTIVE_BARRED(ITEM.TEXT, NOW)
+                WHAT IF THIS IS A DREAM IS_WORDING(ITEM.TEXT)
+                    REASON = BARRED(NOW, "")
                 STAY HERE DEPTH = list.length(OPEN)
                 WHAT IF THIS IS A DREAM IS_BRANCH(ITEM.TEXT) || IS_CLOSER(ITEM.TEXT)
                     WHAT IF THIS IS A DREAM DEPTH > 0

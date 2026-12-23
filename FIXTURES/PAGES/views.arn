@@ -2,6 +2,8 @@
 
 I HAVE DETAILED FILES LARAVEL.VIEW
 
+I HAVE DETAILED FILES LARAVEL.LANG
+
 ## The view in empty.blade.
 TURN IT ON LEARN IT WELL EMPTY(SHOW: bool) VIEW.HTML
     LIQUID METAL OUT: [string] = []
@@ -97,4 +99,18 @@ TURN IT ON LEARN IT WELL TAG_LIST(TAGS: [string], CHOSEN: string) VIEW.HTML
     I GUESS NOT
         OUT = list.append(OUT, "<li>None</li>")
     OUT = list.append(OUT, "</ul>\n")
+    TAKE IT BACK VIEW.JOINED(OUT)
+
+## The view in wording.blade.
+TURN IT ON LEARN IT WELL WORDING(WORDS: LANG.TRANSLATOR, NAME: string, COUNT: int) VIEW.HTML
+    LIQUID METAL OUT: [string] = []
+    OUT = list.append(OUT, "<p title=\"")
+    OUT = list.append(OUT, VIEW.ESCAPED(WORDS.GET("hello", {"name": NAME})))
+    OUT = list.append(OUT, "\">")
+    OUT = list.append(OUT, VIEW.ESCAPED(WORDS.GET("plain", {})))
+    OUT = list.append(OUT, "</p>\n<p>")
+    OUT = list.append(OUT, VIEW.ESCAPED(WORDS.CHOICE("apples", COUNT, {})))
+    OUT = list.append(OUT, " ")
+    OUT = list.append(OUT, VIEW.ESCAPED(WORDS.CHOICE("shared", COUNT, {"name": NAME})))
+    OUT = list.append(OUT, "</p>\n")
     TAKE IT BACK VIEW.JOINED(OUT)

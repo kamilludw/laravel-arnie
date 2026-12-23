@@ -1,12 +1,13 @@
-@props(CSRF: string, STATUS: string, NAME: string, EMAIL: string, ERRORS: {string: string})
-@extends(LAYOUT("Create an account", "", CSRF, STATUS, "narrow", BODY))
+@use(LARAVEL.LANG)
+@props(WORDS: LANG.TRANSLATOR, CSRF: string, STATUS: string, NAME: string, EMAIL: string, ERRORS: {string: string})
+@extends(LAYOUT(WORDS, WORDS.GET("register.title", {}), "", CSRF, STATUS, "narrow", BODY))
 @section(BODY)
 <form method="post" action="/register">
 @csrf
-@include(FIELD("Name", "name", "text", NAME, "name", ERRORS))
-@include(FIELD("Email", "email", "email", EMAIL, "username", ERRORS))
-@include(FIELD("Password", "password", "password", "", "new-password", ERRORS))
-@include(FIELD("Password again", "password_confirmation", "password", "", "new-password", ERRORS))
-<button class="main">Register</button>
+@include(FIELD(WORDS.GET("field.name", {}), "name", "text", NAME, "name", ERRORS))
+@include(FIELD(WORDS.GET("field.email", {}), "email", "email", EMAIL, "username", ERRORS))
+@include(FIELD(WORDS.GET("field.password", {}), "password", "password", "", "new-password", ERRORS))
+@include(FIELD(WORDS.GET("field.password_again", {}), "password_confirmation", "password", "", "new-password", ERRORS))
+<button class="main">@lang("nav.register")</button>
 </form>
 @endsection

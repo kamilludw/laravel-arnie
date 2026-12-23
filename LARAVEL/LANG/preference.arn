@@ -1,0 +1,45 @@
+# The weight of a language in thousandths. One that is malformed counts for nothing.
+LEARN IT WELL WEIGHT(PARAMETERS: [string]) int
+    REPEAT ITEM in PARAMETERS
+        STAY HERE HALVES = string.cut(string.replace(ITEM, " ", ""), "q=")
+        WHAT IF THIS IS A DREAM list.length(HALVES) != 2 || HALVES[0] != ""
+            GO ON
+        STAY HERE DIGITS = string.split("{HALVES[1]}.", ".")
+        STAY HERE LETTERS = string.split("{DIGITS[1]}000", "")
+        STAY HERE WHOLE = int.parse(DIGITS[0])
+        STAY HERE PART = int.parse(string.join(LETTERS[0..3], ""))
+        WHAT IF THIS IS A DREAM WHOLE == NO CHANCE
+            TAKE IT BACK 0
+        WHAT IF THIS IS A DREAM PART == NO CHANCE
+            TAKE IT BACK 0
+        WHAT IF THIS IS A DREAM WHOLE != 0
+            TAKE IT BACK 1000
+        TAKE IT BACK PART
+    TAKE IT BACK 1000
+
+LEARN IT WELL NORMAL(LOCALE: string) string
+    TAKE IT BACK SUPPORT.LOWER(string.replace(string.trim(LOCALE), "_", "-"))
+
+# The one of OFFERED that WANTED names, exactly or by its language alone, or empty.
+LEARN IT WELL MATCH_FOR(WANTED: string, OFFERED: [string]) string
+    REPEAT NAME in [NORMAL(WANTED), LANGUAGE_OF(string.trim(WANTED))]
+        REPEAT ITEM in OFFERED
+            WHAT IF THIS IS A DREAM NORMAL(ITEM) == NAME
+                TAKE IT BACK ITEM
+    TAKE IT BACK ""
+
+## The locale in OFFERED that an Accept-Language header likes best, or the first one when it
+## likes none of them.
+TURN IT ON LEARN IT WELL PREFERRED(HEADER: string, OFFERED: [string]) string
+    LIQUID METAL BEST = ""
+    LIQUID METAL HIGHEST = 0
+    REPEAT ENTRY in string.split(HEADER, ",")
+        STAY HERE PARTS = string.split(ENTRY, ";")
+        STAY HERE LOCALE = MATCH_FOR(PARTS[0], OFFERED)
+        STAY HERE LIKING = WEIGHT(PARTS[1..list.length(PARTS)])
+        WHAT IF THIS IS A DREAM LOCALE != "" && LIKING > HIGHEST
+            BEST = LOCALE
+            HIGHEST = LIKING
+    WHAT IF THIS IS A DREAM BEST == "" && list.length(OFFERED) > 0
+        TAKE IT BACK OFFERED[0]
+    TAKE IT BACK BEST

@@ -1,6 +1,11 @@
 I HAVE DETAILED FILES LARAVEL.HTTP
 
+I HAVE DETAILED FILES LARAVEL.LANG
+
 I HAVE DETAILED FILES LARAVEL.VALIDATION
+
+LEARN IT WELL EN() LANG.TRANSLATOR
+    TAKE IT BACK LANG.IN_LANGUAGE("en", VALIDATION.LINES())
 
 LEARN IT WELL TEXT_IN(DATA: bytes) string
     STAY HERE TEXT = string.decode(DATA)
@@ -13,84 +18,84 @@ LEARN IT WELL TITLE() [VALIDATION.CHECK]
 
 LEARN IT WELL ONE(RULES: [VALIDATION.RULE], JSON: string) string
     STAY HERE INPUT = HTTP.INPUT("/", "application/json", JSON)
-    STAY HERE ERRORS = VALIDATION.VALIDATE(INPUT, [VALIDATION.CHECK(FIELD = "x", RULES = RULES)])
+    STAY HERE ERRORS = VALIDATION.VALIDATE(EN(), INPUT, [VALIDATION.CHECK(FIELD = "x", RULES = RULES)])
     WHAT IF THIS IS A DREAM list.length(ERRORS) == 0
         TAKE IT BACK "ok"
     TAKE IT BACK string.join(ERRORS[0].MESSAGES, " ")
 
 COME OVER AND FIND OUT "required fails for absent, null and blank"
-    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\}") == "x is required."
-    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":null\}") == "x is required."
-    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":\"  \"\}") == "x is required."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\}") == "X is required."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":null\}") == "X is required."
+    NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":\"  \"\}") == "X is required."
     NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":0\}") == "ok"
     NO FEAR ONE([VALIDATION.RULE.REQUIRED], "\{\"x\":false\}") == "ok"
 
 COME OVER AND FIND OUT "an absent optional field skips its rules but null needs NULLABLE"
     NO FEAR ONE([VALIDATION.RULE.STRING], "\{\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.STRING], "\{\"x\":null\}") == "x must be text."
+    NO FEAR ONE([VALIDATION.RULE.STRING], "\{\"x\":null\}") == "X must be text."
     NO FEAR ONE([VALIDATION.RULE.NULLABLE, VALIDATION.RULE.STRING], "\{\"x\":null\}") == "ok"
 
 COME OVER AND FIND OUT "a required failure hides the other rules"
-    STAY HERE ERRORS = VALIDATION.VALIDATE(HTTP.INPUT("/", "", ""), TITLE())
+    STAY HERE ERRORS = VALIDATION.VALIDATE(EN(), HTTP.INPUT("/", "", ""), TITLE())
     NO FEAR list.length(ERRORS) == 1 && list.length(ERRORS[0].MESSAGES) == 1
 
 COME OVER AND FIND OUT "types"
-    NO FEAR ONE([VALIDATION.RULE.STRING], "\{\"x\":1\}") == "x must be text."
+    NO FEAR ONE([VALIDATION.RULE.STRING], "\{\"x\":1\}") == "X must be text."
     NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":\"12\"\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":\"1.5\"\}") == "x must be a whole number."
-    NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":true\}") == "x must be a whole number."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":\"1.5\"\}") == "X must be a whole number."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER], "\{\"x\":true\}") == "X must be a whole number."
     NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":\"1\"\}") == "ok"
     NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":0\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":\"true\"\}") == "x must be true or false."
-    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":2\}") == "x must be true or false."
+    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":\"true\"\}") == "X must be true or false."
+    NO FEAR ONE([VALIDATION.RULE.BOOLEAN], "\{\"x\":2\}") == "X must be true or false."
 
 COME OVER AND FIND OUT "size is length for text and value beside INTEGER"
-    NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MAX(3)], "\{\"x\":\"żółw\"\}") == "x must be at most 3 characters."
+    NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MAX(3)], "\{\"x\":\"żółw\"\}") == "X must be at most 3 characters."
     NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MAX(4)], "\{\"x\":\"żółw\"\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MIN(3)], "\{\"x\":\"ab\"\}") == "x must be at least 3 characters."
-    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MAX(5)], "\{\"x\":\"6\"\}") == "x must be at most 5."
+    NO FEAR ONE([VALIDATION.RULE.STRING, VALIDATION.RULE.MIN(3)], "\{\"x\":\"ab\"\}") == "X must be at least 3 characters."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MAX(5)], "\{\"x\":\"6\"\}") == "X must be at most 5."
     NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MIN(5)], "\{\"x\":5\}") == "ok"
 
 COME OVER AND FIND OUT "a failed type does not also report a size"
-    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MAX(1)], "\{\"x\":\"abc\"\}") == "x must be a whole number."
+    NO FEAR ONE([VALIDATION.RULE.INTEGER, VALIDATION.RULE.MAX(1)], "\{\"x\":\"abc\"\}") == "X must be a whole number."
 
 COME OVER AND FIND OUT "IN compares the text form"
     NO FEAR ONE([VALIDATION.RULE.IN("low,high")], "\{\"x\":\"high\"\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.IN("low,high")], "\{\"x\":\"lo\"\}") == "x is not an allowed value."
+    NO FEAR ONE([VALIDATION.RULE.IN("low,high")], "\{\"x\":\"lo\"\}") == "X is not an allowed value."
     NO FEAR ONE([VALIDATION.RULE.IN("1,2")], "\{\"x\":2\}") == "ok"
 
 COME OVER AND FIND OUT "failure response is 422 with every field"
     STAY HERE CHECKS = list.append(TITLE(), VALIDATION.CHECK(FIELD = "size", RULES = [VALIDATION.RULE.INTEGER]))
-    STAY HERE ERRORS = VALIDATION.VALIDATE(HTTP.INPUT("/", "application/json", "\{\"size\":\"x\"\}"), CHECKS)
-    STAY HERE RESPONSE = VALIDATION.FAILED(ERRORS)
+    STAY HERE ERRORS = VALIDATION.VALIDATE(EN(), HTTP.INPUT("/", "application/json", "\{\"size\":\"x\"\}"), CHECKS)
+    STAY HERE RESPONSE = VALIDATION.FAILED(EN(), ERRORS)
     NO FEAR RESPONSE.STATUS == 422
-    NO FEAR TEXT_IN(RESPONSE.BODY) == "\{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"title is required.\"],\"size\":[\"size must be a whole number.\"]\}\}"
+    NO FEAR TEXT_IN(RESPONSE.BODY) == "\{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"Title is required.\"],\"size\":[\"Size must be a whole number.\"]\}\}"
 
 COME OVER AND FIND OUT "a single failed field is summarised in the singular"
-    NO FEAR string.hasPrefix(TEXT_IN(VALIDATION.FAILED(VALIDATION.VALIDATE(HTTP.INPUT("/", "", ""), TITLE())).BODY), "\{\"message\":\"1 field needs attention.\"")
+    NO FEAR string.hasPrefix(TEXT_IN(VALIDATION.FAILED(EN(), VALIDATION.VALIDATE(EN(), HTTP.INPUT("/", "", ""), TITLE())).BODY), "\{\"message\":\"1 field needs attention.\"")
 
 COME OVER AND FIND OUT "EMAIL accepts one bare address"
     NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":\"a.b+c@example.com\"\}") == "ok"
     REPEAT BAD in ["a", "a@", "@b.c", "a b@c.d", "a@b.c, d@e.f", "<a@b.c>", "Al <a@b.c>", "a@b..c"]
-        NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":\"{BAD}\"\}") == "x must be an email address."
-    NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":7\}") == "x must be an email address."
+        NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":\"{BAD}\"\}") == "X must be an email address."
+    NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":7\}") == "X must be an email address."
 
 COME OVER AND FIND OUT "CONFIRMED compares with the _confirmation field exactly"
     NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\",\"x_confirmation\":\"a\"\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\",\"x_confirmation\":\"A\"\}") == "x does not match its confirmation."
-    NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\"\}") == "x does not match its confirmation."
+    NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\",\"x_confirmation\":\"A\"\}") == "X does not match its confirmation."
+    NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\"\}") == "X does not match its confirmation."
 
 COME OVER AND FIND OUT "MAX_BYTES counts UTF-8 bytes, not characters"
     NO FEAR ONE([VALIDATION.RULE.MAX_BYTES(4)], "\{\"x\":\"żó\"\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.MAX_BYTES(4)], "\{\"x\":\"żóa\"\}") == "x must be at most 4 bytes."
+    NO FEAR ONE([VALIDATION.RULE.MAX_BYTES(4)], "\{\"x\":\"żóa\"\}") == "X must be at most 4 bytes."
 
 COME OVER AND FIND OUT "PRINTABLE refuses control characters"
     NO FEAR ONE([VALIDATION.RULE.PRINTABLE], "\{\"x\":\"a b\"\}") == "ok"
-    NO FEAR ONE([VALIDATION.RULE.PRINTABLE], "\{\"x\":\"a\\nb\"\}") == "x must not contain control characters."
+    NO FEAR ONE([VALIDATION.RULE.PRINTABLE], "\{\"x\":\"a\\nb\"\}") == "X must not contain control characters."
 
 LEARN IT WELL FILE_PROBLEMS(NAME: string, TYPE: string, DATA: string) string
     STAY HERE FILES = {"doc": HTTP.UPLOAD(NAME = NAME, TYPE = TYPE, DATA = bytes.encode(DATA))}
-    TAKE IT BACK PROBLEMS_OF(VALIDATION.CHECK_FILE(FILES, VALIDATION.FILE_CHECK(FIELD = "doc", TYPES = ["image/png", "text/plain"], MAX_BYTES = 3)))
+    TAKE IT BACK PROBLEMS_OF(VALIDATION.CHECK_FILE(EN(), FILES, VALIDATION.FILE_CHECK(FIELD = "doc", TYPES = ["image/png", "text/plain"], MAX_BYTES = 3)))
 
 LEARN IT WELL PROBLEMS_OF(FAILURES: [VALIDATION.FAILURE]) string
     LIQUID METAL OUT: [string] = []
@@ -100,10 +105,17 @@ LEARN IT WELL PROBLEMS_OF(FAILURES: [VALIDATION.FAILURE]) string
 
 COME OVER AND FIND OUT "files are checked for presence, type, size and name"
     NO FEAR FILE_PROBLEMS("a", "text/plain", "abc") == ""
-    NO FEAR FILE_PROBLEMS("a", "application/pdf", "abcd") == "doc: doc must be of type image/png, text/plain. doc must be at most 3 bytes."
+    NO FEAR FILE_PROBLEMS("a", "application/pdf", "abcd") == "doc: Doc must be of type image/png, text/plain. Doc must be at most 3 bytes."
     LIQUID METAL LONG = "é"
     REPEAT string.length(LONG) < 255
         LONG = "{LONG}é"
-    NO FEAR FILE_PROBLEMS(LONG, "text/plain", "") == "" && FILE_PROBLEMS("{LONG}é", "text/plain", "") == "doc: doc must have a name of at most 255 characters."
+    NO FEAR FILE_PROBLEMS(LONG, "text/plain", "") == "" && FILE_PROBLEMS("{LONG}é", "text/plain", "") == "doc: Doc must have a name of at most 255 characters."
     LIQUID METAL NONE: {string: HTTP.UPLOAD} = {}
-    NO FEAR PROBLEMS_OF(VALIDATION.CHECK_FILE(NONE, VALIDATION.FILE_CHECK(FIELD = "doc", TYPES = [], MAX_BYTES = 3))) == "doc: doc is required."
+    NO FEAR PROBLEMS_OF(VALIDATION.CHECK_FILE(EN(), NONE, VALIDATION.FILE_CHECK(FIELD = "doc", TYPES = [], MAX_BYTES = 3))) == "doc: Doc is required."
+
+COME OVER AND FIND OUT "messages follow the translator, its names for fields and its plurals"
+    STAY HERE WORDS = LANG.IN_LANGUAGE("pl", {"attributes.first_name": "imię", "validation.min.text": "Pole :attribute: min. :count znak|Pole :attribute: min. :count znaki|Pole :attribute: min. :count znaków"})
+    STAY HERE ERRORS = VALIDATION.VALIDATE(WORDS, HTTP.INPUT("/?first_name=a&last_name=b", "", ""), [VALIDATION.CHECK(FIELD = "first_name", RULES = [VALIDATION.RULE.MIN(22)]), VALIDATION.CHECK(FIELD = "last_name", RULES = [VALIDATION.RULE.MIN(5)])])
+    NO FEAR list.length(ERRORS) == 2
+    NO FEAR ERRORS[0].MESSAGES[0] == "Pole imię: min. 22 znaki" && ERRORS[1].MESSAGES[0] == "Pole last name: min. 5 znaków"
+    NO FEAR ONE([VALIDATION.RULE.MIN(1)], "\{\"x\":0\}") == "ok" && ONE([VALIDATION.RULE.MAX(1)], "\{\"x\":\"ab\"\}") == "X must be at most 1 character."

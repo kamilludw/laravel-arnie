@@ -34,3 +34,8 @@ Found with 0.98.0 and 0.99.0 on macOS arm64. Numbers are issues in [kamilludw/ar
 * No call deletes a file, creates a directory or renames one. `LARAVEL/STORAGE` starts `/bin/rm` and `/bin/mkdir` instead, one process per file.
 * A failed `ioKind` is always `Open`, so nothing at a path looks the same as a directory that may not be read.
 * `ioMultipart` refuses file names that are not ASCII, which browsers send as plain UTF-8, and names with an escaped quote. It also reads only from an open file, so a request body must be written to disk first, and its callback has no way to hand back the data. `LARAVEL/HTTP/multipart.arn` parses forms itself.
+* `arnie test` hands the place of a failure over through stderr. When a failing test has also written to stderr, as anything that logs does, the runner prints `cannot execute or capture test` and skips every test after it.
+* A byte outside ASCII in any request header, even one that nobody reads, closes the connection without an answer. HTTP allows such bytes.
+* 0.98.0 cannot ignore the value in `REPEAT KEY, _ in MAP`. 0.99.1 can.
+* There are no multi-line expressions, so a long list or map is one long line. Translations use one `map.put` per line instead.
+* `string.html` knows six tags and reads its template at run time, so pages need the compiler in `LARAVEL/VIEW`.

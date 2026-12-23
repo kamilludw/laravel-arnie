@@ -1,20 +1,21 @@
+@use(LARAVEL.LANG)
 @use(APP.MODELS)
 {{-- DONE is the filter: 1, 0 or empty for all tasks. --}}
-@props(USER: string, ITEMS: [MODELS.TASK], DONE: string, NUMBER: int, MORE: bool, TITLE: string, CSRF: string, STATUS: string, ERRORS: {string: string})
-@extends(LAYOUT("Your tasks", USER, CSRF, STATUS, "", BODY))
+@props(WORDS: LANG.TRANSLATOR, USER: string, ITEMS: [MODELS.TASK], DONE: string, NUMBER: int, MORE: bool, TITLE: string, CSRF: string, STATUS: string, ERRORS: {string: string})
+@extends(LAYOUT(WORDS, WORDS.GET("tasks.title", {}), USER, CSRF, STATUS, "", BODY))
 @section(BODY)
 <form method="post" action="/tasks" class="row">
 @csrf
-@include(FIELD("New task", "title", "text", TITLE, "off", ERRORS))
-<button class="main">Add</button>
+@include(FIELD(WORDS.GET("tasks.new", {}), "title", "text", TITLE, "off", ERRORS))
+<button class="main">@lang("tasks.add")</button>
 </form>
-<nav aria-label="Filter">
-<a href="/tasks" @if(DONE == "")aria-current="page"@endif>All</a>
-<a href="/tasks?done=0" @if(DONE == "0")aria-current="page"@endif>Open</a>
-<a href="/tasks?done=1" @if(DONE == "1")aria-current="page"@endif>Done</a>
+<nav aria-label="@lang("tasks.filter")">
+<a href="/tasks" @if(DONE == "")aria-current="page"@endif>@lang("tasks.all")</a>
+<a href="/tasks?done=0" @if(DONE == "0")aria-current="page"@endif>@lang("tasks.open")</a>
+<a href="/tasks?done=1" @if(DONE == "1")aria-current="page"@endif>@lang("tasks.done")</a>
 </nav>
 @if(list.length(ITEMS) == 0)
-<p class="soft">Nothing here.</p>
+<p class="soft">@lang("tasks.none")</p>
 @else
 <ul class="items">
 @foreach(ITEMS as ITEM)
@@ -26,17 +27,17 @@
 <input type="hidden" name="page" value="{{ NUMBER }}">
 <input type="hidden" name="filter" value="{{ DONE }}">
 @if(ITEM.DONE)
-<button name="done" value="0" aria-describedby="task-{{ ITEM.ID }}">Reopen</button>
+<button name="done" value="0" aria-describedby="task-{{ ITEM.ID }}">@lang("tasks.reopen")</button>
 @else
-<button name="done" value="1" aria-describedby="task-{{ ITEM.ID }}">Done</button>
+<button name="done" value="1" aria-describedby="task-{{ ITEM.ID }}">@lang("tasks.done")</button>
 @endif
 </form>
 </li>
 @endforeach
 </ul>
 @endif
-<nav aria-label="Pages">
-@if(NUMBER > 1)<a href="{{ VIEW.SAFE_URL(TASKS_URL(DONE, NUMBER - 1)) }}" rel="prev">Previous</a>@endif
-@if(MORE)<a href="{{ VIEW.SAFE_URL(TASKS_URL(DONE, NUMBER + 1)) }}" rel="next">Next</a>@endif
+<nav aria-label="@lang("tasks.pages")">
+@if(NUMBER > 1)<a href="{{ VIEW.SAFE_URL(TASKS_URL(DONE, NUMBER - 1)) }}" rel="prev">@lang("tasks.previous")</a>@endif
+@if(MORE)<a href="{{ VIEW.SAFE_URL(TASKS_URL(DONE, NUMBER + 1)) }}" rel="next">@lang("tasks.next")</a>@endif
 </nav>
 @endsection

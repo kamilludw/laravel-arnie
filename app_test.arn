@@ -203,7 +203,7 @@ COME OVER AND FIND OUT "errors"
         STAY HERE ME = MEMBER(DB, "me@example.com")
         NO FEAR CALL(DB, "GET", "/nope", "", "") == "404 \{\"message\":\"Not Found\"\}"
         NO FEAR CALL(DB, "PUT", "/tasks", ME, "\{\}") == "405 Allow: GET, HEAD, POST \{\"message\":\"Method Not Allowed\"\}"
-        NO FEAR CALL(DB, "POST", "/tasks", ME, "\{\"done\":\"maybe\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"title is required.\"],\"done\":[\"done must be true or false.\"]\}\}"
+        NO FEAR CALL(DB, "POST", "/tasks", ME, "\{\"done\":\"maybe\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"Title is required.\"],\"done\":[\"Done must be true or false.\"]\}\}"
         NO FEAR CALL(DB, "PATCH", "/tasks/9", ME, "\{\"title\":\"x\"\}") == "404 \{\"message\":\"Not Found\"\}"
         NO FEAR CALL(DB, "PATCH", "/tasks/9", ME, "\{\}") == "404 \{\"message\":\"Not Found\"\}"
         NO FEAR CALL(DB, "DELETE", "/tasks/9", ME, "") == "404 \{\"message\":\"Not Found\"\}"
@@ -245,8 +245,8 @@ COME OVER AND FIND OUT "register logs in, hides the hash and refuses bad input"
         NO FEAR BRIEF(RAW) == "201 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\",\"email_verified_at\":null\}\}"
         NO FEAR string.search(RAW, "Cache-Control: no-store") != NO CHANCE
         NO FEAR CALL(DB, "GET", "/user", VISITOR(RAW), "") == "200 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\",\"email_verified_at\":null\}\}"
-        NO FEAR CALL(DB, "POST", "/register", GUEST(DB), ACCOUNT("me@example.com")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"email\":[\"email is already registered.\"]\}\}"
-        NO FEAR CALL(DB, "POST", "/register", GUEST(DB), "\{\"name\":\"Al\",\"email\":\"x\",\"password\":\"short\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"email\":[\"email must be an email address.\"],\"password\":[\"password must be at least 8 characters.\",\"password does not match its confirmation.\"]\}\}"
+        NO FEAR CALL(DB, "POST", "/register", GUEST(DB), ACCOUNT("me@example.com")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"email\":[\"Email is already registered.\"]\}\}"
+        NO FEAR CALL(DB, "POST", "/register", GUEST(DB), "\{\"name\":\"Al\",\"email\":\"x\",\"password\":\"short\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"email\":[\"Email must be an email address.\"],\"password\":[\"Password must be at least 8 characters.\",\"Password does not match its confirmation.\"]\}\}"
 
 COME OVER AND FIND OUT "the session cookie is hidden from scripts and the CSRF cookie is not"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
@@ -288,7 +288,7 @@ COME OVER AND FIND OUT "a wrong password and an unknown address look the same"
         STAY HERE FIRST = MEMBER(DB, "me@example.com")
         NO FEAR FIRST != ""
         STAY HERE WRONG = CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("me@example.com", "pass word "))
-        NO FEAR WRONG == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"email\":[\"email and password do not match an account.\"]\}\}"
+        NO FEAR WRONG == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"email\":[\"Email and password do not match an account.\"]\}\}"
         NO FEAR CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("no@example.com", "pass word")) == WRONG
 
 COME OVER AND FIND OUT "the sixth login attempt in a minute waits, per address and client"
@@ -375,7 +375,7 @@ COME OVER AND FIND OUT "a token does only what its abilities allow"
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", READER, ""), "200")
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks/1", BOTH, ""), "200") && CALL(DB, "DELETE", "/tasks/1", BOTH, "") == "204 "
         REPEAT BAD in ["tasks", "tasks:read,tasks:write", "tasks:read  tasks:write"]
-            NO FEAR BEARER_WITH(DB, ME, BAD) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"abilities\":[\"abilities may be tasks:read and tasks:write, separated by a space.\"]\}\}"
+            NO FEAR BEARER_WITH(DB, ME, BAD) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"abilities\":[\"Abilities may be tasks:read and tasks:write, separated by a space.\"]\}\}"
         # A blank list must not turn into full access.
         NO FEAR string.hasPrefix(BEARER_WITH(DB, ME, ""), "422") && string.hasPrefix(BEARER_WITH(DB, ME, " "), "422")
 
@@ -478,11 +478,11 @@ COME OVER AND FIND OUT "a password change needs the current password, five guess
         NO FEAR READY(DB)
         STAY HERE ME = MEMBER(DB, "me@example.com")
         NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", GUEST(DB), NEW_PASSWORD("pass word", "new password")), "401")
-        NO FEAR CALL(DB, "PUT", "/user/password", ME, "\{\"password\":\"short\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"current_password\":[\"current_password is required.\"],\"password\":[\"password must be at least 8 characters.\",\"password does not match its confirmation.\"]\}\}"
+        NO FEAR CALL(DB, "PUT", "/user/password", ME, "\{\"password\":\"short\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"current_password\":[\"Current password is required.\"],\"password\":[\"Password must be at least 8 characters.\",\"Password does not match its confirmation.\"]\}\}"
         LIQUID METAL COUNT = 0
         REPEAT COUNT < 5
             COUNT += 1
-            NO FEAR CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("wrong", "new password")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"current_password\":[\"current_password is wrong.\"]\}\}"
+            NO FEAR CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("wrong", "new password")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"current_password\":[\"Current password is wrong.\"]\}\}"
         NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new password")), "429")
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200")
 
@@ -522,7 +522,7 @@ COME OVER AND FIND OUT "every migration can be undone"
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         NO FEAR READY(DB)
-        NO FEAR UNDONE(DB) == 17
+        NO FEAR UNDONE(DB) == 18
         NO FEAR SESSIONS(DB) == -1
         NO FEAR READY(DB)
 
@@ -657,10 +657,10 @@ COME OVER AND FIND OUT "requests only queue mail, and the queue holds no secrets
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         STAY HERE DB = OPENED
         NO FEAR READY(DB) && string.length(MEMBER(DB, "me@example.com")) > 0
-        NO FEAR PAYLOADS(DB) == "mail.verification 1 0" && WORKED(DB, LETTERBOX()) == 1 && PAYLOADS(DB) == ""
+        NO FEAR PAYLOADS(DB) == "mail.verification en 1 0" && WORKED(DB, LETTERBOX()) == 1 && PAYLOADS(DB) == ""
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"ME@example.com\"\}"), "200 ")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"no@example.com\"\}"), "200 ")
-        NO FEAR PAYLOADS(DB) == "mail.password-reset me@example.com 0; mail.password-reset no@example.com 0" && RESETS(DB) == 0
+        NO FEAR PAYLOADS(DB) == "mail.password-reset en me@example.com 0; mail.password-reset en no@example.com 0" && RESETS(DB) == 0
         NO FEAR WORKED(DB, LETTERBOX()) == 2 && RESETS(DB) == 1 && PAYLOADS(DB) == ""
 
 COME OVER AND FIND OUT "mail that cannot be sent stays queued"
@@ -669,7 +669,7 @@ COME OVER AND FIND OUT "mail that cannot be sent stays queued"
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         STAY HERE DB = OPENED
         NO FEAR READY(DB) && string.length(MEMBER(DB, "me@example.com")) > 0
-        NO FEAR WORKED(DB, "build/no such directory/x.eml") == 1 && PAYLOADS(DB) == "mail.verification 1 1"
+        NO FEAR WORKED(DB, "build/no such directory/x.eml") == 1 && PAYLOADS(DB) == "mail.verification en 1 1"
         # The next try is ten seconds away.
         NO FEAR WORKED(DB, LETTERBOX()) == 0
 
@@ -731,11 +731,11 @@ COME OVER AND FIND OUT "the owner hears of every password change"
         STAY HERE ME = MEMBER(DB, "me@example.com")
         NO FEAR WORKED(DB, LETTERBOX()) == 1
         NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("wrong one", "new pass word")), "422 ") && PAYLOADS(DB) == ""
-        NO FEAR CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new pass word")) == "204 " && PAYLOADS(DB) == "mail.password-changed 1 0"
+        NO FEAR CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new pass word")) == "204 " && PAYLOADS(DB) == "mail.password-changed en 1 0"
         NO FEAR string.search(LETTER_TO(DB, "me@example.com"), "Subject: Your password was changed") != NO CHANCE
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"me@example.com\"\}"), "200 ")
         STAY HERE TOKEN = TOKEN_IN(LINK_TO(DB, "me@example.com"))
-        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "me@example.com", "third password")), "200 ") && PAYLOADS(DB) == "mail.password-changed 1 0"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "me@example.com", "third password")), "200 ") && PAYLOADS(DB) == "mail.password-changed en 1 0"
 
 DO IT LEARN IT WELL CACHED(DB: int) int
     STAY HERE COUNT, ERR = DATABASE.FETCH_NUMBER(DB, DATABASE.TABLE("cache").COUNT())
@@ -821,9 +821,9 @@ COME OVER AND FIND OUT "uploads are checked"
         STAY HERE ME = MEMBER(DB, "me@example.com")
         STAY HERE ALL = "/tasks/1/attachments"
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"x\"\}"), "201")
-        NO FEAR string.search(CALL(DB, "POST", ALL, ME, "\{\"file\":\"x\"\}"), "file is required.") != NO CHANCE
-        NO FEAR string.search(UPLOADED(DB, ALL, ME, "", ""), "file is required.") != NO CHANCE
-        NO FEAR string.search(UPLOADED(DB, ALL, ME, "a.png", "PK\0"), "file must be of type") != NO CHANCE
+        NO FEAR string.search(CALL(DB, "POST", ALL, ME, "\{\"file\":\"x\"\}"), "File is required.") != NO CHANCE
+        NO FEAR string.search(UPLOADED(DB, ALL, ME, "", ""), "File is required.") != NO CHANCE
+        NO FEAR string.search(UPLOADED(DB, ALL, ME, "a.png", "PK\0"), "File must be of type") != NO CHANCE
         LIQUID METAL COUNT = 0
         REPEAT COUNT < 20
             NO FEAR string.hasPrefix(UPLOADED(DB, ALL, ME, "a", "x"), "201")
@@ -951,11 +951,11 @@ COME OVER AND FIND OUT "a refused form returns with its errors and what was type
         NO FEAR LEADS(REPLY) == "303 /register"
         NO FEAR SEES(FLASHES(DB), "old.name") && !SEES(FLASHES(DB), "secret")
         STAY HERE PAGE = BROWSE(DB, "GET", "/register", JAR_OF(REPLY), "")
-        NO FEAR SEES(PAGE, "value=\"&lt;b&gt;\"") && SEES(PAGE, "value=\"&quot;x\"") && SEES(PAGE, "id=\"email-error\">email must be")
+        NO FEAR SEES(PAGE, "value=\"&lt;b&gt;\"") && SEES(PAGE, "value=\"&quot;x\"") && SEES(PAGE, "id=\"email-error\">Email must be")
         NO FEAR SEES(PAGE, "id=\"password-error\"") && !SEES(PAGE, "id=\"name-error\"") && !SEES(PAGE, "secret")
         NO FEAR !SEES(BROWSE(DB, "GET", "/register", JAR_OF(REPLY), ""), "email-error")
         STAY HERE WRONG = SUBMIT(DB, "/login", "/login", "", "email=no%40example.com&password=x")
-        NO FEAR LEADS(WRONG) == "303 /login" && SEES(BROWSE(DB, "GET", "/login", JAR_OF(WRONG), ""), "email and password do not match an account.")
+        NO FEAR LEADS(WRONG) == "303 /login" && SEES(BROWSE(DB, "GET", "/login", JAR_OF(WRONG), ""), "Email and password do not match an account.")
 
 COME OVER AND FIND OUT "tasks and their files are managed on pages"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
@@ -1032,7 +1032,7 @@ COME OVER AND FIND OUT "the mailed links open pages"
         STAY HERE NEW = SUBMIT(DB, "/login", "/login", "", "email=me%40example.com&password=new+pass+word")
         NO FEAR LEADS(NEW) == "303 /tasks"
         NO FEAR LEADS(SUBMIT(DB, "/account", "/user/password", JAR_OF(NEW), "_method=PUT&current_password=x&password=third+one&password_confirmation=third+one")) == "303 /account"
-        NO FEAR SEES(BROWSE(DB, "GET", "/account", JAR_OF(NEW), ""), "current_password is wrong.")
+        NO FEAR SEES(BROWSE(DB, "GET", "/account", JAR_OF(NEW), ""), "Current password is wrong.")
 
 COME OVER AND FIND OUT "problems are pages for browsers and JSON for programs"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
@@ -1083,3 +1083,67 @@ COME OVER AND FIND OUT "a form stands for PUT, PATCH or DELETE only and needs it
         REPEAT WORD in ["GET", "HEAD", "delete", "TRACE"]
             NO FEAR string.hasPrefix(SUBMIT(DB, "/tasks", "/tasks/1", ME, "_method={WORD}"), "HTTP/1.1 405")
         NO FEAR SEES(BROWSE(DB, "GET", "/tasks/1?_method=DELETE", ME, ""), "<h1>x</h1>")
+
+COME OVER AND FIND OUT "the browser chooses the language of pages, errors and mail"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE PL = "Accept-Language: pl-PL,pl;q=0.9,en;q=0.5\r\n"
+        STAY HERE FORM = BROWSE(DB, "GET", "/register", PL, "")
+        NO FEAR SEES(FORM, "<html lang=\"pl\">") && SEES(FORM, "<h1>Załóż konto</h1>") && SEES(FORM, "Powtórz hasło")
+        STAY HERE JAR = "{PL}{JAR_OF(FORM)}"
+        NO FEAR LEADS(BROWSE(DB, "POST", "/register", JAR, "_token={TOKEN_ON(FORM)}&name=Al&email=x&password=1234567&password_confirmation=1234567")) == "303 /register"
+        STAY HERE AGAIN = BROWSE(DB, "GET", "/register", JAR, "")
+        NO FEAR SEES(AGAIN, "Pole e-mail musi być adresem e-mail.") && SEES(AGAIN, "Pole hasło musi mieć co najmniej 8 znaków.")
+        STAY HERE JOINED = BROWSE(DB, "POST", "/register", JAR, "_token={TOKEN_ON(FORM)}&{SIGN_UP("me@example.com")}")
+        NO FEAR LEADS(JOINED) == "303 /tasks" && PAYLOADS(DB) == "mail.verification pl 1 0"
+        STAY HERE ME = "{PL}{JAR_OF(JOINED)}"
+        NO FEAR SEES(BROWSE(DB, "GET", "/tasks", ME, ""), "Witaj! Wysłaliśmy Ci link")
+        NO FEAR SEES(BROWSE(DB, "GET", "/nope", ME, ""), "Nie ma takiej strony") && SEES(BROWSE(DB, "PATCH", "/tasks", ME, ""), "Nie ma takiej strony")
+        # The next request may ask for another one.
+        NO FEAR SEES(BROWSE(DB, "GET", "/tasks", JAR_OF(JOINED), ""), "<html lang=\"en\">")
+        NO FEAR CALL(DB, "POST", "/login", "{PL}{GUEST(DB)}", CREDENTIALS("me@example.com", "wrong")) == "422 \{\"message\":\"1 pole wymaga poprawy.\",\"errors\":\{\"email\":[\"E-mail i hasło nie pasują do żadnego konta.\"]\}\}"
+
+COME OVER AND FIND OUT "mail is a letter with a button, in the language of whoever caused it"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/register", GUEST(DB), ACCOUNT("me@example.com")), "201 ")
+        STAY HERE ENGLISH = LETTER_TO(DB, "me@example.com")
+        NO FEAR SEES(ENGLISH, "\r\nSubject: Confirm your email address\r\n") && SEES(ENGLISH, "multipart/alternative") && SEES(ENGLISH, "text/html")
+        NO FEAR SEES(ENGLISH, "\r\nhttps://app.test/email/verify/1/")
+        NO FEAR EMPTY_LETTERBOX() && string.hasPrefix(CALL(DB, "POST", "/forgot-password", "Accept-Language: pl\r\n{GUEST(DB)}", "\{\"email\":\"me@example.com\"\}"), "200 \{\"message\":\"Jeśli ten adres")
+        NO FEAR PAYLOADS(DB) == "mail.password-reset pl me@example.com 0"
+        STAY HERE POLISH = LETTER_TO(DB, "me@example.com")
+        NO FEAR POLISH != "" && !SEES(POLISH, "Reset your password") && SEES(POLISH, "Subject: =?")
+        # An older version queued jobs without a language.
+        NO FEAR EMPTY_LETTERBOX() && PUSHED(DB, "mail.password-reset", "me@example.com") && PUSHED(DB, "mail.password-changed", "1")
+        NO FEAR SEES(LETTER_TO(DB, "me@example.com"), "Subject: Your password was changed") && PAYLOADS(DB) == ""
+
+COME OVER AND FIND OUT "security events show up as notices until they are read"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE OTHER = MEMBER(DB, "you@example.com")
+        NO FEAR CALL(DB, "GET", "/notifications", ME, "") == "200 \{\"data\":[]\}" && string.hasPrefix(CALL(DB, "GET", "/notifications", GUEST(DB), ""), "401")
+        STAY HERE BEARER = BEARER_WITH(DB, ME, "tasks:read")
+        # An API token cannot read them.
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/notifications", BEARER, ""), "401")
+        STAY HERE LISTED = CALL(DB, "GET", "/notifications", ME, "")
+        NO FEAR SEES(LISTED, "\"type\":\"token-created\"") && SEES(LISTED, "was created.\",\"read_at\":null")
+        STAY HERE CHANGED = EXCHANGE(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "pass word 2"))
+        STAY HERE NEW = VISITOR(CHANGED)
+        STAY HERE PAGE = BROWSE(DB, "GET", "/account", JAR_OF(CHANGED), "")
+        NO FEAR SEES(PAGE, "Your password was changed.") && SEES(PAGE, "<strong>new</strong>") && SEES(PAGE, "Mark all as read") && SEES(PAGE, " UTC")
+        NO FEAR SEES(BROWSE(DB, "GET", "/account", "Accept-Language: pl\r\n{JAR_OF(CHANGED)}", ""), "Twoje hasło zostało zmienione.")
+        NO FEAR LEADS(SUBMIT(DB, "/tasks", "/notifications/read", JAR_OF(CHANGED), "")) == "303 /account"
+        STAY HERE CALM = BROWSE(DB, "GET", "/account", JAR_OF(CHANGED), "")
+        NO FEAR SEES(CALM, "Your password was changed.") && !SEES(CALM, "<strong>new</strong>") && !SEES(CALM, "Mark all as read")
+        NO FEAR !SEES(CALL(DB, "GET", "/notifications", NEW, ""), "\"read_at\":null") && CALL(DB, "GET", "/notifications", OTHER, "") == "200 \{\"data\":[]\}"

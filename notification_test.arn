@@ -1,0 +1,86 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.LANG
+
+I HAVE DETAILED FILES LARAVEL.NOTIFICATION
+
+I HAVE DETAILED FILES LARAVEL.SCHEMA
+
+LEARN IT WELL EN() LANG.TRANSLATOR
+    TAKE IT BACK LANG.IN_LANGUAGE("en", NOTIFICATION.LINES())
+
+LEARN IT WELL SAMPLE() NOTIFICATION.LETTER
+    TAKE IT BACK NOTIFICATION.WRITE(EN(), "Your <order>").LINE("It's \"ready\" & waiting.").LINE("Second.").ACTION("See <it>", "https://a.b/c?d=1&e=2").LINE("Thanks.")
+
+LEARN IT WELL HAS(TEXT: string, PART: string) bool
+    TAKE IT BACK string.search(TEXT, PART) != NO CHANCE
+
+COME OVER AND FIND OUT "a letter has a text version with the address on a line of its own"
+    STAY HERE MAIL_OF = SAMPLE().MAIL("from@a.b", "to@a.b")
+    NO FEAR MAIL_OF.SUBJECT == "Your <order>" && MAIL_OF.FROM == "from@a.b" && MAIL_OF.TO == "to@a.b"
+    NO FEAR MAIL_OF.TEXT == "It's \"ready\" & waiting.\n\nSecond.\n\nSee <it>:\n\nhttps://a.b/c?d=1&e=2\n\nThanks.\n"
+
+COME OVER AND FIND OUT "and an HTML version that escapes every value"
+    STAY HERE PAGE = SAMPLE().MAIL("from@a.b", "to@a.b").HTML
+    NO FEAR HAS(PAGE, "<h1") && HAS(PAGE, "Your &lt;order&gt;</h1>") && HAS(PAGE, "It&#39;s &quot;ready&quot; &amp; waiting.</p>")
+    NO FEAR HAS(PAGE, "href=\"https://a.b/c?d=1&amp;e=2\"") && HAS(PAGE, ">See &lt;it&gt;</a>") && !HAS(PAGE, "<order>")
+    NO FEAR HAS(PAGE, "<html lang=\"en\">") && HAS(PAGE, "open this address: https://a.b/c?d=1&amp;e=2</p>")
+    NO FEAR !HAS(PAGE, "<script") && !HAS(PAGE, "<img") && !HAS(PAGE, "<link")
+
+COME OVER AND FIND OUT "a letter without an action has no link"
+    STAY HERE MAIL_OF = NOTIFICATION.WRITE(EN(), "Hi").LINE("Only words.").MAIL("a@a.b", "b@a.b")
+    NO FEAR MAIL_OF.TEXT == "Only words.\n" && !HAS(MAIL_OF.HTML, "<a ")
+
+COME OVER AND FIND OUT "an action never runs code"
+    NO FEAR HAS(NOTIFICATION.WRITE(EN(), "Hi").ACTION("x", "javascript:alert(1)").MAIL("a@a.b", "b@a.b").HTML, "href=\"#\"")
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
+    WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "a", UP = SCHEMA.CREATE("users", [SCHEMA.ID(), SCHEMA.TEXT("name")]), DOWN = []), DATABASE.MIGRATION(NAME = "b", UP = NOTIFICATION.TABLE("users"), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    REPEAT NAME in ["al", "bo"]
+        STAY HERE _, ADD_ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE("users").INSERT([DATABASE.ASSIGN("name", DATABASE.CELL.TEXT(NAME))]))
+        WHAT IF THIS IS A DREAM ADD_ERR != NO CHANCE
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+# The notices of USER as `kind:data:state`, newest first.
+DO IT LEARN IT WELL INBOX(DB: int, USER: int, LIMIT: int) string
+    STAY HERE ITEMS, ERR = NOTIFICATION.LATEST(DB, USER, LIMIT)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    LIQUID METAL OUT: [string] = []
+    REPEAT ITEM in ITEMS
+        LIQUID METAL STATE = "new"
+        STAY HERE READ_AT = ITEM.READ_AT
+        WHAT IF THIS IS A DREAM READ_AT != NO CHANCE
+            STATE = string.fromInt(READ_AT)
+        OUT = list.append(OUT, "{ITEM.KIND}:{ITEM.DATA}:{ITEM.CREATED_AT}:{STATE}")
+    TAKE IT BACK string.join(OUT, " ")
+
+DO IT LEARN IT WELL FORGOTTEN(DB: int, USER: int) bool
+    STAY HERE COUNT, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("users").WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(USER)).DELETE())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK COUNT == 1
+
+COME OVER AND FIND OUT "notices are kept for each user until they are read"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR NOTIFICATION.NOTIFY(DB, 1, "a", "x", 10) == NO CHANCE && NOTIFICATION.NOTIFY(DB, 1, "b", "", 10) == NO CHANCE && NOTIFICATION.NOTIFY(DB, 2, "c", "", 12) == NO CHANCE
+        NO FEAR INBOX(DB, 1, 9) == "b::10:new a:x:10:new" && INBOX(DB, 1, 1) == "b::10:new" && INBOX(DB, 2, 9) == "c::12:new"
+        NO FEAR NOTIFICATION.MARK_READ(DB, 1, 20) == NO CHANCE && INBOX(DB, 1, 9) == "b::10:20 a:x:10:20" && INBOX(DB, 2, 9) == "c::12:new"
+        # Read ones keep the time they were first read.
+        NO FEAR NOTIFICATION.NOTIFY(DB, 1, "d", "", 25) == NO CHANCE && NOTIFICATION.MARK_READ(DB, 1, 30) == NO CHANCE
+        NO FEAR INBOX(DB, 1, 9) == "d::25:30 b::10:20 a:x:10:20"
+        NO FEAR NOTIFICATION.NOTIFY(DB, 99, "a", "", 10) != NO CHANCE
+        NO FEAR NOTIFICATION.PRUNE(DB, 25) == NO CHANCE && INBOX(DB, 1, 9) == "d::25:30" && INBOX(DB, 2, 9) == ""
+        NO FEAR NOTIFICATION.NOTIFY(DB, 2, "c", "", 12) == NO CHANCE
+        # They go with their user.
+        NO FEAR FORGOTTEN(DB, 1) && INBOX(DB, 1, 9) == "" && INBOX(DB, 2, 9) == "c::12:new"
