@@ -45,9 +45,23 @@ COME OVER AND FIND OUT "cron expressions match UTC minutes"
     NO FEAR DUE("0 0 */2 * 3", 1797984000000) == "due"
     NO FEAR DUE("0 0 */2 * 3", 1798156800000) == "not due"
     NO FEAR DUE("0 0 1 1 4", 0) == "due"
+    NO FEAR DUE(SCHEDULE.WEEKLY_ON(3, 0, 5), 1797984300000) == "due" && DUE(SCHEDULE.WEEKLY_ON(4, 0, 5), 1797984300000) == "not due"
+    NO FEAR DUE(SCHEDULE.MONTHLY_ON(23, 0, 5), 1797984300000) == "due" && DUE(SCHEDULE.MONTHLY_ON(22, 0, 5), 1797984300000) == "not due"
+
+COME OVER AND FIND OUT "days and months can have names"
+    # A Wednesday in December, then the Sunday after it and the first of January, a Friday.
+    REPEAT CRON in ["0 0 * * WED", "0 0 * DEC wed", "0 0 * * Mon-Fri", "0 0 * nov-dec *", "0 0 * JAN,DEC *", "0 0 * * MON/2", "0 0 * * sun-wed", "0 0 * * 1-WED"]
+        NO FEAR DUE(CRON, 1797984000000) == "due"
+    REPEAT CRON in ["0 0 * * THU", "0 0 * JAN *", "0 0 * * FRI-SUN", "0 0 * * TUE/2", "0 0 * * SUN-SUN"]
+        NO FEAR DUE(CRON, 1797984000000) == "not due"
+    REPEAT CRON in ["0 0 * * SUN", "0 0 * * FRI-SUN", "0 0 * * SUN-MON", "0 0 * * SUN-SUN"]
+        NO FEAR DUE(CRON, 1798329600000) == "due"
+    REPEAT CRON in ["0 0 * JAN *", "0 0 1 JAN FRI", "0 0 * JAN-MAR *"]
+        NO FEAR DUE(CRON, 1798761600000) == "due"
+    NO FEAR NEXT("0 0 * jan sun", 1797984000000) == 1798934400000
 
 COME OVER AND FIND OUT "malformed cron expressions are refused"
-    REPEAT CRON in ["", "* * * *", "* * * * * *", "60 * * * *", "* 24 * * *", "* * 0 * *", "* * 32 * *", "* * * 13 *", "* * * 0 *", "* * * * 8", "5-1 * * * *", "*/0 * * * *", "a * * * *", "1, * * * *", "-1 * * * *", "1-2-3 * * * *", "1/2/3 * * * *", "*/-1 * * * *", " * * * * *", "* * * * MON", "*-5 * * * *"]
+    REPEAT CRON in ["", "* * * *", "* * * * * *", "60 * * * *", "* 24 * * *", "* * 0 * *", "* * 32 * *", "* * * 13 *", "* * * 0 *", "* * * * 8", "5-1 * * * *", "*/0 * * * *", "a * * * *", "1, * * * *", "-1 * * * *", "1-2-3 * * * *", "1/2/3 * * * *", "*/-1 * * * *", " * * * * *", "* * * * MONDAY", "* * * * JAN", "* * * MON *", "MON * * * *", "* * MON * *", "* * * , *", "* * * FEB-JAN *", "* * * * WED-MON", "*-5 * * * *"]
         NO FEAR DUE(CRON, 0) == "malformed" && NEXT(CRON, 0) == -1
 
 COME OVER AND FIND OUT "the next run is found"

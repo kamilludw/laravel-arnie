@@ -18,6 +18,14 @@ TURN IT ON LEARN IT WELL HOURLY() string
 TURN IT ON LEARN IT WELL DAILY_AT(HOUR: int, MINUTE: int) string
     TAKE IT BACK "{MINUTE} {HOUR} * * *"
 
+## Cron for a time each week, in UTC. DAY is a number, Sunday is 0.
+TURN IT ON LEARN IT WELL WEEKLY_ON(DAY: int, HOUR: int, MINUTE: int) string
+    TAKE IT BACK "{MINUTE} {HOUR} * * {DAY}"
+
+## Cron for a time each month, in UTC. A month without DAY is skipped.
+TURN IT ON LEARN IT WELL MONTHLY_ON(DAY: int, HOUR: int, MINUTE: int) string
+    TAKE IT BACK "{MINUTE} {HOUR} {DAY} * *"
+
 LEARN IT WELL IN_RANGE(TEXT: string, LOW: int, HIGH: int) int?
     STAY HERE VALUE = int.parse(TEXT)
     WHAT IF THIS IS A DREAM VALUE == NO CHANCE
@@ -26,9 +34,24 @@ LEARN IT WELL IN_RANGE(TEXT: string, LOW: int, HIGH: int) int?
         TAKE IT BACK NO CHANCE
     TAKE IT BACK VALUE
 
-# The values that one part of a field stands for: `*`, `N` or `N-M`, each with an optional
+# Sunday is there twice, so a range can start or end with it.
+LEARN IT WELL DAY_NAMES() [string]
+    TAKE IT BACK ["sun", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+# The first is for the month zero, which there is not. No text is equal to it.
+LEARN IT WELL MONTH_NAMES() [string]
+    TAKE IT BACK [",", "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+
+# A number or one of NAMES, which stand for their position.
+LEARN IT WELL VALUE_IN(TEXT: string, NAMES: [string], LOW: int, HIGH: int) int?
+    REPEAT INDEX, NAME in NAMES
+        WHAT IF THIS IS A DREAM NAME == SUPPORT.LOWER(TEXT) && INDEX >= LOW
+            TAKE IT BACK INDEX
+    TAKE IT BACK IN_RANGE(TEXT, LOW, HIGH)
+
+# The values that one part of a field stands for: `*`, `N` or `N-M` in numbers or names, each with an optional
 # `/STEP`. None when it is malformed.
-LEARN IT WELL SPREAD(PART: string, LOW: int, HIGH: int) [int]
+LEARN IT WELL SPREAD(PART: string, NAMES: [string], LOW: int, HIGH: int) [int]
     LIQUID METAL RANGE = PART
     LIQUID METAL STEP = 1
     STAY HERE STEPPED = string.cut(PART, "/")
@@ -45,12 +68,12 @@ LEARN IT WELL SPREAD(PART: string, LOW: int, HIGH: int) [int]
         STAY HERE ENDS = string.split(RANGE, "-")
         WHAT IF THIS IS A DREAM list.length(ENDS) > 2
             TAKE IT BACK []
-        STAY HERE BEGINNING = IN_RANGE(ENDS[0], LOW, HIGH)
+        STAY HERE BEGINNING = VALUE_IN(ENDS[0], NAMES, LOW, HIGH)
         WHAT IF THIS IS A DREAM BEGINNING == NO CHANCE
             TAKE IT BACK []
         FIRST = BEGINNING
         WHAT IF THIS IS A DREAM list.length(ENDS) == 2
-            STAY HERE END = IN_RANGE(ENDS[1], BEGINNING, HIGH)
+            STAY HERE END = VALUE_IN(ENDS[1], NAMES, BEGINNING, HIGH)
             WHAT IF THIS IS A DREAM END == NO CHANCE
                 TAKE IT BACK []
             LAST = END
@@ -65,10 +88,10 @@ LEARN IT WELL SPREAD(PART: string, LOW: int, HIGH: int) [int]
     TAKE IT BACK OUT
 
 # Every value a comma-separated field allows, or none when any part is malformed.
-LEARN IT WELL FIELD(TEXT: string, LOW: int, HIGH: int) [int]
+LEARN IT WELL FIELD(TEXT: string, NAMES: [string], LOW: int, HIGH: int) [int]
     LIQUID METAL OUT: [int] = []
     REPEAT PART in string.split(TEXT, ",")
-        STAY HERE VALUES = SPREAD(PART, LOW, HIGH)
+        STAY HERE VALUES = SPREAD(PART, NAMES, LOW, HIGH)
         WHAT IF THIS IS A DREAM list.length(VALUES) == 0
             TAKE IT BACK []
         REPEAT VALUE in VALUES
@@ -96,7 +119,7 @@ LEARN IT WELL PATTERN_OF(CRON: string) PATTERN?
     STAY HERE PARTS = string.split(CRON, " ")
     WHAT IF THIS IS A DREAM list.length(PARTS) != 5
         TAKE IT BACK NO CHANCE
-    STAY HERE FOUND = PATTERN(MINUTES = FIELD(PARTS[0], 0, 59), HOURS = FIELD(PARTS[1], 0, 23), DAYS = FIELD(PARTS[2], 1, 31), MONTHS = FIELD(PARTS[3], 1, 12), WEEKDAYS = FIELD(PARTS[4], 0, 7), ANY_DAY = string.hasPrefix(PARTS[2], "*"), ANY_WEEKDAY = string.hasPrefix(PARTS[4], "*"))
+    STAY HERE FOUND = PATTERN(MINUTES = FIELD(PARTS[0], [], 0, 59), HOURS = FIELD(PARTS[1], [], 0, 23), DAYS = FIELD(PARTS[2], [], 1, 31), MONTHS = FIELD(PARTS[3], MONTH_NAMES(), 1, 12), WEEKDAYS = FIELD(PARTS[4], DAY_NAMES(), 0, 7), ANY_DAY = string.hasPrefix(PARTS[2], "*"), ANY_WEEKDAY = string.hasPrefix(PARTS[4], "*"))
     REPEAT SIZE in [list.length(FOUND.MINUTES), list.length(FOUND.HOURS), list.length(FOUND.DAYS), list.length(FOUND.MONTHS), list.length(FOUND.WEEKDAYS)]
         WHAT IF THIS IS A DREAM SIZE == 0
             TAKE IT BACK NO CHANCE
@@ -130,8 +153,8 @@ LEARN IT WELL IS_DAY(CRON: PATTERN, AT: MOMENT) bool
     TAKE IT BACK BY_DAY || BY_WEEKDAY
 
 ## Whether a cron expression matches the minute that contains NOW, in UTC. It has five
-## fields of numbers, `*`, ranges, steps and lists. Sunday is 0 or 7. Absent when it is
-## malformed.
+## fields of numbers, `*`, ranges, steps and lists. Sunday is 0 or 7. Months and days of the
+## week can also be the first three letters of their English names. Absent when it is malformed.
 TURN IT ON LEARN IT WELL IS_DUE(CRON: string, NOW: int) bool?
     STAY HERE FOUND = PATTERN_OF(CRON)
     WHAT IF THIS IS A DREAM FOUND == NO CHANCE
