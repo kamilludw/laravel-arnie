@@ -29,10 +29,10 @@ LEARN IT WELL IS_WELL_FORMED(HASH: string) bool
             TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
 
-# arnie has no password hash, so this uses Apache's htpasswd, which ships with macOS and
-# is in Debian's apache2-utils. PATH is fixed so nothing else can take its place. Secrets
-# travel in the child's environment, which other users cannot read, never in arguments,
-# which they can. The scripts are constant: values reach them only as quoted variables.
+# arnie has no password hash, so this uses Apache's htpasswd, which ships with macOS.
+# PATH is fixed so nothing else can take its place. Secrets travel in the child's
+# environment, which other users cannot read, never in arguments, which they can. The
+# scripts are constant: values reach them only as quoted variables.
 DO IT LEARN IT WELL HTPASSWD(SCRIPT: string, SECRETS: [string]) (int, string, PROBLEM?)
     STAY HERE STATUS, OUTPUT, _, ERR = ioRunTimed(["/bin/sh", "-c", SCRIPT], list.append(SECRETS, "PATH=/usr/sbin:/usr/bin"), 4096, 10000)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE

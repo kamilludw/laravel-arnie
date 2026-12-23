@@ -9,7 +9,7 @@ What is left of Laravel, in the order the parts depend on each other.
 3. **Models.** Typed records with casts, timestamps, soft deletes, `hasMany` and `belongsTo` with eager loading. arnie has no reflection, so this probably needs a code generator.
 4. **Query builder:** `orWhere`, `whereIn`, joins, aggregates, upsert, and pagination as a library function. Today `APP/tasks.arn` does its own.
 5. **Console commands:** `migrate`, `migrate:rollback`, `route:list`, `key:generate`.
-6. **Continuous integration** on macOS and Linux.
+6. **Continuous integration** on macOS.
 
 ## Then
 

@@ -92,7 +92,7 @@ DO IT LEARN IT WELL HEADERS_OF(ID: int, NAMES: [string]) ([string], IoError?)
     TAKE IT BACK OUT, NO CHANCE
 
 ## Read the current server exchange into a REQUEST. Set TRUST_PROXY only when every
-## request arrives through a proxy that appends the client to X-Forwarded-For.
+## request arrives through a proxy that sends one X-Forwarded-For line, client last.
 TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: bool) (REQUEST, IoError?)
     STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", COOKIES = {}, INPUT = {})
     STAY HERE METHOD, METHOD_ERR = ioHttpMethod(ID)

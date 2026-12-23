@@ -4,7 +4,7 @@ Laravel's request lifecycle, written in [arnie](https://github.com/kamilludw/arn
 
 [ROADMAP.md](ROADMAP.md) lists what is left of Laravel. [UPSTREAM.md](UPSTREAM.md) lists the arnie problems met on the way.
 
-Needs arnie 0.98.0 or 0.99.0 built in `../arnie`, or pass `ARNIE=/path/to/arnie`. Password hashing needs `htpasswd`: it ships with macOS and is in Debian's `apache2-utils`. Only macOS has been tested.
+Needs arnie 0.98.0 or 0.99.0 built in `../arnie`, or pass `ARNIE=/path/to/arnie`. arnie supports only macOS on Apple silicon. Password hashing uses the `htpasswd` that ships with macOS.
 
 ```sh
 make -j test
@@ -62,6 +62,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `TRUST_PROXY` | `false` | `true` takes the client address from the last `X-Forwarded-For` entry |
 
 * **Put it behind a proxy** that ends TLS, buffers slow clients and appends to `X-Forwarded-For`, and set `TRUST_PROXY=true`. The server listens on 127.0.0.1 only. Without `TRUST_PROXY` all clients share one rate limit.
+* **The proxy must send exactly one `X-Forwarded-For` line**, with the client last. arnie shows only the first line, so if the proxy adds a second one, clients can forge their address and avoid the rate limits.
 * **Run it under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
 * **Start it with `umask 077`.** `tasks.db` is created in the working directory with default permissions.
 * Several processes can share one database on one machine.
