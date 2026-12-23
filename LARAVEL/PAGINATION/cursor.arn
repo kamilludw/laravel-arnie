@@ -1,0 +1,170 @@
+## A column that decides the order of a list.
+TURN IT ON WHAT'S IN THIS ORDER
+    COLUMN: string
+    ASCENDING: bool
+
+## One page of rows, with the cursors of the pages beside it.
+TURN IT ON WHAT'S IN THIS CURSOR_PAGE
+    ROWS: [DATABASE.ROW]
+    SIZE: int
+    PREVIOUS: string?
+    NEXT: string?
+
+# The row beside which a page lies, by the values it is ordered by. BACK is for the page
+# before it.
+WHAT'S IN THIS WAYPOINT
+    BACK: bool
+    VALUES: [DATABASE.CELL]
+
+# Stands in for the page beside an error.
+LEARN IT WELL NO_CURSOR_PAGE() CURSOR_PAGE
+    TAKE IT BACK CURSOR_PAGE(ROWS = [], SIZE = 1, PREVIOUS = NO CHANCE, NEXT = NO CHANCE)
+
+LEARN IT WELL CURSOR_TEXT(SPOT: WAYPOINT) string?
+    LIQUID METAL TOKENS = ["[", "false"]
+    WHAT IF THIS IS A DREAM SPOT.BACK
+        TOKENS = ["[", "true"]
+    REPEAT VALUE in SPOT.VALUES
+        TOKENS = list.append(TOKENS, ",")
+        HOW DO I LOOK VALUE
+            TEXT(S)
+                TOKENS = list.append(TOKENS, "s:{S}")
+            NUMBER(N)
+                TOKENS = list.append(TOKENS, string.fromInt(N))
+            NIL
+                TOKENS = list.append(TOKENS, "null")
+    STAY HERE JSON = string.jsonEncode(list.append(TOKENS, "]"))
+    WHAT IF THIS IS A DREAM JSON == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK bytes.baseEncode(bytes.encode(JSON), "base64urlraw")
+
+LEARN IT WELL CELL_IN(TOKEN: string) DATABASE.CELL?
+    WHAT IF THIS IS A DREAM string.hasPrefix(TOKEN, "s:")
+        TAKE IT BACK DATABASE.CELL.TEXT(string.cut(TOKEN, ":")[1])
+    WHAT IF THIS IS A DREAM TOKEN == "null"
+        TAKE IT BACK DATABASE.CELL.NIL
+    STAY HERE NUMBER = int.parse(TOKEN)
+    WHAT IF THIS IS A DREAM NUMBER == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK DATABASE.CELL.NUMBER(NUMBER)
+
+# The place in a cursor for COUNT columns. The cursor comes from the client, so it can be
+# anything.
+LEARN IT WELL WAYPOINT_IN(CURSOR: string, COUNT: int) WAYPOINT?
+    STAY HERE DATA = bytes.baseDecode(CURSOR, "base64urlraw")
+    WHAT IF THIS IS A DREAM DATA == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    STAY HERE JSON = string.decode(DATA)
+    WHAT IF THIS IS A DREAM JSON == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    # A bracket, the direction, a comma and a value for each column, a bracket.
+    STAY HERE TOKENS = string.jsonParse(JSON)
+    WHAT IF THIS IS A DREAM list.length(TOKENS) != COUNT * 2 + 3
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM TOKENS[0] != "[" || TOKENS[1] != "true" && TOKENS[1] != "false"
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL VALUES: [DATABASE.CELL] = []
+    REPEAT list.length(VALUES) < COUNT
+        STAY HERE VALUE = CELL_IN(TOKENS[list.length(VALUES) * 2 + 3])
+        WHAT IF THIS IS A DREAM VALUE == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        VALUES = list.append(VALUES, VALUE)
+    TAKE IT BACK WAYPOINT(BACK = TOKENS[1] == "true", VALUES = VALUES)
+
+# The column comes strictly after VALUE. SQLite sorts null before everything else.
+LEARN IT WELL COMES_AFTER(COLUMN: string, ASCENDING: bool, VALUE: DATABASE.CELL) DATABASE.CONDITION
+    STAY HERE IS_NULL = DATABASE.COMPARE(COLUMN, DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL)
+    WHAT IF THIS IS A DREAM VALUE == DATABASE.CELL.NIL
+        WHAT IF THIS IS A DREAM ASCENDING
+            TAKE IT BACK DATABASE.NOT(IS_NULL)
+        TAKE IT BACK DATABASE.ANY([])
+    WHAT IF THIS IS A DREAM ASCENDING
+        TAKE IT BACK DATABASE.COMPARE(COLUMN, DATABASE.OPERATOR.GREATER, VALUE)
+    TAKE IT BACK DATABASE.ANY([DATABASE.COMPARE(COLUMN, DATABASE.OPERATOR.LESS, VALUE), IS_NULL])
+
+# The rows on the far side of SPOT: those that differ from it first in a column where they
+# come later.
+LEARN IT WELL BEYOND(ORDERS: [ORDER], SPOT: WAYPOINT) DATABASE.CONDITION
+    LIQUID METAL WAYS: [DATABASE.CONDITION] = []
+    LIQUID METAL EQUAL_SO_FAR: [DATABASE.CONDITION] = []
+    REPEAT INDEX, ITEM in ORDERS
+        STAY HERE VALUE = SPOT.VALUES[INDEX]
+        WAYS = list.append(WAYS, DATABASE.ALL(list.append(EQUAL_SO_FAR, COMES_AFTER(ITEM.COLUMN, ITEM.ASCENDING != SPOT.BACK, VALUE))))
+        EQUAL_SO_FAR = list.append(EQUAL_SO_FAR, DATABASE.COMPARE(ITEM.COLUMN, DATABASE.OPERATOR.EQUAL, VALUE))
+    TAKE IT BACK DATABASE.ANY(WAYS)
+
+# Where each ordering column is among COLUMNS. Shorter than ORDERS when one is missing.
+LEARN IT WELL PLACES_OF(ORDERS: [ORDER], COLUMNS: [string]) [int]
+    LIQUID METAL OUT: [int] = []
+    REPEAT ITEM in ORDERS
+        REPEAT INDEX, COLUMN in COLUMNS
+            WHAT IF THIS IS A DREAM COLUMN == ITEM.COLUMN
+                OUT = list.append(OUT, INDEX)
+                ABORT MISSION
+    TAKE IT BACK OUT
+
+LEARN IT WELL CURSOR_AT(ROW: DATABASE.ROW, PLACES: [int], BACK: bool) string?
+    LIQUID METAL VALUES: [DATABASE.CELL] = []
+    REPEAT INDEX in PLACES
+        VALUES = list.append(VALUES, ROW.CELLS[INDEX])
+    TAKE IT BACK CURSOR_TEXT(WAYPOINT(BACK = BACK, VALUES = VALUES))
+
+LEARN IT WELL REVERSED(ROWS: [DATABASE.ROW]) [DATABASE.ROW]
+    LIQUID METAL OUT: [DATABASE.ROW] = []
+    REPEAT list.length(OUT) < list.length(ROWS)
+        OUT = list.append(OUT, ROWS[list.length(ROWS) - 1 - list.length(OUT)])
+    TAKE IT BACK OUT
+
+## Fetch the page a cursor leads to, or the first one for an empty or broken CURSOR. Unlike
+## with PAGINATE, rows that come or go meanwhile make none repeat or go missing, and late
+## pages are as fast as early ones. QUERY must have no order of its own. ORDERS gives it and
+## together must be unique, so end it with the id. Every ordering column must be among
+## COLUMNS. The client can read their values in the cursor and change them.
+TURN IT ON DO IT LEARN IT WELL CURSOR_PAGINATE(DB: int, QUERY: DATABASE.QUERY, COLUMNS: [string], ORDERS: [ORDER], CURSOR: string, SIZE: int) (CURSOR_PAGE, IoError?)
+    STAY HERE PLACES = PLACES_OF(ORDERS, COLUMNS)
+    WHAT IF THIS IS A DREAM list.length(ORDERS) == 0 || list.length(PLACES) != list.length(ORDERS)
+        TAKE IT BACK NO_CURSOR_PAGE(), IoError.Argument
+    STAY HERE ROWS_PER = CLAMPED(SIZE, 1000000)
+    LIQUID METAL ROWS_OF = QUERY.LIMIT(ROWS_PER + 1)
+    STAY HERE SPOT = WAYPOINT_IN(CURSOR, list.length(ORDERS))
+    LIQUID METAL BACK = NEGATIVE
+    WHAT IF THIS IS A DREAM SPOT != NO CHANCE
+        BACK = SPOT.BACK
+        ROWS_OF = ROWS_OF.MATCHING(BEYOND(ORDERS, SPOT))
+    REPEAT ITEM in ORDERS
+        ROWS_OF = ROWS_OF.ORDER_BY(ITEM.COLUMN, ITEM.ASCENDING != BACK)
+    # One row more than a page shows whether another page follows.
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, ROWS_OF.SELECT(COLUMNS))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO_CURSOR_PAGE(), ERR
+    LIQUID METAL SHOWN = ROWS
+    STAY HERE MORE = list.length(ROWS) > ROWS_PER
+    WHAT IF THIS IS A DREAM MORE
+        SHOWN = ROWS[0..ROWS_PER]
+    WHAT IF THIS IS A DREAM BACK
+        SHOWN = REVERSED(SHOWN)
+    LIQUID METAL PREVIOUS: string? = NO CHANCE
+    LIQUID METAL NEXT: string? = NO CHANCE
+    STAY HERE COUNT = list.length(SHOWN)
+    # Whoever came from one side can always go back there.
+    WHAT IF THIS IS A DREAM COUNT > 0 && (MORE || BACK)
+        NEXT = CURSOR_AT(SHOWN[COUNT - 1], PLACES, NEGATIVE)
+    WHAT IF THIS IS A DREAM COUNT > 0 && SPOT != NO CHANCE && (MORE || !BACK)
+        PREVIOUS = CURSOR_AT(SHOWN[0], PLACES, AFFIRMATIVE)
+    TAKE IT BACK CURSOR_PAGE(ROWS = SHOWN, SIZE = ROWS_PER, PREVIOUS = PREVIOUS, NEXT = NEXT), NO CHANCE
+
+LEARN IT WELL TEXT_OR_NIL(TEXT: string?) HTTP.VALUE
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK HTTP.VALUE.NIL
+    TAKE IT BACK HTTP.VALUE.TEXT(TEXT)
+
+LEARN IT WELL CURSOR_LINK(PATH: string, KEEP: [string], CURSOR: string?) HTTP.VALUE
+    WHAT IF THIS IS A DREAM CURSOR == NO CHANCE
+        TAKE IT BACK HTTP.VALUE.NIL
+    TAKE IT BACK LINK_WITH(PATH, KEEP, "cursor", CURSOR)
+
+## RESPOND for a page from CURSOR_PAGINATE. The links carry the cursor as `cursor`.
+TURN IT ON LEARN IT WELL RESPOND_CURSOR(ITEM: CURSOR_PAGE, ITEMS: [string], PATH: string, KEEP: [string]) HTTP.RESPONSE
+    STAY HERE LINKS = HTTP.OBJECT([HTTP.PAIR("first", HTTP.VALUE.NIL), HTTP.PAIR("last", HTTP.VALUE.NIL), HTTP.PAIR("prev", CURSOR_LINK(PATH, KEEP, ITEM.PREVIOUS)), HTTP.PAIR("next", CURSOR_LINK(PATH, KEEP, ITEM.NEXT))])
+    STAY HERE FACTS = HTTP.OBJECT([HTTP.PAIR("path", HTTP.VALUE.TEXT(PATH)), HTTP.PAIR("per_page", HTTP.VALUE.NUMBER(ITEM.SIZE)), HTTP.PAIR("next_cursor", TEXT_OR_NIL(ITEM.NEXT)), HTTP.PAIR("prev_cursor", TEXT_OR_NIL(ITEM.PREVIOUS))])
+    TAKE IT BACK HTTP.JSON(200, HTTP.OBJECT([HTTP.PAIR("data", HTTP.VALUE.OTHER(HTTP.ARRAY(ITEMS))), HTTP.PAIR("links", HTTP.VALUE.OTHER(LINKS)), HTTP.PAIR("meta", HTTP.VALUE.OTHER(FACTS))]))

@@ -49,9 +49,9 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | Notifications by mail and in the database | `LARAVEL/NOTIFICATION` |
 | Broadcasting: public, private and presence channels, client events, `toOthers`, a WebSocket server for the Pusher protocol like Reverb | `LARAVEL/BROADCASTING` |
 | `required required_if nullable string integer boolean min max between digits in same different confirmed email url date unique exists`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
-| Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
+| Query builder with joins, grouping, aggregates, distinct, unions, subqueries and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
 | Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, `belongsToMany` with `attach`, `detach` and `sync`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
-| `paginate`, `simplePaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
+| `paginate`, `simplePaginate`, `cursorPaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
 | `Cache` with the database store: `get put add increment remember forget flush`, atomic locks, tags | `LARAVEL/CACHE` |
 | Schema builder: columns, modifiers, indexes, foreign keys | `LARAVEL/SCHEMA` |
 | `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
@@ -92,6 +92,19 @@ That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_
 * A row that does not fit the definition is an error.
 * Relations load for a whole list with one query, `belongsToMany` with two. There is no lazy loading, so no hidden query per row.
 * `BELONGS_TO_MANY("tags", "tag", "post_tag", "post_id", "tag_id")` also gives `POST_TAGS()`, which names the table of pairs: `MODEL.SYNC(DB, MODELS.POST_TAGS(), POST.ID, [1, 2])`. That table needs a unique index on both columns, so attaching twice does nothing, where Laravel adds a second row.
+
+## Queries
+
+```
+STAY HERE BUYERS = DATABASE.TABLE("sales").WHERE("amount", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(9)).SELECT(["user_id"])
+STAY HERE OTHERS = DATABASE.TABLE("users").MATCHING(DATABASE.NOT(DATABASE.AMONG_ROWS("id", BUYERS))).SELECT(["name"])
+STAY HERE ALL = DATABASE.FROM_ROWS(DATABASE.UNION(FIRST, SECOND), "people").ORDER_BY("name", AFFIRMATIVE).LIMIT(10).SELECT(["name"])
+```
+
+* `HAS_ROWS` is `whereExists`. With `COLUMNS` the inner query can refer to the row of the outer one.
+* A `null` among the rows of `AMONG_ROWS` makes `NOT` match nothing. That is how SQL works, in Laravel too.
+* `AVG` gives a text such as `2.5`, because arnie cannot read fractions from the database.
+* `CURSOR_PAGINATE` takes the order as a list of columns that together are unique. Rows that come or go never make others repeat or go missing. The columns may hold `null`, which Laravel's version loses.
 
 ## Views
 

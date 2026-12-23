@@ -49,24 +49,26 @@ TURN IT ON LEARN IT WELL RAW(SQL: string, BINDINGS: [CELL]) CONDITION
 TURN IT ON LEARN IT WELL COLUMNS(LEFT: string, CHOICE: OPERATOR, RIGHT: string) CONDITION
     TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(LEFT)} {SYMBOL(CHOICE)} {QUOTED_PATH(RIGHT)}", BINDINGS = [])
 
-# Numbers go into the SQL itself, where they are safe: arnie allows only 64 bindings in a
-# statement, too few for a list of ids.
+# One JSON list, whatever its length: arnie allows only 64 bindings in a statement.
 LEARN IT WELL SET(VALUES: [CELL]) CONDITION
-    LIQUID METAL PARTS: [string] = []
-    LIQUID METAL BINDINGS: [CELL] = []
-    REPEAT VALUE in VALUES
+    LIQUID METAL TOKENS = ["["]
+    REPEAT PLACE, VALUE in VALUES
+        WHAT IF THIS IS A DREAM PLACE > 0
+            TOKENS = list.append(TOKENS, ",")
         HOW DO I LOOK VALUE
+            TEXT(S)
+                TOKENS = list.append(TOKENS, "s:{S}")
             NUMBER(N)
-                PARTS = list.append(PARTS, string.fromInt(N))
-            TEXT(_)
-                PARTS = list.append(PARTS, "?")
-                BINDINGS = list.append(BINDINGS, VALUE)
+                TOKENS = list.append(TOKENS, string.fromInt(N))
             NIL
-                PARTS = list.append(PARTS, "null")
-    TAKE IT BACK CONDITION(SQL = string.join(PARTS, ", "), BINDINGS = BINDINGS)
+                TOKENS = list.append(TOKENS, "null")
+    STAY HERE JSON = string.jsonEncode(list.append(TOKENS, "]"))
+    WHAT IF THIS IS A DREAM JSON == NO CHANCE
+        # Unreachable, but null matches nothing, whether the values are wanted or not.
+        TAKE IT BACK CONDITION(SQL = "null", BINDINGS = [])
+    TAKE IT BACK CONDITION(SQL = "select value from json_each(?)", BINDINGS = [CELL.TEXT(JSON)])
 
-## The column equals one of the values. No values match nothing. A statement holds at
-## most 64 texts and any number of integers.
+## The column equals one of the values. No values match nothing.
 TURN IT ON LEARN IT WELL AMONG(COLUMN: string, VALUES: [CELL]) CONDITION
     WHAT IF THIS IS A DREAM list.length(VALUES) == 0
         TAKE IT BACK ANY([])
@@ -108,3 +110,17 @@ TURN IT ON LEARN IT WELL ALL(ITEMS: [CONDITION]) CONDITION
         TAKE IT BACK CONDITION(SQL = "1 = 1", BINDINGS = [])
     STAY HERE BOTH = JOINED(ITEMS, " and ")
     TAKE IT BACK CONDITION(SQL = "({BOTH.SQL})", BINDINGS = BOTH.BINDINGS)
+
+## The condition does not hold. SQL compares a null with nothing, so where ITEM meets one,
+## neither it nor its opposite matches.
+TURN IT ON LEARN IT WELL NOT(ITEM: CONDITION) CONDITION
+    TAKE IT BACK CONDITION(SQL = "not ({ITEM.SQL})", BINDINGS = ITEM.BINDINGS)
+
+## The column equals a value in ROWS, a SELECT of one column.
+TURN IT ON LEARN IT WELL AMONG_ROWS(COLUMN: string, ROWS: STATEMENT) CONDITION
+    TAKE IT BACK CONDITION(SQL = "{QUOTED_PATH(COLUMN)} in ({ROWS.SQL})", BINDINGS = ROWS.BINDINGS)
+
+## ROWS, a SELECT, finds at least one row. With COLUMNS it can refer to the row of the query
+## around it.
+TURN IT ON LEARN IT WELL HAS_ROWS(ROWS: STATEMENT) CONDITION
+    TAKE IT BACK CONDITION(SQL = "exists ({ROWS.SQL})", BINDINGS = ROWS.BINDINGS)

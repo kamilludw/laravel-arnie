@@ -63,17 +63,21 @@ TURN IT ON DO IT LEARN IT WELL PAGINATE(DB: int, QUERY: DATABASE.QUERY, COLUMNS:
         TAKE IT BACK NO_PAGE(), ERR
     TAKE IT BACK FOUND, NO CHANCE
 
-LEARN IT WELL LINK(EXISTS: bool, PATH: string, KEEP: [string], NUMBER: int) HTTP.VALUE
-    WHAT IF THIS IS A DREAM !EXISTS
-        TAKE IT BACK HTTP.VALUE.NIL
+# PATH with the parameters in KEEP and one more.
+LEARN IT WELL LINK_WITH(PATH: string, KEEP: [string], NAME: string, TEXT: string) HTTP.VALUE
     LIQUID METAL PARTS = ["?"]
     REPEAT PART in KEEP
         PARTS = list.append(PARTS, PART)
-    STAY HERE QUERY = string.formEncode(list.append(list.append(PARTS, "page"), string.fromInt(NUMBER)))
+    STAY HERE QUERY = string.formEncode(list.append(list.append(PARTS, NAME), TEXT))
     WHAT IF THIS IS A DREAM QUERY == NO CHANCE
         # A name in KEEP without its value.
         TAKE IT BACK HTTP.VALUE.NIL
     TAKE IT BACK HTTP.VALUE.TEXT("{PATH}{QUERY}")
+
+LEARN IT WELL LINK(EXISTS: bool, PATH: string, KEEP: [string], NUMBER: int) HTTP.VALUE
+    WHAT IF THIS IS A DREAM !EXISTS
+        TAKE IT BACK HTTP.VALUE.NIL
+    TAKE IT BACK LINK_WITH(PATH, KEEP, "page", string.fromInt(NUMBER))
 
 LEARN IT WELL META(ITEM: PAGE, PATH: string, LAST: int?) string
     LIQUID METAL FROM = HTTP.VALUE.NIL

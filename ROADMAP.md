@@ -49,7 +49,7 @@ More columns in the table of pairs of `belongsToMany`, polymorphic relations, `h
 
 ## Left out of the query builder
 
-`avg`, because arnie cannot read fractional columns. `distinct`, `union`, subqueries and cursor pagination.
+Joins with subqueries, right and cross joins, subqueries as columns, `chunk` and `lazy`, dates and JSON in conditions, and row locks, which SQLite does not have.
 
 ## Validation rules still missing
 

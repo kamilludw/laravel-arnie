@@ -54,10 +54,11 @@ COME OVER AND FIND OUT "conditions combine with or, and grouped"
     NO FEAR MATCHED(DATABASE.ANY([])) == "0 = 1 [0]" && MATCHED(DATABASE.ALL([])) == "1 = 1 [0]"
 
 COME OVER AND FIND OUT "among, between and column comparisons"
-    NO FEAR MATCHED(DATABASE.AMONG("a", NUMBERS([1, 2, 3]))) == "`a` in (1, 2, 3) [0]"
+    NO FEAR MATCHED(DATABASE.AMONG("a", NUMBERS([1, 2, 3]))) == "`a` in (select value from json_each(?)) [1]"
     NO FEAR MATCHED(DATABASE.AMONG("a", [])) == "0 = 1 [0]"
-    NO FEAR MATCHED(DATABASE.NOT_AMONG("a", NUMBERS([1]))) == "`a` not in (1) [0]"
-    NO FEAR MATCHED(DATABASE.AMONG("a", [DATABASE.CELL.TEXT("x'"), DATABASE.CELL.NUMBER(-5), DATABASE.CELL.NIL])) == "`a` in (?, -5, null) [1]"
+    NO FEAR MATCHED(DATABASE.NOT_AMONG("a", NUMBERS([1]))) == "`a` not in (select value from json_each(?)) [1]"
+    STAY HERE MIXED = DATABASE.AMONG("a", [DATABASE.CELL.TEXT("x'\""), DATABASE.CELL.NUMBER(-5), DATABASE.CELL.NIL])
+    NO FEAR MIXED.BINDINGS[0] == DATABASE.CELL.TEXT("[\"x'\\\"\",-5,null]")
     NO FEAR MATCHED(DATABASE.NOT_AMONG("a", [])) == "1 = 1 [0]"
     NO FEAR MATCHED(DATABASE.BETWEEN("a", DATABASE.CELL.NUMBER(1), DATABASE.CELL.NUMBER(5))) == "`a` between ? and ? [2]"
     NO FEAR MATCHED(DATABASE.COLUMNS("t.a", DATABASE.OPERATOR.LESS, "t.b")) == "`t`.`a` < `t`.`b` [0]"
@@ -266,3 +267,78 @@ COME OVER AND FIND OUT "upsert inserts once, then updates, and increment adds"
         NO FEAR AFFECTED(DB, USERS.UPSERT([DATABASE.ASSIGN("name", DATABASE.CELL.TEXT("dee"))], ["name"], [])) == 0
         NO FEAR AFFECTED(DB, DEE.INCREMENT("visits", 3)) == 1 && AFFECTED(DB, DEE.INCREMENT("visits", -1)) == 1
         NO FEAR FIRSTS(DB, DEE.SELECT(["visits"])) == "9 "
+
+COME OVER AND FIND OUT "a long list of texts still fits in one statement"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE USERS = DATABASE.TABLE("users")
+        LIQUID METAL NAMES = [DATABASE.CELL.TEXT("cy"), DATABASE.CELL.TEXT("'\"\\")]
+        REPEAT list.length(NAMES) < 1000
+            NAMES = list.append(NAMES, DATABASE.CELL.TEXT("ann{list.length(NAMES)}"))
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.AMONG("name", NAMES)).SELECT(["name"])) == "cy "
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.NOT_AMONG("name", NAMES)).ORDER_BY("id", AFFIRMATIVE).SELECT(["name"])) == "ann bob "
+        # A text still finds the number it stands for, as with an equal sign.
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.AMONG("id", [DATABASE.CELL.TEXT("2")])).SELECT(["name"])) == "bob "
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.NOT_AMONG("name", [DATABASE.CELL.TEXT("cy"), DATABASE.CELL.NIL])).SELECT(["name"])) == ""
+
+COME OVER AND FIND OUT "distinct rows, their count and the average"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE SALES = DATABASE.TABLE("sales")
+        NO FEAR FIRSTS(DB, SALES.ORDER_BY("user_id", AFFIRMATIVE).SELECT_DISTINCT(["user_id"])) == "1 2 "
+        NO FEAR FIRSTS(DB, SALES.ORDER_BY("user_id", AFFIRMATIVE).SELECT_DISTINCT(["user_id", "amount"])) == "1 1 2 "
+        NO FEAR NUMBER(DB, SALES.COUNT_DISTINCT("user_id")) == 2 && NUMBER(DB, SALES.LIMIT(1).COUNT_DISTINCT("user_id")) == 1
+        NO FEAR FIRSTS(DB, SALES.AVG("amount")) == "15.0 " && FIRSTS(DB, SALES.LIMIT(2).AVG("amount")) == "7.5 "
+        NO FEAR FIRSTS(DB, SALES.MATCHING(DATABASE.ANY([])).AVG("amount")) == "null "
+        NO FEAR AFFECTED(DB, SALES.INSERT([DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(3)), DATABASE.ASSIGN("amount", DATABASE.CELL.NIL)])) == 1
+        NO FEAR FIRSTS(DB, SALES.AVG("amount")) == "15.0 " && NUMBER(DB, SALES.COUNT_DISTINCT("amount")) == 3
+
+COME OVER AND FIND OUT "a condition can look at other rows, and can be turned round"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE USERS = DATABASE.TABLE("users").ORDER_BY("id", AFFIRMATIVE)
+        STAY HERE BIG = DATABASE.TABLE("sales").WHERE("amount", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(9)).SELECT(["user_id"])
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.AMONG_ROWS("id", BIG)).SELECT(["name"])) == "ann "
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.NOT(DATABASE.AMONG_ROWS("id", BIG))).SELECT(["name"])) == "bob cy "
+        STAY HERE THEIRS = DATABASE.TABLE("sales").MATCHING(DATABASE.COLUMNS("sales.user_id", DATABASE.OPERATOR.EQUAL, "users.id")).SELECT(["id"])
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.HAS_ROWS(THEIRS)).SELECT(["name"])) == "ann bob "
+        NO FEAR FIRSTS(DB, USERS.WHERE("name", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.TEXT("x")).MATCHING(DATABASE.NOT(DATABASE.HAS_ROWS(THEIRS))).WHERE("id", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(1)).SELECT(["name"])) == "cy "
+        # Turning round a choice must turn all of it.
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.NOT(DATABASE.ANY([IS("id", 1), IS("id", 2)]))).SELECT(["name"])) == "cy "
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.NOT(IS("id", 1))).SELECT(["name"])) == "bob cy "
+        # A write only works on rows, never as a way to find them.
+        NO FEAR FIRSTS(DB, USERS.MATCHING(DATABASE.AMONG_ROWS("id", DATABASE.TABLE("sales").DELETE())).SELECT(["name"])) == "failed" && NUMBER(DB, DATABASE.TABLE("sales").COUNT()) == 3
+
+COME OVER AND FIND OUT "a union keeps the order and limit of each part"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE SALES = DATABASE.TABLE("sales")
+        STAY HERE TOP = SALES.ORDER_BY("amount", NEGATIVE).LIMIT(2).WHERE("id", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(0)).SELECT(["amount"])
+        STAY HERE LOW = SALES.WHERE("amount", DATABASE.OPERATOR.LESS, DATABASE.CELL.NUMBER(20)).SELECT(["amount"])
+        STAY HERE ONCE = DATABASE.FROM_ROWS(DATABASE.UNION(TOP, LOW), "found")
+        NO FEAR FIRSTS(DB, ONCE.ORDER_BY("amount", AFFIRMATIVE).SELECT(["found.amount"])) == "5 10 30 "
+        STAY HERE EVERY = DATABASE.FROM_ROWS(DATABASE.UNION_ALL(TOP, LOW), "found")
+        NO FEAR FIRSTS(DB, EVERY.ORDER_BY("amount", AFFIRMATIVE).SELECT(["amount"])) == "5 10 10 30 " && NUMBER(DB, EVERY.SUM("amount")) == 55
+        # The bindings of the inner rows come before those of the outer conditions.
+        NO FEAR FIRSTS(DB, EVERY.WHERE("amount", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(30)).SELECT(["amount"])) == "30 "
+        NO FEAR FIRSTS(DB, DATABASE.UNION(DATABASE.UNION(LOW, LOW), TOP)) == "5 10 30 "
+        NO FEAR FIRSTS(DB, DATABASE.UNION(TOP, SALES.SELECT(["id", "amount"]))) == "failed"
+
+COME OVER AND FIND OUT "rows from a query cannot be written to, even under the name of a table"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR SHOP(DB)
+        STAY HERE ROWS = DATABASE.FROM_ROWS(DATABASE.TABLE("sales").SELECT(["amount"]), "sales")
+        STAY HERE SET = [DATABASE.ASSIGN("amount", DATABASE.CELL.NUMBER(1))]
+        NO FEAR AFFECTED(DB, ROWS.DELETE()) == -1 && AFFECTED(DB, ROWS.LIMIT(1).DELETE()) == -1 && AFFECTED(DB, ROWS.UPDATE(SET)) == -1
+        NO FEAR AFFECTED(DB, ROWS.INCREMENT("amount", 1)) == -1 && AFFECTED(DB, ROWS.INSERT(SET)) == -1 && AFFECTED(DB, ROWS.INSERT([])) == -1
+        NO FEAR NUMBER(DB, DATABASE.TABLE("sales").SUM("amount")) == 45

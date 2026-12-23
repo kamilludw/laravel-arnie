@@ -77,3 +77,140 @@ COME OVER AND FIND OUT "a page number that makes no sense is page 1"
     NO FEAR NUMBER_IN("/t?page=3") == 3 && NUMBER_IN("/t") == 1
     REPEAT BAD in ["0", "-2", "x", "", "1.5", "99999999999999999999"]
         NO FEAR NUMBER_IN("/t?page={BAD}") == 1
+
+# Eight rows with equal values and nulls in both columns before the unique one.
+DO IT LEARN IT WELL TIES(DB: int) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = ["create table t (id integer primary key, name text, size integer) strict", "insert into t values (1, 'b', 5), (2, null, 5), (3, 'a', null), (4, 'b', 7), (5, null, null), (6, 'b', 5), (7, '', 0), (8, 'ż:', -9223372036854775808)"], DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL ORDERS(NAMES_UP: bool, SIZES_UP: bool, IDS_UP: bool) [PAGINATION.ORDER]
+    TAKE IT BACK [PAGINATION.ORDER(COLUMN = "name", ASCENDING = NAMES_UP), PAGINATION.ORDER(COLUMN = "size", ASCENDING = SIZES_UP), PAGINATION.ORDER(COLUMN = "id", ASCENDING = IDS_UP)]
+
+DO IT LEARN IT WELL AT_CURSOR(DB: int, BY: [PAGINATION.ORDER], CURSOR: string, SIZE: int) PAGINATION.CURSOR_PAGE?
+    STAY HERE PAGE, ERR = PAGINATION.CURSOR_PAGINATE(DB, DATABASE.TABLE("t"), ["id", "name", "size"], BY, CURSOR, SIZE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK PAGE
+
+# The ids on every page from CURSOR on, in the direction of BACK, and the cursor that leads
+# back from the last one.
+DO IT LEARN IT WELL WALK(DB: int, BY: [PAGINATION.ORDER], CURSOR: string, SIZE: int, BACK: bool) (string, string)
+    LIQUID METAL OUT = ""
+    LIQUID METAL RETURN = ""
+    LIQUID METAL AT = CURSOR
+    LIQUID METAL PAGES = 0
+    REPEAT PAGES < 20
+        PAGES += 1
+        STAY HERE PAGE = AT_CURSOR(DB, BY, AT, SIZE)
+        WHAT IF THIS IS A DREAM PAGE == NO CHANCE
+            TAKE IT BACK "failed", ""
+        LIQUID METAL ONWARD = PAGE.NEXT
+        LIQUID METAL HOME = PAGE.PREVIOUS
+        STAY HERE FOUND = string.join(IDS(PAGE.ROWS), " ")
+        WHAT IF THIS IS A DREAM BACK
+            ONWARD = PAGE.PREVIOUS
+            HOME = PAGE.NEXT
+            OUT = "{FOUND} {OUT}"
+        I GUESS NOT
+            OUT = "{OUT}{FOUND} "
+        STAY HERE BEHIND = HOME
+        WHAT IF THIS IS A DREAM BEHIND != NO CHANCE
+            RETURN = BEHIND
+        STAY HERE AHEAD = ONWARD
+        WHAT IF THIS IS A DREAM AHEAD == NO CHANCE
+            TAKE IT BACK OUT, RETURN
+        AT = AHEAD
+    TAKE IT BACK "endless", ""
+
+DO IT LEARN IT WELL SORTED(DB: int, BY: [PAGINATION.ORDER]) string
+    LIQUID METAL ALL = DATABASE.TABLE("t")
+    REPEAT ITEM in BY
+        ALL = ALL.ORDER_BY(ITEM.COLUMN, ITEM.ASCENDING)
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, ALL.SELECT(["id"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "error"
+    TAKE IT BACK "{string.join(IDS(ROWS), " ")} "
+
+COME OVER AND FIND OUT "cursors walk through ties and nulls both ways without losing a row"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR TIES(DB)
+        REPEAT NAMES_UP in [AFFIRMATIVE, NEGATIVE]
+            REPEAT SIZES_UP in [AFFIRMATIVE, NEGATIVE]
+                REPEAT IDS_UP in [AFFIRMATIVE, NEGATIVE]
+                    STAY HERE BY = ORDERS(NAMES_UP, SIZES_UP, IDS_UP)
+                    STAY HERE EXPECTED = SORTED(DB, BY)
+                    REPEAT SIZE in [1, 2, 3, 7, 8, 9]
+                        STAY HERE THERE, HOME = WALK(DB, BY, "", SIZE, NEGATIVE)
+                        NO FEAR THERE == EXPECTED
+                        WHAT IF THIS IS A DREAM SIZE < 8
+                            # The way back covers everything before the last page.
+                            STAY HERE BEFORE, _ = WALK(DB, BY, HOME, SIZE, AFFIRMATIVE)
+                            NO FEAR string.length(BEFORE) > 1 && string.hasPrefix(EXPECTED, BEFORE)
+
+COME OVER AND FIND OUT "a row that comes or goes moves no other row to another page"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        STAY HERE BY = [PAGINATION.ORDER(COLUMN = "id", ASCENDING = AFFIRMATIVE)]
+        STAY HERE FIRST, FIRST_ERR = PAGINATION.CURSOR_PAGINATE(DB, DATABASE.TABLE("t"), ["id"], BY, "", 2)
+        NO FEAR FIRST_ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM FIRST_ERR == NO CHANCE
+            STAY HERE NEXT = FIRST.NEXT
+            NO FEAR NEXT != NO CHANCE && FIRST.PREVIOUS == NO CHANCE && string.join(IDS(FIRST.ROWS), " ") == "1 2"
+            WHAT IF THIS IS A DREAM NEXT != NO CHANCE
+                NO FEAR ioSqlExec(DB, "delete from t where id = 2") == NO CHANCE && ioSqlExec(DB, "insert into t values (0)") == NO CHANCE
+                STAY HERE SECOND, SECOND_ERR = PAGINATION.CURSOR_PAGINATE(DB, DATABASE.TABLE("t"), ["id"], BY, NEXT, 2)
+                NO FEAR SECOND_ERR == NO CHANCE
+                WHAT IF THIS IS A DREAM SECOND_ERR == NO CHANCE
+                    NO FEAR TEXT_IN(PAGINATION.RESPOND_CURSOR(SECOND, IDS(SECOND.ROWS), "/t", ["q", "a b"]).BODY) == "\{\"data\":[3,4],\"links\":\{\"first\":null,\"last\":null,\"prev\":\"/t?q=a+b&cursor=W3RydWUsM10\",\"next\":\"/t?q=a+b&cursor=W2ZhbHNlLDRd\"\},\"meta\":\{\"path\":\"/t\",\"per_page\":2,\"next_cursor\":\"W2ZhbHNlLDRd\",\"prev_cursor\":\"W3RydWUsM10\"\}\}"
+
+DO IT LEARN IT WELL AT_ID(DB: int, JSON: string) string
+    STAY HERE CURSOR = bytes.baseEncode(bytes.encode(JSON), "base64urlraw")
+    WHAT IF THIS IS A DREAM CURSOR == NO CHANCE
+        TAKE IT BACK "?"
+    STAY HERE PAGE, ERR = PAGINATION.CURSOR_PAGINATE(DB, DATABASE.TABLE("t"), ["id"], [PAGINATION.ORDER(COLUMN = "id", ASCENDING = AFFIRMATIVE)], CURSOR, 2)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK TEXT_IN(PAGINATION.RESPOND_CURSOR(PAGE, IDS(PAGE.ROWS), "/t", []).BODY)
+
+DO IT LEARN IT WELL FROM_CURSOR(DB: int, JSON: string) string
+    LIQUID METAL CURSOR = "?"
+    STAY HERE TEXT = bytes.baseEncode(bytes.encode(JSON), "base64urlraw")
+    WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+        CURSOR = TEXT
+    STAY HERE PAGE, ERR = PAGINATION.CURSOR_PAGINATE(DB, DATABASE.TABLE("t"), ["id"], [PAGINATION.ORDER(COLUMN = "id", ASCENDING = AFFIRMATIVE)], CURSOR, 2)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK string.join(IDS(PAGE.ROWS), " ")
+
+COME OVER AND FIND OUT "a cursor that makes no sense leads to the first page, and never into the SQL"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR FROM_CURSOR(DB, "[false,2]") == "3 4" && FROM_CURSOR(DB, "[true,4]") == "2 3" && FROM_CURSOR(DB, "[false,5]") == ""
+        REPEAT BAD in ["", "[]", "[false]", "[2,2]", "[false,2,3]", "[false,[2]]", "[false,\{\}]", "[false,2.5]", "[false,true]", "[false,99999999999999999999]", "\{\"a\":2\}", "[false,2", "\"false\"", "[[false],2]"]
+            NO FEAR FROM_CURSOR(DB, BAD) == "1 2"
+        # Back on the first page there is a way on and none further back.
+        STAY HERE FIRST = AT_ID(DB, "[true,3]")
+        NO FEAR string.hasPrefix(FIRST, "\{\"data\":[1,2],") && string.hasSuffix(FIRST, ",\"next_cursor\":\"W2ZhbHNlLDJd\",\"prev_cursor\":null\}\}")
+        # Any text sorts after every number, so this finds nothing and drops nothing.
+        NO FEAR FROM_CURSOR(DB, "[false,\"1; drop table t\"]") == "" && FROM_CURSOR(DB, "[false,null]") == "1 2"
+        STAY HERE BY = [PAGINATION.ORDER(COLUMN = "id", ASCENDING = AFFIRMATIVE)]
+        REPEAT BAD in ["!", "a b", "ż", "/w"]
+            STAY HERE PAGE, PAGE_ERR = PAGINATION.CURSOR_PAGINATE(DB, DATABASE.TABLE("t"), ["id"], BY, BAD, 2)
+            NO FEAR PAGE_ERR == NO CHANCE
+            WHAT IF THIS IS A DREAM PAGE_ERR == NO CHANCE
+                NO FEAR string.join(IDS(PAGE.ROWS), " ") == "1 2"
+
+COME OVER AND FIND OUT "an order that a cursor cannot hold is an error"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR TIES(DB)
+        NO FEAR AT_CURSOR(DB, [], "", 2) == NO CHANCE && AT_CURSOR(DB, [PAGINATION.ORDER(COLUMN = "t.id", ASCENDING = AFFIRMATIVE)], "", 2) == NO CHANCE
