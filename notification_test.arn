@@ -84,3 +84,29 @@ COME OVER AND FIND OUT "notices are kept for each user until they are read"
         NO FEAR NOTIFICATION.NOTIFY(DB, 2, "c", "", 12) == NO CHANCE
         # They go with their user.
         NO FEAR FORGOTTEN(DB, 1) && INBOX(DB, 1, 9) == "" && INBOX(DB, 2, 9) == "c::12:new"
+
+DO IT LEARN IT WELL READ_ONE(DB: int, USER: int, ID: int, NOW: int) string
+    STAY HERE FOUND, ERR = NOTIFICATION.MARK_ONE_READ(DB, USER, ID, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK "{FOUND}"
+
+DO IT LEARN IT WELL REMOVED(DB: int, USER: int, ID: int) string
+    STAY HERE FOUND, ERR = NOTIFICATION.REMOVE(DB, USER, ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK "{FOUND}"
+
+COME OVER AND FIND OUT "one notice is read or deleted, by its own user only"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READ_ONE(DB, 1, 1, 20) == "failed" && REMOVED(DB, 1, 1) == "failed"
+        NO FEAR READY(DB)
+        NO FEAR NOTIFICATION.NOTIFY(DB, 1, "a", "", 10) == NO CHANCE && NOTIFICATION.NOTIFY(DB, 1, "b", "", 10) == NO CHANCE
+        NO FEAR READ_ONE(DB, 2, 1, 20) == "NEGATIVE" && REMOVED(DB, 2, 1) == "NEGATIVE" && READ_ONE(DB, 1, 9, 20) == "NEGATIVE"
+        NO FEAR INBOX(DB, 1, 9) == "b::10:new a::10:new"
+        # The second time changes nothing.
+        NO FEAR READ_ONE(DB, 1, 1, 20) == "AFFIRMATIVE" && READ_ONE(DB, 1, 1, 30) == "AFFIRMATIVE" && INBOX(DB, 1, 9) == "b::10:new a::10:20"
+        NO FEAR REMOVED(DB, 1, 2) == "AFFIRMATIVE" && REMOVED(DB, 1, 2) == "NEGATIVE" && INBOX(DB, 1, 9) == "a::10:20"

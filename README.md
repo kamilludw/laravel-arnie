@@ -73,7 +73,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | pages: `/login`, `/register`, `/forgot-password`, `/reset-password` | anyone |
 | pages: `/tasks`, `/tasks/:int`, `/account` | session |
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, `POST /forgot-password`, `POST /reset-password` | anyone |
-| `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int`, `GET /notifications`, `POST /notifications/read` | session |
+| `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int`, `GET /notifications`, `POST /notifications/read`, `POST /notifications/:int/read`, `DELETE /notifications/:int` | session |
 | `POST /tokens` | session, verified address |
 | `GET /user`, `POST /broadcasting/auth`, `/tasks` resource, `/tasks/:int/attachments` to list, upload, download and delete | session or API token |
 

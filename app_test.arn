@@ -1138,6 +1138,9 @@ COME OVER AND FIND OUT "security events show up as notices until they are read"
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/notifications", BEARER, ""), "401")
         STAY HERE LISTED = CALL(DB, "GET", "/notifications", ME, "")
         NO FEAR SEES(LISTED, "\"type\":\"token-created\"") && SEES(LISTED, "was created.\",\"read_at\":null")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/notifications/1/read", OTHER, ""), "404") && string.hasPrefix(CALL(DB, "DELETE", "/notifications/1", OTHER, ""), "404") && string.hasPrefix(CALL(DB, "DELETE", "/notifications/1", BEARER, ""), "419")
+        NO FEAR SEES(CALL(DB, "GET", "/notifications", ME, ""), "\"read_at\":null") && string.hasPrefix(CALL(DB, "POST", "/notifications/1/read", ME, ""), "204") && !SEES(CALL(DB, "GET", "/notifications", ME, ""), "\"read_at\":null")
+        NO FEAR string.hasPrefix(CALL(DB, "DELETE", "/notifications/1", ME, ""), "204") && CALL(DB, "GET", "/notifications", ME, "") == "200 \{\"data\":[]\}"
         STAY HERE CHANGED = EXCHANGE(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "pass word 2"))
         STAY HERE NEW = VISITOR(CHANGED)
         STAY HERE PAGE = BROWSE(DB, "GET", "/account", JAR_OF(CHANGED), "")

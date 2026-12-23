@@ -21,7 +21,7 @@ A choice of language that outlasts the browser's, dates and numbers in the style
 
 ## Left out of notifications
 
-SMS, Slack and other channels, one notification class for several channels, a preferred channel or language per user, marking or deleting a single notice, and Markdown in letters.
+SMS, Slack and other channels, one notification class for several channels, a preferred channel or language per user, marking a notice as unread, and Markdown in letters.
 
 ## Left out of the cache
 
