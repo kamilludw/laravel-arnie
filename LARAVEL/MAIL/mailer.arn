@@ -28,18 +28,25 @@ DO IT LEARN IT WELL READ_LINE(CONNECTION: int, DEADLINE: int) string?
             TAKE IT BACK string.decode(DATA)
     TAKE IT BACK NO CHANCE
 
-# Whether the relay answers with CODE. A reply can have several lines, `250-` marks all
-# but the last.
-DO IT LEARN IT WELL ANSWERS(CONNECTION: int, DEADLINE: int, CODE: string) bool
+# The code of the relay's answer. A reply can have several lines, `250-` marks all but the
+# last.
+DO IT LEARN IT WELL ANSWER(CONNECTION: int, DEADLINE: int) string?
     LIQUID METAL COUNT = 0
     REPEAT COUNT < 100
         STAY HERE LINE = READ_LINE(CONNECTION, DEADLINE)
         WHAT IF THIS IS A DREAM LINE == NO CHANCE
-            TAKE IT BACK NEGATIVE
-        WHAT IF THIS IS A DREAM !string.hasPrefix(LINE, "{CODE}-")
-            TAKE IT BACK string.hasPrefix(LINE, "{CODE} ") || LINE == "{CODE}\r\n"
+            TAKE IT BACK NO CHANCE
+        WHAT IF THIS IS A DREAM string.length(string.split(LINE, "-")[0]) != 3
+            TAKE IT BACK string.split(string.split(LINE, "\r\n")[0], " ")[0]
         COUNT += 1
-    TAKE IT BACK NEGATIVE
+    TAKE IT BACK NO CHANCE
+
+# Whether the relay answers with a code that starts with START.
+DO IT LEARN IT WELL ANSWERS(CONNECTION: int, DEADLINE: int, START: string) bool
+    STAY HERE GIVEN = ANSWER(CONNECTION, DEADLINE)
+    WHAT IF THIS IS A DREAM GIVEN == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK string.length(GIVEN) == 3 && string.hasPrefix(GIVEN, START)
 
 DO IT LEARN IT WELL SAY(CONNECTION: int, DEADLINE: int, TEXT: string) bool
     STAY HERE DATA = bytes.encode(TEXT)
@@ -63,8 +70,8 @@ LEARN IT WELL STUFFED(WIRE: string) string
     TAKE IT BACK string.replace(WIRE, "\r\n.", "\r\n..")
 
 ## Hand over a composed message on an open connection to a relay, within BUDGET
-## milliseconds. Returns the step that failed, absent when the relay took the message.
-TURN IT ON DO IT LEARN IT WELL DELIVER(CONNECTION: int, FROM: string, TO: string, WIRE: string, BUDGET: int) string?
+## milliseconds, to everyone in TO or to nobody. Returns the step that failed, absent when the relay took the message.
+TURN IT ON DO IT LEARN IT WELL DELIVER(CONNECTION: int, FROM: string, TO: [string], WIRE: string, BUDGET: int) string?
     STAY HERE START = time.monotonic()
     WHAT IF THIS IS A DREAM START == NO CHANCE
         TAKE IT BACK "clock"
@@ -75,8 +82,10 @@ TURN IT ON DO IT LEARN IT WELL DELIVER(CONNECTION: int, FROM: string, TO: string
         TAKE IT BACK "EHLO"
     WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "MAIL FROM:<{FROM}>\r\n") || !ANSWERS(CONNECTION, DEADLINE, "250")
         TAKE IT BACK "MAIL FROM"
-    WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "RCPT TO:<{TO}>\r\n") || !ANSWERS(CONNECTION, DEADLINE, "250")
-        TAKE IT BACK "RCPT TO"
+    REPEAT ADDRESS in TO
+        # 251 and 252 also promise to pass the message on.
+        WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "RCPT TO:<{ADDRESS}>\r\n") || !ANSWERS(CONNECTION, DEADLINE, "25")
+            TAKE IT BACK "RCPT TO"
     WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "DATA\r\n") || !ANSWERS(CONNECTION, DEADLINE, "354")
         TAKE IT BACK "DATA"
     WHAT IF THIS IS A DREAM !SAY(CONNECTION, DEADLINE, "{STUFFED(WIRE)}.\r\n") || !ANSWERS(CONNECTION, DEADLINE, "250")
@@ -105,7 +114,7 @@ TURN IT ON DO IT LEARN IT WELL SEND(TRANSPORT: MAILER, ITEM: MESSAGE, NOW: int) 
             STAY HERE CONNECTION, ERR = ioTcpConnect(PORT, 2000)
             WHAT IF THIS IS A DREAM ERR != NO CHANCE
                 TAKE IT BACK "no relay on port {PORT}"
-            STAY HERE STEP = DELIVER(CONNECTION, ITEM.FROM, ITEM.TO, WIRE, 8000)
+            STAY HERE STEP = DELIVER(CONNECTION, ITEM.FROM, ENVELOPE(ITEM.PEOPLE), WIRE, 8000)
             WHAT IF THIS IS A DREAM STEP != NO CHANCE
                 TAKE IT BACK "relay refused at {STEP}"
             TAKE IT BACK NO CHANCE

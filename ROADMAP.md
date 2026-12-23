@@ -33,7 +33,7 @@ Other disks such as S3, public files with URLs, directories as such, modificatio
 
 ## Left out of mail
 
-Several recipients, copies, reply-to, display names, images inside HTML, Markdown mail and other mailers.
+Markdown mail, addresses with other letters than ASCII, priorities, headers of your own and other mailers.
 
 ## Left out of queues
 
@@ -41,7 +41,7 @@ Batches, jobs that are unique only until they start, a job for when a chain fail
 
 ## Left out of the scheduler
 
-Time zones, names of days and months in cron expressions, periods shorter than a minute, output to files or mail, and hooks before and after a task.
+Time zones, `L` and `#` in cron expressions, periods shorter than a minute, output to files or mail, and hooks before and after a task.
 
 ## Left out of models
 

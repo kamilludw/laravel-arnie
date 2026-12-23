@@ -19,7 +19,7 @@ LEARN IT WELL FILES() STORAGE.DISK
 
 # Run every job that is due and return how many there were.
 DO IT LEARN IT WELL WORKED(DB: int, LETTERS: string) int
-    STAY HERE OPTIONS = APP.WORKER(KEY = "test key", URL = "https://app.test", MAILER = MAIL.MAILER.FILE(LETTERS), MAIL_FROM = "app@app.test", FILES = FILES())
+    STAY HERE OPTIONS = APP.WORKER(KEY = "test key", URL = "https://app.test", MAILER = MAIL.MAILER.FILE(LETTERS), MAIL_FROM = "app@app.test", MAIL_FROM_NAME = "App", FILES = FILES())
     LIQUID METAL COUNT = 0
     REPEAT
         STAY HERE FOUND, ERR = APP.WORK_ONE(DB, OPTIONS, ["default"])

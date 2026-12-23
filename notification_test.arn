@@ -17,7 +17,7 @@ LEARN IT WELL HAS(TEXT: string, PART: string) bool
 
 COME OVER AND FIND OUT "a letter has a text version with the address on a line of its own"
     STAY HERE MAIL_OF = SAMPLE().MAIL("from@a.b", "to@a.b")
-    NO FEAR MAIL_OF.SUBJECT == "Your <order>" && MAIL_OF.FROM == "from@a.b" && MAIL_OF.TO == "to@a.b"
+    NO FEAR MAIL_OF.SUBJECT == "Your <order>" && MAIL_OF.FROM == "from@a.b" && MAIL_OF.PEOPLE[0].EMAIL == "to@a.b"
     NO FEAR MAIL_OF.TEXT == "It's \"ready\" & waiting.\n\nSecond.\n\nSee <it>:\n\nhttps://a.b/c?d=1&e=2\n\nThanks.\n"
 
 COME OVER AND FIND OUT "and an HTML version that escapes every value"

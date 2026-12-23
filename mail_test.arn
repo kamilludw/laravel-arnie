@@ -28,15 +28,43 @@ COME OVER AND FIND OUT "a subject cannot add headers"
         STAY HERE HEAD = string.split(WIRE("me@example.com", SUBJECT, "x"), "\r\n\r\n")[0]
         NO FEAR string.search(HEAD, "\r\nSubject: =?UTF-8?B?") != NO CHANCE && string.search(HEAD, "Bcc") == NO CHANCE
         REPEAT LINE in string.split(HEAD, "\r\n")
-            NO FEAR string.length(LINE) <= 84 && string.search(LINE, "\n") == NO CHANCE
+            NO FEAR string.length(LINE) <= 76 && string.search(LINE, "\n") == NO CHANCE
 
 COME OVER AND FIND OUT "only one bare address is accepted"
+    STAY HERE BASE = LETTER("me@example.com", "x", "x")
     REPEAT TO in ["", "me", "a@example.com, b@example.com", "Me <a@example.com>", "a@example.com\r\nBcc: b@example.com", "a@example.com>\r\nRCPT TO:<b@example.com", " a@example.com"]
         NO FEAR WIRE(TO, "x", "x") == "refused"
+        NO FEAR WIRE_OF(MAIL.WRITE(TO, "me@example.com", "x", "x")) == "refused"
+        REPEAT ITEM in [BASE.TO(TO, ""), BASE.CC(TO, ""), BASE.BCC(TO), BASE.REPLY_TO(TO, "")]
+            NO FEAR WIRE_OF(ITEM) == "refused"
+
+# The headers before the subject.
+LEARN IT WELL PEOPLE(ITEM: MAIL.MESSAGE) string
+    TAKE IT BACK string.split(WIRE_OF(ITEM), "Subject:")[0]
+
+COME OVER AND FIND OUT "everyone is named but the BCC"
+    STAY HERE ITEM = LETTER("a@example.com", "x", "x").SENT_BY("The App").TO("b@example.com", "Bo").CC("c@example.com", "").CC("d@example.com", "D. \"E\", F").BCC("secret@example.com").REPLY_TO("e@example.com", "Help")
+    NO FEAR PEOPLE(ITEM) == "From: \"The App\" <app@example.com>\r\nReply-To: \"Help\" <e@example.com>\r\nTo: a@example.com,\r\n \"Bo\" <b@example.com>\r\nCc: c@example.com,\r\n \"D. \\\"E\\\", F\" <d@example.com>\r\n"
+    NO FEAR string.search(WIRE_OF(ITEM), "secret") == NO CHANCE && string.search(WIRE_OF(ITEM), "Bcc") == NO CHANCE
+
+COME OVER AND FIND OUT "the relay learns of everyone who gets the message, once"
+    STAY HERE ITEM = LETTER("a@example.com", "x", "x").CC("b@example.com", "").TO("a@example.com", "A").BCC("c@example.com").BCC("b@example.com").REPLY_TO("d@example.com", "")
+    NO FEAR string.join(MAIL.ENVELOPE(ITEM.PEOPLE), " ") == "a@example.com b@example.com c@example.com"
+
+COME OVER AND FIND OUT "a name cannot add headers or people"
+    NO FEAR PEOPLE(LETTER("a@example.com", "x", "x").SENT_BY("Żółw")) == "From: =?UTF-8?B?xbvDs8WCdw==?=\r\n <app@example.com>\r\nTo: a@example.com\r\n"
+    REPEAT NAME in ["a\r\nBcc: b@example.com", "a\nBcc: b@example.com", "=?UTF-8?B?eA==?=", "a name that is far too long to be left on a single line of the header of a message"]
+        STAY HERE HEAD = PEOPLE(LETTER("a@example.com", "x", "x").REPLY_TO("b@example.com", NAME))
+        NO FEAR string.search(HEAD, "\r\nReply-To: =?UTF-8?B?") != NO CHANCE && string.search(HEAD, "Bcc") == NO CHANCE
+        REPEAT LINE in string.split(HEAD, "\r\n")
+            NO FEAR string.length(LINE) <= 76 && string.search(LINE, "\n") == NO CHANCE
 
 # Lets DELIVER talk to a relay that has already said REPLIES. Returns the failed step, or
 # everything it was told.
 DO IT LEARN IT WELL TOLD(REPLIES: string, TEXT: string) string
+    TAKE IT BACK TOLD_FOR(["me@example.com"], REPLIES, TEXT)
+
+DO IT LEARN IT WELL TOLD_FOR(TO: [string], REPLIES: string, TEXT: string) string
     STAY HERE LISTENER, LISTEN_ERR = ioTcpListen(0)
     WHAT IF THIS IS A DREAM LISTEN_ERR != NO CHANCE
         TAKE IT BACK "no listener"
@@ -54,7 +82,7 @@ DO IT LEARN IT WELL TOLD(REPLIES: string, TEXT: string) string
         TAKE IT BACK "not written"
     WHAT IF THIS IS A DREAM COUNT != bytes.length(bytes.encode(REPLIES))
         TAKE IT BACK "partly written"
-    STAY HERE STEP = MAIL.DELIVER(CLIENT, "app@example.com", "me@example.com", TEXT, 200)
+    STAY HERE STEP = MAIL.DELIVER(CLIENT, "app@example.com", TO, TEXT, 200)
     WHAT IF THIS IS A DREAM STEP != NO CHANCE
         TAKE IT BACK "failed at {STEP}"
     LIQUID METAL HEARD = bytes.encode("")
@@ -74,6 +102,13 @@ COME OVER AND FIND OUT "a relay hears the whole conversation, with dots doubled"
     STAY HERE FINE = "220 relay\r\n250-relay\r\n250-SIZE 1000\r\n250 HELP\r\n250 ok\r\n250 ok\r\n354 go\r\n250 taken\r\n"
     STAY HERE ALL = TOLD(FINE, "A: b\r\n\r\n.\r\n..x\r\n")
     NO FEAR ALL == "EHLO localhost\r\nMAIL FROM:<app@example.com>\r\nRCPT TO:<me@example.com>\r\nDATA\r\nA: b\r\n\r\n..\r\n...x\r\n.\r\nQUIT\r\n"
+
+COME OVER AND FIND OUT "every recipient must be taken"
+    STAY HERE START = "220 a\r\n250 a\r\n250 a\r\n"
+    STAY HERE BOTH = ["a@example.com", "b@example.com"]
+    NO FEAR TOLD_FOR(BOTH, "{START}250 a\r\n251 on to c-d\r\n354 a\r\n250\r\n", "x\r\n") == "EHLO localhost\r\nMAIL FROM:<app@example.com>\r\nRCPT TO:<a@example.com>\r\nRCPT TO:<b@example.com>\r\nDATA\r\nx\r\n.\r\nQUIT\r\n"
+    NO FEAR TOLD_FOR(BOTH, "{START}250 a\r\n550 a\r\n354 a\r\n250 a\r\n", "x\r\n") == "failed at RCPT TO"
+    NO FEAR TOLD_FOR(BOTH, "{START}250-a\r\n550 a\r\n250 a\r\n354 a\r\n250 a\r\n", "x\r\n") == "failed at RCPT TO"
 
 COME OVER AND FIND OUT "the first refusal ends the conversation"
     NO FEAR TOLD("554 no\r\n", "x\r\n") == "failed at greeting"
@@ -99,6 +134,19 @@ COME OVER AND FIND OUT "attachments follow the message"
     STAY HERE ITEM = LETTER("me@example.com", "x", "Hi").ATTACH("a.txt", "text/plain", bytes.encode("one")).ATTACH("b.bin", "application/octet-stream", bytes.encode(""))
     NO FEAR CONTENT(ITEM) == "Content-Type: multipart/mixed; boundary=\"=_id_m\"\r\n\r\n--=_id_m\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\nHi\r\n--=_id_m\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"a.txt\"\r\n\r\nb25l\r\n--=_id_m\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"b.bin\"\r\n\r\n\r\n--=_id_m--\r\n"
     NO FEAR string.search(CONTENT(ITEM.WITH_HTML("<p>")), "--=_id_m\r\nContent-Type: multipart/alternative; boundary=\"=_id_a\"\r\n\r\n--=_id_a\r\n") != NO CHANCE
+
+COME OVER AND FIND OUT "images travel with the HTML that shows them"
+    STAY HERE DATA = bytes.encode("one")
+    STAY HERE PLAIN = LETTER("me@example.com", "x", "Hi").EMBED("a.png", "image/png", DATA)
+    STAY HERE ITEM = PLAIN.WITH_HTML("<img src=\"cid:a.png\"><img src=\"cid:b\">").ATTACH("c.txt", "text/plain", DATA)
+    STAY HERE OUT = CONTENT(ITEM)
+    NO FEAR string.search(OUT, "\r\n--=_id_a\r\nContent-Type: multipart/related; boundary=\"=_id_r\"\r\n\r\n--=_id_r\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\n<img src=\"cid:a.png@id\"><img src=\"cid:b\">\r\n--=_id_r\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <a.png@id>\r\nContent-Disposition: inline; filename=\"a.png\"\r\n\r\nb25l\r\n--=_id_r--\r\n--=_id_a--\r\n--=_id_m\r\nContent-Type: text/plain\r\n") != NO CHANCE
+    NO FEAR list.length(string.split(OUT, "b25l")) == 3
+    # Without HTML nothing would show the image, so it becomes an attachment.
+    NO FEAR string.search(CONTENT(PLAIN), "attachment; filename=\"a.png\"") != NO CHANCE
+    REPEAT NAME in ["", "a b", "a\"b", "a>b", "a\r\nX: y", ".a", "ż", "a@b"]
+        NO FEAR WIRE_OF(LETTER("me@example.com", "x", "x").WITH_HTML("x").EMBED(NAME, "image/png", DATA)) == "refused"
+    NO FEAR WIRE_OF(LETTER("me@example.com", "x", "x").WITH_HTML("x").EMBED("a", "image", DATA)) == "refused"
 
 COME OVER AND FIND OUT "an attachment cannot add headers or parts"
     STAY HERE DATA = bytes.encode("x")

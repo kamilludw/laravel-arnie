@@ -58,7 +58,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
 | `RateLimiter` | `LARAVEL/LIMITER` |
 | `Storage` with a local disk: `put get exists size delete copy move files` | `LARAVEL/STORAGE` |
-| `Mail` with a file and an SMTP mailer: text, HTML, attachments | `LARAVEL/MAIL` |
+| `Mail` with a file and an SMTP mailer: several recipients, copies, reply-to, names, text, HTML, images in it, attachments | `LARAVEL/MAIL` |
 | Queues with a database driver: delays, named queues, tries with backoff, unique jobs, chains, failed jobs | `LARAVEL/QUEUE` |
 | Scheduler with cron expressions, one server at a time, no overlap | `LARAVEL/SCHEDULE` |
 | Register, login, remember me, email verification, password change and reset, Sanctum-style API tokens with abilities | `LARAVEL/AUTH` |
@@ -231,9 +231,13 @@ STORAGE.PUT(FILES, "attachments/{TOKEN}", FILE.DATA)
 
 ```
 MAIL.WRITE(FROM, TO, "Report", "See the file.").WITH_HTML("<p>See the file.</p>").ATTACH("report.pdf", "application/pdf", DATA)
+MAIL.WRITE(FROM, TO, "Chart", "See it in HTML.").SENT_BY("Reports").CC("ann@example.com", "Ann").BCC("log@example.com").REPLY_TO("help@example.com", "Help").WITH_HTML("<img src=\"cid:chart.png\">").EMBED("chart.png", "image/png", PNG)
 ```
 
 * There is always a text version. Write the HTML as a view, or escape every value with `VIEW.ESCAPED`.
+* The relay must take every recipient, or nobody gets the message and the job tries again.
+* The name of an embedded image has only letters, digits, dots, hyphens and underscores. The HTML refers to it in double quotes.
+* An address must be ASCII. Names and subjects can have any letters.
 * An attachment with a malformed name or type is an error, so neither can add headers or recipients.
 
 ## Events and the scheduler
@@ -246,7 +250,7 @@ MAIL.WRITE(FROM, TO, "Report", "See the file.").WITH_HTML("<p>See the file.</p>"
 SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jobs", ""))
 ```
 
-* Times are UTC. Fields take numbers, `*`, ranges, steps and lists, no names. Sunday is 0 or 7.
+* Times are UTC. Fields take numbers, `*`, ranges, steps, lists, and names such as `MON-FRI` or `JAN`. Sunday is 0 or 7.
 * The scheduler only queues jobs, so a slow task never delays another.
 * However many schedulers run, a task is queued once a minute at most, and not while its last job is still on the queue.
 * A minute in which no scheduler ran is not made up for.
@@ -284,6 +288,7 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 | `MAIL_MAILER` | `file` | worker: `file` keeps only the latest message, in `mail.eml`. `smtp` sends through a relay on this machine |
 | `MAIL_PORT` | `25` | worker: the port of the relay |
 | `MAIL_FROM` | `noreply@localhost` | worker: the sender |
+| `MAIL_FROM_NAME` | none | worker: the name of the sender |
 | `SESSION_SECURE_COOKIE` | `true` | `false` allows cookies over plain HTTP |
 | `TRUST_PROXY` | `false` | `true` takes the client address from the last `X-Forwarded-For` entry |
 
