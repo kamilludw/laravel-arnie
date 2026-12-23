@@ -1,0 +1,112 @@
+I HAVE DETAILED FILES LARAVEL.CACHE
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.QUEUE
+
+I HAVE DETAILED FILES LARAVEL.SCHEDULE
+
+LEARN IT WELL DUE(CRON: string, NOW: int) string
+    STAY HERE ANSWER = SCHEDULE.IS_DUE(CRON, NOW)
+    WHAT IF THIS IS A DREAM ANSWER == NO CHANCE
+        TAKE IT BACK "malformed"
+    WHAT IF THIS IS A DREAM ANSWER
+        TAKE IT BACK "due"
+    TAKE IT BACK "not due"
+
+LEARN IT WELL NEXT(CRON: string, NOW: int) int
+    STAY HERE AT = SCHEDULE.NEXT_DUE(CRON, NOW)
+    WHAT IF THIS IS A DREAM AT == NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK AT
+
+COME OVER AND FIND OUT "cron expressions match UTC minutes"
+    NO FEAR DUE("* * * * *", 1798042979000) == "due"
+    NO FEAR DUE("22 16 * * *", 1798042920000) == "due"
+    NO FEAR DUE("22 16 * * *", 1798042980000) == "not due"
+    NO FEAR DUE("*/15 * * * *", 1798044300000) == "due"
+    NO FEAR DUE("*/15 * * * *", 1798044360000) == "not due"
+    NO FEAR DUE("5/20 * * * *", 1798044300000) == "due"
+    NO FEAR DUE("5/20 * * * *", 1798044000000) == "not due"
+    NO FEAR DUE("0-10/5 * * * *", 1798042200000) == "due"
+    NO FEAR DUE("0-10/5 * * * *", 1798042500000) == "not due"
+    NO FEAR DUE("1,2,40-42 * * * *", 1798044060000) == "due"
+    NO FEAR DUE("1,2,40-42 * * * *", 1798044180000) == "not due"
+    NO FEAR DUE("0 0 1 1 *", 1798761600000) == "due"
+    NO FEAR DUE("0 0 29 2 *", 1835395200000) == "due"
+    NO FEAR DUE("0 0 * * 3", 1797984000000) == "due"
+    NO FEAR DUE("0 0 * * 0", 1798329600000) == "due"
+    NO FEAR DUE("0 0 * * 7", 1798329600000) == "due"
+    NO FEAR DUE("0 0 * * 5-7", 1798329600000) == "due"
+    NO FEAR DUE("0 0 * * 1-5", 1798329600000) == "not due"
+    NO FEAR DUE("0 0 13 * 5", 1798156800000) == "due"
+    NO FEAR DUE("0 0 13 * 5", 1797120000000) == "due"
+    NO FEAR DUE("0 0 13 * 5", 1797206400000) == "not due"
+    NO FEAR DUE("0 0 */2 * 3", 1797984000000) == "due"
+    NO FEAR DUE("0 0 */2 * 3", 1798156800000) == "not due"
+    NO FEAR DUE("0 0 1 1 4", 0) == "due"
+
+COME OVER AND FIND OUT "malformed cron expressions are refused"
+    REPEAT CRON in ["", "* * * *", "* * * * * *", "60 * * * *", "* 24 * * *", "* * 0 * *", "* * 32 * *", "* * * 13 *", "* * * 0 *", "* * * * 8", "5-1 * * * *", "*/0 * * * *", "a * * * *", "1, * * * *", "-1 * * * *", "1-2-3 * * * *", "1/2/3 * * * *", "*/-1 * * * *", " * * * * *", "* * * * MON", "*-5 * * * *"]
+        NO FEAR DUE(CRON, 0) == "malformed" && NEXT(CRON, 0) == -1
+
+COME OVER AND FIND OUT "the next run is found"
+    NO FEAR NEXT("* * * * *", 1798042950000) == 1798042980000
+    NO FEAR NEXT("0 3 * * *", 1798042920000) == 1798081200000
+    NO FEAR NEXT("0 0 29 2 *", 1797984000000) == 1835395200000
+    NO FEAR NEXT("0 0 29 2 *", 4007836800000) == 4233686400000
+    NO FEAR NEXT("30 16 * * *", 1798043400000) == 1798129800000
+    NO FEAR NEXT("0 0 1 1 *", 1798761540000) == 1798761600000
+    NO FEAR NEXT("0 0 30 2 *", 0) == -1
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = QUEUE.JOBS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = QUEUE.FAILED_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = CACHE.TABLE(), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL TASKS() [SCHEDULE.TASK]
+    TAKE IT BACK [SCHEDULE.TASK(CRON = SCHEDULE.EVERY_MINUTE(), JOB = QUEUE.NEW("often", "")), SCHEDULE.TASK(CRON = SCHEDULE.EVERY_MINUTE(), JOB = QUEUE.NEW("often", "other")), SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(0, 1), JOB = QUEUE.NEW("daily", ""))]
+
+DO IT LEARN IT WELL RAN(DB: int, NOW: int) int
+    TAKE IT BACK RAN_ALL(DB, TASKS(), NOW)
+
+DO IT LEARN IT WELL RAN_ALL(DB: int, ITEMS: [SCHEDULE.TASK], NOW: int) int
+    STAY HERE COUNT, ERR = SCHEDULE.RUN(DB, ITEMS, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+DO IT LEARN IT WELL EMPTIED(DB: int) int
+    STAY HERE COUNT, ERR = QUEUE.CLEAR(DB, "default")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+COME OVER AND FIND OUT "each task runs once a minute however often it is asked"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR RAN(DB, 0) == 2 && RAN(DB, 59999) == 0 && EMPTIED(DB) == 2
+        NO FEAR RAN(DB, 30000) == 0 && EMPTIED(DB) == 0
+        NO FEAR RAN(DB, 60000) == 3 && EMPTIED(DB) == 3 && RAN(DB, 120000) == 2
+
+COME OVER AND FIND OUT "a task is skipped while its last run is still waiting"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR RAN(DB, 0) == 2 && RAN(DB, 60000) == 1 && RAN(DB, 120000) == 0 && EMPTIED(DB) == 3
+        NO FEAR RAN(DB, 180000) == 2
+
+COME OVER AND FIND OUT "a malformed task is an error but does not hold up the others"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR RAN_ALL(DB, [SCHEDULE.TASK(CRON = "x", JOB = QUEUE.NEW("bad", "")), SCHEDULE.TASK(CRON = SCHEDULE.HOURLY(), JOB = QUEUE.NEW("good", ""))], 0) == -1
+        NO FEAR EMPTIED(DB) == 1

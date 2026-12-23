@@ -1,0 +1,18 @@
+# What happened to a user, by id.
+WHAT THE HELL ARE YOU EVENT
+    REGISTERED(int)
+    PASSWORD_CHANGED(int)
+
+# The listeners of every event. A new event does not compile until it has some. What
+# happened stays so when a listener fails, so that is only logged.
+DO IT LEARN IT WELL ANNOUNCE(DB: int, NEWS: EVENT, NOW: int) void
+    LIQUID METAL ITEM = QUEUE.NEW("", "")
+    HOW DO I LOOK NEWS
+        REGISTERED(ID)
+            ITEM = VERIFICATION_JOB(ID)
+        PASSWORD_CHANGED(ID)
+            ITEM = PASSWORD_CHANGED_JOB(ID)
+    STAY HERE _, ERR = QUEUE.PUSH(DB, ITEM, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        SUPPORT.REPORT("listener not queued", "{ITEM.NAME}: {SUPPORT.ERROR_NAME(ERR)}")
+    TAKE IT BACK

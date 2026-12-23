@@ -19,21 +19,21 @@ TURN IT ON DO IT LEARN IT WELL ISSUE_RESET(DB: int, EMAIL: string, NOW: int, LIF
     TAKE IT BACK TOKEN, NO CHANCE
 
 ## Set a new password with a token from ISSUE_RESET and end every login and token of the
-## user. MISSING when the token is unknown, expired, used or meant for another address.
+## user. Returns the id of that user. MISSING when the token is unknown, expired, used or meant for another address.
 ## Validate NEW first, as for REGISTER.
-TURN IT ON DO IT LEARN IT WELL RESET_PASSWORD(DB: int, EMAIL: string, TOKEN: string, NEW: string, COST: int, NOW: int) PROBLEM?
+TURN IT ON DO IT LEARN IT WELL RESET_PASSWORD(DB: int, EMAIL: string, TOKEN: string, NEW: string, COST: int, NOW: int) (int, PROBLEM?)
     STAY HERE OWNER, FIND_ERR = HOLDER(DB, "password_reset_tokens", "'*'", TOKEN, NOW)
     WHAT IF THIS IS A DREAM FIND_ERR != NO CHANCE
-        TAKE IT BACK FIND_ERR
+        TAKE IT BACK 0, FIND_ERR
     WHAT IF THIS IS A DREAM OWNER.EMAIL != SUPPORT.LOWER(EMAIL)
-        TAKE IT BACK PROBLEM.MISSING
+        TAKE IT BACK 0, PROBLEM.MISSING
     STAY HERE HASH, HASH_ERR = HASHING.MAKE(NEW, COST)
     WHAT IF THIS IS A DREAM HASH_ERR != NO CHANCE
-        TAKE IT BACK HASH_FAILURE(HASH_ERR)
+        TAKE IT BACK 0, HASH_FAILURE(HASH_ERR)
     STAY HERE DONE, ERR = REPLACE_HASH_ALONE(DB, OWNER, HASH, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
-        TAKE IT BACK FAILURE(ERR)
+        TAKE IT BACK 0, FAILURE(ERR)
     WHAT IF THIS IS A DREAM !DONE
         # Another process used the token, or changed the password, in the meantime.
-        TAKE IT BACK PROBLEM.MISSING
-    TAKE IT BACK NO CHANCE
+        TAKE IT BACK 0, PROBLEM.MISSING
+    TAKE IT BACK OWNER.ID, NO CHANCE

@@ -1,0 +1,165 @@
+# A minute in UTC. WEEKDAY counts from Sunday, zero.
+WHAT'S IN THIS MOMENT
+    MINUTE: int
+    HOUR: int
+    DAY: int
+    MONTH: int
+    WEEKDAY: int
+
+## Cron for every minute.
+TURN IT ON LEARN IT WELL EVERY_MINUTE() string
+    TAKE IT BACK "* * * * *"
+
+## Cron for the start of every hour.
+TURN IT ON LEARN IT WELL HOURLY() string
+    TAKE IT BACK "0 * * * *"
+
+## Cron for a time each day, in UTC.
+TURN IT ON LEARN IT WELL DAILY_AT(HOUR: int, MINUTE: int) string
+    TAKE IT BACK "{MINUTE} {HOUR} * * *"
+
+LEARN IT WELL IN_RANGE(TEXT: string, LOW: int, HIGH: int) int?
+    STAY HERE VALUE = int.parse(TEXT)
+    WHAT IF THIS IS A DREAM VALUE == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM VALUE < LOW || VALUE > HIGH
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK VALUE
+
+# The values that one part of a field stands for: `*`, `N` or `N-M`, each with an optional
+# `/STEP`. None when it is malformed.
+LEARN IT WELL SPREAD(PART: string, LOW: int, HIGH: int) [int]
+    LIQUID METAL RANGE = PART
+    LIQUID METAL STEP = 1
+    STAY HERE STEPPED = string.cut(PART, "/")
+    STAY HERE HAS_STEP = list.length(STEPPED) == 2
+    WHAT IF THIS IS A DREAM HAS_STEP
+        STAY HERE GIVEN = IN_RANGE(STEPPED[1], 1, HIGH)
+        WHAT IF THIS IS A DREAM GIVEN == NO CHANCE
+            TAKE IT BACK []
+        RANGE = STEPPED[0]
+        STEP = GIVEN
+    LIQUID METAL FIRST = LOW
+    LIQUID METAL LAST = HIGH
+    WHAT IF THIS IS A DREAM RANGE != "*"
+        STAY HERE ENDS = string.split(RANGE, "-")
+        WHAT IF THIS IS A DREAM list.length(ENDS) > 2
+            TAKE IT BACK []
+        STAY HERE BEGINNING = IN_RANGE(ENDS[0], LOW, HIGH)
+        WHAT IF THIS IS A DREAM BEGINNING == NO CHANCE
+            TAKE IT BACK []
+        FIRST = BEGINNING
+        WHAT IF THIS IS A DREAM list.length(ENDS) == 2
+            STAY HERE END = IN_RANGE(ENDS[1], BEGINNING, HIGH)
+            WHAT IF THIS IS A DREAM END == NO CHANCE
+                TAKE IT BACK []
+            LAST = END
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM !HAS_STEP
+                LAST = BEGINNING
+    LIQUID METAL OUT: [int] = []
+    LIQUID METAL VALUE = FIRST
+    REPEAT VALUE <= LAST
+        OUT = list.append(OUT, VALUE)
+        VALUE += STEP
+    TAKE IT BACK OUT
+
+# Every value a comma-separated field allows, or none when any part is malformed.
+LEARN IT WELL FIELD(TEXT: string, LOW: int, HIGH: int) [int]
+    LIQUID METAL OUT: [int] = []
+    REPEAT PART in string.split(TEXT, ",")
+        STAY HERE VALUES = SPREAD(PART, LOW, HIGH)
+        WHAT IF THIS IS A DREAM list.length(VALUES) == 0
+            TAKE IT BACK []
+        REPEAT VALUE in VALUES
+            OUT = list.append(OUT, VALUE)
+    TAKE IT BACK OUT
+
+LEARN IT WELL HAS(VALUES: [int], WANTED: int) bool
+    REPEAT VALUE in VALUES
+        WHAT IF THIS IS A DREAM VALUE == WANTED
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+# An expression with its fields expanded. ANY_DAY and ANY_WEEKDAY tell which of the two day
+# fields began with a star.
+WHAT'S IN THIS PATTERN
+    MINUTES: [int]
+    HOURS: [int]
+    DAYS: [int]
+    MONTHS: [int]
+    WEEKDAYS: [int]
+    ANY_DAY: bool
+    ANY_WEEKDAY: bool
+
+LEARN IT WELL PATTERN_OF(CRON: string) PATTERN?
+    STAY HERE PARTS = string.split(CRON, " ")
+    WHAT IF THIS IS A DREAM list.length(PARTS) != 5
+        TAKE IT BACK NO CHANCE
+    STAY HERE FOUND = PATTERN(MINUTES = FIELD(PARTS[0], 0, 59), HOURS = FIELD(PARTS[1], 0, 23), DAYS = FIELD(PARTS[2], 1, 31), MONTHS = FIELD(PARTS[3], 1, 12), WEEKDAYS = FIELD(PARTS[4], 0, 7), ANY_DAY = string.hasPrefix(PARTS[2], "*"), ANY_WEEKDAY = string.hasPrefix(PARTS[4], "*"))
+    REPEAT SIZE in [list.length(FOUND.MINUTES), list.length(FOUND.HOURS), list.length(FOUND.DAYS), list.length(FOUND.MONTHS), list.length(FOUND.WEEKDAYS)]
+        WHAT IF THIS IS A DREAM SIZE == 0
+            TAKE IT BACK NO CHANCE
+    TAKE IT BACK FOUND
+
+# Absent before 1970 and when time.format gives up, after the year 9999.
+LEARN IT WELL MOMENT_AT(NOW: int) MOMENT?
+    WHAT IF THIS IS A DREAM NOW < 0
+        TAKE IT BACK NO CHANCE
+    STAY HERE TEXT = time.format(NOW)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    STAY HERE DATE = string.split(string.split(TEXT, "T")[0], "-")
+    STAY HERE MONTH = int.parse(DATE[1])
+    STAY HERE DAY = int.parse(DATE[2])
+    WHAT IF THIS IS A DREAM MONTH == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM DAY == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    # The first of January 1970 was a Thursday.
+    TAKE IT BACK MOMENT(MINUTE = NOW / 60000 % 60, HOUR = NOW / 3600000 % 24, DAY = DAY, MONTH = MONTH, WEEKDAY = (NOW / 86400000 + 4) % 7)
+
+# As in cron, a day matches either field when both are restricted, else both.
+LEARN IT WELL IS_DAY(CRON: PATTERN, AT: MOMENT) bool
+    WHAT IF THIS IS A DREAM !HAS(CRON.MONTHS, AT.MONTH)
+        TAKE IT BACK NEGATIVE
+    STAY HERE BY_DAY = HAS(CRON.DAYS, AT.DAY)
+    STAY HERE BY_WEEKDAY = HAS(CRON.WEEKDAYS, AT.WEEKDAY) || AT.WEEKDAY == 0 && HAS(CRON.WEEKDAYS, 7)
+    WHAT IF THIS IS A DREAM CRON.ANY_DAY || CRON.ANY_WEEKDAY
+        TAKE IT BACK BY_DAY && BY_WEEKDAY
+    TAKE IT BACK BY_DAY || BY_WEEKDAY
+
+## Whether a cron expression matches the minute that contains NOW, in UTC. It has five
+## fields of numbers, `*`, ranges, steps and lists. Sunday is 0 or 7. Absent when it is
+## malformed.
+TURN IT ON LEARN IT WELL IS_DUE(CRON: string, NOW: int) bool?
+    STAY HERE FOUND = PATTERN_OF(CRON)
+    WHAT IF THIS IS A DREAM FOUND == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    STAY HERE AT = MOMENT_AT(NOW)
+    WHAT IF THIS IS A DREAM AT == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK IS_DAY(FOUND, AT) && HAS(FOUND.HOURS, AT.HOUR) && HAS(FOUND.MINUTES, AT.MINUTE)
+
+## The first matching minute after the one that contains NOW. Absent when the expression is
+## malformed or matches no day in the next nine years, the longest gap between leap days.
+TURN IT ON LEARN IT WELL NEXT_DUE(CRON: string, NOW: int) int?
+    STAY HERE FOUND = PATTERN_OF(CRON)
+    WHAT IF THIS IS A DREAM FOUND == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL AT = (NOW / 60000 + 1) * 60000
+    STAY HERE END = NOW + 9 * 366 * 86400000
+    REPEAT AT < END
+        STAY HERE MOMENT_OF = MOMENT_AT(AT)
+        WHAT IF THIS IS A DREAM MOMENT_OF == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        WHAT IF THIS IS A DREAM !IS_DAY(FOUND, MOMENT_OF)
+            AT = (AT / 86400000 + 1) * 86400000
+            GO ON
+        WHAT IF THIS IS A DREAM !HAS(FOUND.HOURS, MOMENT_OF.HOUR)
+            AT = (AT / 3600000 + 1) * 3600000
+            GO ON
+        WHAT IF THIS IS A DREAM HAS(FOUND.MINUTES, MOMENT_OF.MINUTE)
+            TAKE IT BACK AT
+        AT += 60000
+    TAKE IT BACK NO CHANCE

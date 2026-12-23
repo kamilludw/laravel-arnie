@@ -1,8 +1,19 @@
-## Who may use a route. SESSIONS means users with a session, not with an API token.
+## Who may use a route. SESSIONS means users with a session, not with an API token. The
+## VERIFIED ones must also have proved that their email address is theirs.
 TURN IT ON WHAT THE HELL ARE YOU ACCESS
     GUESTS
     SESSIONS
+    VERIFIED_SESSIONS
     USERS
+    VERIFIED_USERS
+
+## Whether a route also takes an API token instead of a session.
+TURN IT ON LEARN IT WELL TAKES_TOKENS(CHOICE: ACCESS) bool
+    TAKE IT BACK CHOICE == ACCESS.USERS || CHOICE == ACCESS.VERIFIED_USERS
+
+## Whether a route is closed to users with an unverified address.
+TURN IT ON LEARN IT WELL NEEDS_VERIFIED(CHOICE: ACCESS) bool
+    TAKE IT BACK CHOICE == ACCESS.VERIFIED_SESSIONS || CHOICE == ACCESS.VERIFIED_USERS
 
 ## Who may use a route and how many requests each of them has a minute. Absent, they are
 ## not counted.

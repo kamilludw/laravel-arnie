@@ -14,8 +14,11 @@ LEARN IT WELL LINK_LIFETIME() int
 LEARN IT WELL MAIL_JOB(NAME: string, PAYLOAD: string) QUEUE.JOB
     TAKE IT BACK QUEUE.NEW(NAME, PAYLOAD).TRIES(5).BACKOFF([10000, 60000, 300000, 900000])
 
-LEARN IT WELL VERIFICATION_JOB(USER: AUTH.USER) QUEUE.JOB
-    TAKE IT BACK MAIL_JOB("mail.verification", "{USER.ID}")
+LEARN IT WELL VERIFICATION_JOB(USER_ID: int) QUEUE.JOB
+    TAKE IT BACK MAIL_JOB("mail.verification", "{USER_ID}")
+
+LEARN IT WELL PASSWORD_CHANGED_JOB(USER_ID: int) QUEUE.JOB
+    TAKE IT BACK MAIL_JOB("mail.password-changed", "{USER_ID}")
 
 # The token is made when the mail is sent, or it would be readable in the jobs table.
 LEARN IT WELL RESET_JOB(EMAIL: string) QUEUE.JOB
@@ -57,6 +60,15 @@ DO IT LEARN IT WELL SEND_VERIFICATION(DB: int, OPTIONS: WORKER, PAYLOAD: string,
         TAKE IT BACK QUEUE.OUTCOME.FAILED("no key to sign with")
     TAKE IT BACK SEND(OPTIONS, USER.EMAIL, "Confirm your email address", "Open this link in the browser where you are logged in to confirm your address:\n\n{OPTIONS.URL}{LINK}\n\nIt works for an hour. If you did not create an account, ignore this message.", NOW)
 
+DO IT LEARN IT WELL SEND_PASSWORD_CHANGED(DB: int, OPTIONS: WORKER, PAYLOAD: string, NOW: int) QUEUE.OUTCOME
+    STAY HERE ID = int.parse(PAYLOAD)
+    WHAT IF THIS IS A DREAM ID == NO CHANCE
+        TAKE IT BACK QUEUE.OUTCOME.FAILED("no user id")
+    STAY HERE USER, ERR = AUTH.FIND(DB, ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK AUTH_OUTCOME(ERR)
+    TAKE IT BACK SEND(OPTIONS, USER.EMAIL, "Your password was changed", "The password of your account at {OPTIONS.URL} was changed, and every other login and API token has ended.\n\nIf that was not you, ask for a password reset now.", NOW)
+
 DO IT LEARN IT WELL SEND_RESET(DB: int, OPTIONS: WORKER, EMAIL: string, NOW: int) QUEUE.OUTCOME
     STAY HERE TOKEN, ERR = AUTH.ISSUE_RESET(DB, EMAIL, NOW, LINK_LIFETIME())
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
@@ -68,5 +80,11 @@ DO IT LEARN IT WELL PERFORM(DB: int, OPTIONS: WORKER, ITEM: QUEUE.JOB, NOW: int)
         TAKE IT BACK SEND_VERIFICATION(DB, OPTIONS, ITEM.PAYLOAD, NOW)
     WHAT IF THIS IS A DREAM ITEM.NAME == "mail.password-reset"
         TAKE IT BACK SEND_RESET(DB, OPTIONS, ITEM.PAYLOAD, NOW)
+    WHAT IF THIS IS A DREAM ITEM.NAME == "mail.password-changed"
+        TAKE IT BACK SEND_PASSWORD_CHANGED(DB, OPTIONS, ITEM.PAYLOAD, NOW)
+    WHAT IF THIS IS A DREAM ITEM.NAME == "cleanup.expired"
+        TAKE IT BACK DELETE_EXPIRED(DB, NOW)
+    WHAT IF THIS IS A DREAM ITEM.NAME == "cleanup.failed-jobs"
+        TAKE IT BACK DELETE_OLD_FAILURES(DB, NOW)
     # During an upgrade a newer server may push jobs that an older worker does not know.
     TAKE IT BACK QUEUE.OUTCOME.AGAIN("unknown job")

@@ -13,19 +13,22 @@ export APP_KEY=$(build/artisan key:generate)
 SESSION_SECURE_COOKIE=false build/tasks 8000
 ```
 
-The server only queues mail. Run a worker beside it, in the same directory and with the same `APP_KEY`, to send it:
+The server only queues mail. Run a worker beside it, in the same directory and with the same `APP_KEY`, to send it, and the scheduler, which deletes what has expired. Each needs a terminal of its own:
 
 ```sh
 build/artisan queue:work
+build/artisan schedule:work
 ```
 
-Register, then create an API token and use it:
+Register, open the link that arrives in `mail.eml`, then create an API token and use it:
 
 ```sh
 U=http://127.0.0.1:8000
 csrf() { awk '$6 == "XSRF-TOKEN" { print "X-XSRF-TOKEN: " $7 }' jar; }
 curl -c jar $U/sanctum/csrf-cookie
 curl -b jar -c jar -H "$(csrf)" $U/register -d 'name=Al&email=al@example.com&password=get to it&password_confirmation=get to it'
+sleep 4
+curl -b jar -c jar "$(grep -o 'http://.*' mail.eml | tr -d '\r')"
 curl -b jar -c jar -H "$(csrf)" $U/tokens -d 'name=laptop'
 curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 ```
@@ -49,15 +52,18 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `RateLimiter` | `LARAVEL/LIMITER` |
 | `Mail` with a file and an SMTP mailer, plain text | `LARAVEL/MAIL` |
 | Queues with a database driver: delays, named queues, tries with backoff, failed jobs | `LARAVEL/QUEUE` |
+| Scheduler with cron expressions, one server at a time, no overlap | `LARAVEL/SCHEDULE` |
 | Register, login, remember me, email verification, password change and reset, Sanctum-style API tokens with abilities | `LARAVEL/AUTH` |
-| An application: routes, middleware, controllers, a policy, jobs and their worker | `APP`, `tasks.arn` |
+| An application: routes, middleware, controllers, a policy, events, jobs, a schedule | `APP`, `tasks.arn` |
 | `artisan migrate`, `migrate:status`, `migrate:rollback`, `route:list`, `key:generate` | `artisan.arn` |
 | `queue:work`, `queue:restart`, `queue:monitor`, `queue:failed`, `queue:retry`, `queue:forget`, `queue:prune-failed`, `queue:clear` | `artisan.arn` |
+| `schedule:work`, `schedule:run`, `schedule:list` | `artisan.arn` |
 
 | Route | Access |
 |---|---|
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, `POST /forgot-password`, `POST /reset-password` | anyone |
-| `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `POST /tokens`, `DELETE /tokens/:int` | session |
+| `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int` | session |
+| `POST /tokens` | session, verified address |
 | `GET /user`, `/tasks` resource | session or API token |
 
 ## Models
@@ -89,6 +95,21 @@ QUEUE.PUSH(DB, QUEUE.NEW("mail.verification", "42").TRIES(5).BACKOFF([10000, 600
 * A job that used up its tries moves to `failed_jobs` with the reason. `queue:retry` puts it back with all its tries.
 * Payloads are readable in the database, so they hold ids and addresses, never tokens. The worker makes the token of a reset link when it sends the mail.
 
+## Events and the scheduler
+
+`ANNOUNCE` in `APP/events.arn` maps each event to its listeners, which are jobs. An event without a listener does not compile.
+
+`SCHEDULED` in `APP/schedule.arn` pairs cron expressions with jobs:
+
+```
+SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jobs", ""))
+```
+
+* Times are UTC. Fields take numbers, `*`, ranges, steps and lists, no names. Sunday is 0 or 7.
+* The scheduler only queues jobs, so a slow task never delays another.
+* However many schedulers run, a task is queued once a minute at most, and not while its last job is still on the queue.
+* A minute in which no scheduler ran is not made up for.
+
 ## Security
 
 * Passwords use bcrypt with cost 12. Ones over 72 bytes are refused, because bcrypt ignores the rest.
@@ -99,6 +120,8 @@ QUEUE.PUSH(DB, QUEUE.NEW("mail.verification", "42").TRIES(5).BACKOFF([10000, 600
 * A password reset link works once, for an hour, and stops working when the password changes in any way. The answer to `POST /forgot-password` does not say whether the address has an account, and neither does the time it takes, because only the worker looks.
 * The link that verifies an address is signed and works for an hour, only for the account it was sent to and only while logged in.
 * An address gets at most five password reset messages an hour, and an account at most six more for verification.
+* The owner gets a message whenever their password changes.
+* Only a user with a verified address can create API tokens.
 * A login for an unknown address takes as long as one for a known address.
 * Five login attempts a minute per address and client, five password changes a minute per user, 20 password hashes a minute per client.
 * Sixty requests a minute per user, over all their sessions and API tokens. Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
@@ -124,8 +147,9 @@ QUEUE.PUSH(DB, QUEUE.NEW("mail.verification", "42").TRIES(5).BACKOFF([10000, 600
 * **Set `MAIL_MAILER=smtp`** and run a relay such as Postfix on the same machine. arnie can only connect to 127.0.0.1, so the relay does TLS and DKIM. Mail that it refuses is tried five times over about 20 minutes and is then a failed job.
 * **Serve a page at `APP_URL/reset-password`.** The mailed link opens it with `token` and `email`, and it sends both to `POST /reset-password` with the new password. This project has no pages yet.
 * **Run at least one `queue:work`,** or no mail is sent. Several share the work.
-* **Run `queue:restart` after an upgrade.** Workers finish their job and stop, and the supervisor starts the new version. arnie cannot catch signals, so killing a worker interrupts its job, which runs again after 90 seconds.
-* **Run server and workers under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
+* **Run one `schedule:work`,** or call `schedule:run` from cron every minute. Without it expired sessions, tokens and rate limits are never deleted and the database only grows.
+* **Run `queue:restart` after an upgrade.** Workers finish their job and stop, the scheduler stops too, and the supervisor starts the new version. arnie cannot catch signals, so killing a worker interrupts its job, which runs again after 90 seconds.
+* **Run server, workers and scheduler under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
 * **Start it with `umask 077`**, and `build/artisan migrate` too. `tasks.db` is created in the working directory with default permissions.
 * The server runs pending migrations when it starts. `build/artisan migrate:rollback --force` undoes the last batch and deletes its data, so stop the server first.
 * Several processes can share one database on one machine.
@@ -147,7 +171,6 @@ QUEUE.PUSH(DB, QUEUE.NEW("mail.verification", "42").TRIES(5).BACKOFF([10000, 600
 
 * A mail job that is interrupted after the relay took the message sends it again. For a password reset only the link in the latest message works.
 * No job can be stopped while it runs. One that hangs keeps its worker busy.
-* Nothing requires a verified address yet. `email_verified_at` in `GET /user` tells the client.
 * If the remember cookie is logging a browser in again at the very moment that browser logs out, in another process, the new session can outlive the logout. It ends after two idle hours or with a password change.
 * When a session has expired, the next write gets a 419 even if the browser is remembered. Fetch `/sanctum/csrf-cookie` and send it again.
 * One request at a time per process. A login holds it for about 0.35 seconds.

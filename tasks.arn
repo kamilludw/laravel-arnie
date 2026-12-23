@@ -22,7 +22,6 @@ DO IT LEARN IT WELL ACCEPT(DB: int, OPTIONS: APP.CONFIG, SERVER: int) string
             FAILURES += 1
             GO ON
         FAILURES = 0
-        APP.SWEEP(DB)
     TAKE IT BACK "accepting connections kept failing"
 
 # arnie closes a handle when the function that opened it returns, so the database and

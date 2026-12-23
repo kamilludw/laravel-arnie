@@ -1,5 +1,7 @@
 I HAVE DETAILED FILES APP
 
+I HAVE DETAILED FILES LARAVEL.CACHE
+
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
 I HAVE DETAILED FILES LARAVEL.MAIL
@@ -329,7 +331,16 @@ COME OVER AND FIND OUT "session writes need the CSRF token, in a header or as _t
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", "{COOKIE}X-CSRF-TOKEN: {TOKEN}\r\n", "\{\"title\":\"x\"\}"), "201")
         NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", COOKIE, "\{\"title\":\"x\",\"_token\":\"{TOKEN}\"\}"), "201")
 
+# Mark every address as verified.
+DO IT LEARN IT WELL ALL_VERIFIED(DB: int) bool
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("users").UPDATE([DATABASE.ASSIGN("email_verified_at", DATABASE.CELL.NUMBER(1))]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
 DO IT LEARN IT WELL BEARER_WITH(DB: int, COOKIE: string, ABILITIES: string) string
+    WHAT IF THIS IS A DREAM !ALL_VERIFIED(DB)
+        TAKE IT BACK "not verified"
     STAY HERE MADE = CALL(DB, "POST", "/tokens", COOKIE, "\{\"name\":\"t\",\"abilities\":\"{ABILITIES}\"\}")
     WHAT IF THIS IS A DREAM !string.hasPrefix(MADE, "201")
         TAKE IT BACK MADE
@@ -368,6 +379,7 @@ COME OVER AND FIND OUT "API tokens work without cookies but cannot manage tokens
         NO FEAR READY(DB)
         STAY HERE ME = MEMBER(DB, "me@example.com")
         STAY HERE OTHER = MEMBER(DB, "b@example.com")
+        NO FEAR ALL_VERIFIED(DB)
         STAY HERE MADE = CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"laptop\"\}")
         NO FEAR string.hasPrefix(MADE, "201 \{\"data\":\{\"id\":1,\"name\":\"laptop\",\"token\":\"")
         STAY HERE BEARER = "Authorization: Bearer {string.split(string.cut(MADE, "\"token\":\"")[1], "\"")[0]}\r\n"
@@ -436,6 +448,7 @@ COME OVER AND FIND OUT "changing the password keeps this browser and ends all ot
         STAY HERE OTHER = EXCHANGE(DB, "POST", "/register", GUEST(DB), string.replace(ACCOUNT("me@example.com"), "\}", ",\"remember\":true\}"))
         STAY HERE HERE_IN = EXCHANGE(DB, "POST", "/login", GUEST(DB), REMEMBER_ME("me@example.com", "true"))
         STAY HERE ME = string.replace(VISITOR(HERE_IN), "Cookie: ", "Cookie: remember={COOKIE_IN(HERE_IN, "remember")}; ")
+        NO FEAR ALL_VERIFIED(DB)
         STAY HERE MADE = CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"laptop\"\}")
         STAY HERE BEARER = "Authorization: Bearer {string.split(string.cut(MADE, "\"token\":\"")[1], "\"")[0]}\r\n"
         NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", BEARER, ""), "200")
@@ -479,6 +492,7 @@ COME OVER AND FIND OUT "a user gets sixty requests a minute over all routes and 
         NO FEAR READY(DB)
         STAY HERE ME = MEMBER(DB, "me@example.com")
         STAY HERE OTHER = MEMBER(DB, "b@example.com")
+        NO FEAR ALL_VERIFIED(DB)
         STAY HERE MADE = CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"laptop\"\}")
         STAY HERE BEARER = "Authorization: Bearer {string.split(string.cut(MADE, "\"token\":\"")[1], "\"")[0]}\r\n"
         STAY HERE SECOND = EXCHANGE(DB, "GET", "/user", BEARER, "")
@@ -686,3 +700,53 @@ DO IT LEARN IT WELL ARTISAN(DB: int, LINE: string) string
     WHAT IF THIS IS A DREAM OK
         TAKE IT BACK "ok {TEXT}"
     TAKE IT BACK "no {TEXT}"
+
+COME OVER AND FIND OUT "a token needs a verified address, the rest does not"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        NO FEAR CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"t\"\}") == "403 \{\"message\":\"Your email address is not verified.\"\}"
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tokens", ME, ""), "200 ") && string.hasPrefix(CALL(DB, "GET", "/tasks", ME, ""), "200 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tokens", GUEST(DB), "\{\"name\":\"t\"\}"), "401 ")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", LINK_TO(DB, "me@example.com"), ME, ""), "200 ")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"t\"\}"), "201 ")
+
+COME OVER AND FIND OUT "the owner hears of every password change"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        NO FEAR WORKED(DB, LETTERBOX()) == 1
+        NO FEAR string.hasPrefix(CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("wrong one", "new pass word")), "422 ") && PAYLOADS(DB) == ""
+        NO FEAR CALL(DB, "PUT", "/user/password", ME, NEW_PASSWORD("pass word", "new pass word")) == "204 " && PAYLOADS(DB) == "mail.password-changed 1 0"
+        NO FEAR string.search(LETTER_TO(DB, "me@example.com"), "Subject: Your password was changed") != NO CHANCE
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/forgot-password", GUEST(DB), "\{\"email\":\"me@example.com\"\}"), "200 ")
+        STAY HERE TOKEN = TOKEN_IN(LINK_TO(DB, "me@example.com"))
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/reset-password", GUEST(DB), RESET(TOKEN, "me@example.com", "third password")), "200 ") && PAYLOADS(DB) == "mail.password-changed 1 0"
+
+DO IT LEARN IT WELL CACHED(DB: int) int
+    STAY HERE COUNT, ERR = DATABASE.FETCH_NUMBER(DB, DATABASE.TABLE("cache").COUNT())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
+
+COME OVER AND FIND OUT "the schedule queues the cleanup, which deletes only what expired"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        NO FEAR WORKED(DB, LETTERBOX()) == 1
+        NO FEAR CACHE.PUT(DB, "old", "", 0, 1) == NO CHANCE && CACHED(DB) == 1
+        NO FEAR PUSHED(DB, "cleanup.expired", "") && PUSHED(DB, "cleanup.failed-jobs", "") && WORKED(DB, LETTERBOX()) == 2 && PAYLOADS(DB) == ""
+        NO FEAR CACHED(DB) == 0
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200 ") && ARTISAN(DB, "queue:failed") == "ok No failed jobs.\n"
+        STAY HERE LISTED = ARTISAN(DB, "schedule:list")
+        NO FEAR string.search(LISTED, "0 * * * *  cleanup.expired  next 20") != NO CHANCE && string.search(LISTED, "never") == NO CHANCE
+        NO FEAR string.hasPrefix(ARTISAN(DB, "schedule:run"), "ok Jobs queued: ") && string.hasPrefix(ARTISAN(DB, "schedule:x"), "no Usage")

@@ -1,0 +1,85 @@
+LEARN IT WELL CLEANUP_JOB(NAME: string) QUEUE.JOB
+    TAKE IT BACK QUEUE.NEW(NAME, "").TRIES(3).BACKOFF([60000])
+
+# What runs when, in UTC.
+LEARN IT WELL SCHEDULED() [SCHEDULE.TASK]
+    TAKE IT BACK [SCHEDULE.TASK(CRON = SCHEDULE.HOURLY(), JOB = CLEANUP_JOB("cleanup.expired")), SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = CLEANUP_JOB("cleanup.failed-jobs"))]
+
+# Expired rows are never used, so this only saves space.
+DO IT LEARN IT WELL DELETE_EXPIRED(DB: int, NOW: int) QUEUE.OUTCOME
+    STAY HERE SESSION_ERR = SESSION.SWEEP(DB, NOW, SESSION_LIFETIME())
+    STAY HERE LIMIT_ERR = LIMITER.SWEEP(DB, NOW)
+    STAY HERE TOKEN_ERR = AUTH.SWEEP_TOKENS(DB, NOW)
+    STAY HERE CACHE_ERR = CACHE.SWEEP(DB, NOW)
+    WHAT IF THIS IS A DREAM SESSION_ERR != NO CHANCE || LIMIT_ERR != NO CHANCE || TOKEN_ERR != NO CHANCE || CACHE_ERR != NO CHANCE
+        TAKE IT BACK QUEUE.OUTCOME.AGAIN("database")
+    TAKE IT BACK QUEUE.OUTCOME.DONE
+
+# Failed jobs may hold addresses, so they go after 30 days.
+DO IT LEARN IT WELL DELETE_OLD_FAILURES(DB: int, NOW: int) QUEUE.OUTCOME
+    STAY HERE _, ERR = QUEUE.PRUNE(DB, NOW - 2592000000)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE.OUTCOME.AGAIN("database")
+    TAKE IT BACK QUEUE.OUTCOME.DONE
+
+LEARN IT WELL SCHEDULE_LIST(NOW: int) OUTPUT
+    LIQUID METAL LINES: [string] = []
+    REPEAT ITEM in SCHEDULED()
+        LIQUID METAL NEXT = "never"
+        STAY HERE AT = SCHEDULE.NEXT_DUE(ITEM.CRON, NOW)
+        WHAT IF THIS IS A DREAM AT != NO CHANCE
+            STAY HERE TEXT = time.format(AT)
+            WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+                NEXT = TEXT
+        LINES = list.append(LINES, "{ITEM.CRON}  {ITEM.JOB.NAME}  next {NEXT}")
+    TAKE IT BACK SAYS(string.join(LINES, "\n"))
+
+DO IT LEARN IT WELL RUN_SCHEDULE(DB: int, NOW: int) OUTPUT
+    STAY HERE COUNT, ERR = SCHEDULE.RUN(DB, SCHEDULED(), NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(ERR)
+    TAKE IT BACK SAYS("Jobs queued: {COUNT}.")
+
+# Run the schedule every minute until queue:restart, because an upgrade may change it. An
+# error leaves the minute open, so the next round tries it again.
+DO IT LEARN IT WELL KEEP_SCHEDULE(DB: int) OUTPUT
+    STAY HERE SIGNAL, SIGNAL_ERR = QUEUE.RESTART_SIGNAL(DB, 0)
+    WHAT IF THIS IS A DREAM SIGNAL_ERR != NO CHANCE
+        TAKE IT BACK QUEUE_TROUBLE(SIGNAL_ERR)
+    LIQUID METAL LAST = -1
+    LIQUID METAL ERRORS = 0
+    REPEAT ERRORS < 100
+        STAY HERE SAME, SAME_ERR = SIGNAL_IS(DB, SIGNAL)
+        WHAT IF THIS IS A DREAM SAME_ERR != NO CHANCE
+            ERRORS = TROUBLE(ERRORS, SAME_ERR)
+            GO ON
+        WHAT IF THIS IS A DREAM !SAME
+            TAKE IT BACK SAYS("Stopped, as queue:restart asked.")
+        STAY HERE NOW = time.wall()
+        WHAT IF THIS IS A DREAM NOW == NO CHANCE
+            TAKE IT BACK REFUSES("The clock failed.")
+        WHAT IF THIS IS A DREAM NOW / 60000 != LAST
+            STAY HERE _, ERR = SCHEDULE.RUN(DB, SCHEDULED(), NOW)
+            WHAT IF THIS IS A DREAM ERR != NO CHANCE
+                ERRORS = TROUBLE(ERRORS, ERR)
+                GO ON
+            LAST = NOW / 60000
+        ERRORS = 0
+        WHAT IF THIS IS A DREAM !SUPPORT.SLEEP(1000)
+            TAKE IT BACK REFUSES("The clock failed.")
+    TAKE IT BACK REFUSES("Stopped: the schedule kept failing.")
+
+LEARN IT WELL SCHEDULE_USAGE() string
+    TAKE IT BACK "schedule:work | schedule:run | schedule:list"
+
+DO IT LEARN IT WELL SCHEDULE_COMMAND(DB: int, LINE: string) OUTPUT
+    WHAT IF THIS IS A DREAM LINE == "schedule:work"
+        TAKE IT BACK KEEP_SCHEDULE(DB)
+    STAY HERE NOW = time.wall()
+    WHAT IF THIS IS A DREAM NOW == NO CHANCE
+        TAKE IT BACK REFUSES("The clock failed.")
+    WHAT IF THIS IS A DREAM LINE == "schedule:run"
+        TAKE IT BACK RUN_SCHEDULE(DB, NOW)
+    WHAT IF THIS IS A DREAM LINE == "schedule:list"
+        TAKE IT BACK SCHEDULE_LIST(NOW)
+    TAKE IT BACK REFUSES("Usage: artisan {SCHEDULE_USAGE()}")

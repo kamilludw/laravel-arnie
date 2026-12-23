@@ -1,0 +1,71 @@
+I HAVE DETAILED FILES LARAVEL.CACHE
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.QUEUE
+
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## A job to queue whenever CRON matches.
+TURN IT ON WHAT'S IN THIS TASK
+    CRON: string
+    JOB: QUEUE.JOB
+
+# Longer than any clock is likely to be set back.
+LEARN IT WELL MEMORY() int
+    TAKE IT BACK 86400000
+
+# Runs inside the caller's transaction. The mark that the task ran this minute and the job
+# itself are stored together or not at all.
+DO IT LEARN IT WELL START(DB: int, ITEM: TASK, NOW: int) (bool, IoError?)
+    STAY HERE KEY = "schedule|{NOW / 60000}|{ITEM.CRON}|{ITEM.JOB.QUEUE_NAME}|{ITEM.JOB.NAME}|{ITEM.JOB.PAYLOAD}"
+    STAY HERE FIRST, MARK_ERR = CACHE.ADD_WITHIN(DB, KEY, "", NOW, MEMORY())
+    WHAT IF THIS IS A DREAM MARK_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, MARK_ERR
+    WHAT IF THIS IS A DREAM !FIRST
+        TAKE IT BACK NEGATIVE, NO CHANCE
+    STAY HERE WAITING, LOOK_ERR = QUEUE.IS_WAITING(DB, ITEM.JOB)
+    WHAT IF THIS IS A DREAM LOOK_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, LOOK_ERR
+    WHAT IF THIS IS A DREAM WAITING
+        TAKE IT BACK NEGATIVE, NO CHANCE
+    STAY HERE _, PUSH_ERR = QUEUE.PUSH(DB, ITEM.JOB, NOW)
+    WHAT IF THIS IS A DREAM PUSH_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, PUSH_ERR
+    TAKE IT BACK AFFIRMATIVE, NO CHANCE
+
+DO IT LEARN IT WELL START_ALONE(DB: int, ITEM: TASK, NOW: int) (bool, IoError?)
+    STAY HERE BEGIN_ERR = DATABASE.BEGIN(DB)
+    WHAT IF THIS IS A DREAM BEGIN_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, BEGIN_ERR
+    STAY HERE STARTED, ERR = START(DB, ITEM, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, DATABASE.FINISH(DB, ERR)
+    STAY HERE COMMIT_ERR = DATABASE.FINISH(DB, NO CHANCE)
+    WHAT IF THIS IS A DREAM COMMIT_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, COMMIT_ERR
+    TAKE IT BACK STARTED, NO CHANCE
+
+## Queue the jobs of the tasks that are due in the minute that contains NOW and return how
+## many. Of several schedulers only one queues each. A task whose last job is still on the
+## queue is skipped. Call it again after an error: what was queued is not queued twice.
+TURN IT ON DO IT LEARN IT WELL RUN(DB: int, TASKS: [TASK], NOW: int) (int, IoError?)
+    LIQUID METAL COUNT = 0
+    LIQUID METAL FIRST_ERR: IoError? = NO CHANCE
+    REPEAT ITEM in TASKS
+        STAY HERE DUE = IS_DUE(ITEM.CRON, NOW)
+        WHAT IF THIS IS A DREAM DUE == NO CHANCE
+            SUPPORT.REPORT("malformed schedule", "{ITEM.JOB.NAME}: {ITEM.CRON}")
+            FIRST_ERR = IoError.Argument
+            GO ON
+        WHAT IF THIS IS A DREAM !DUE
+            GO ON
+        STAY HERE STARTED, ERR = START_ALONE(DB, ITEM, NOW)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            FIRST_ERR = ERR
+            GO ON
+        WHAT IF THIS IS A DREAM STARTED
+            COUNT += 1
+    WHAT IF THIS IS A DREAM FIRST_ERR != NO CHANCE
+        TAKE IT BACK 0, FIRST_ERR
+    TAKE IT BACK COUNT, NO CHANCE

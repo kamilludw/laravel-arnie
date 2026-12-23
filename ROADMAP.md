@@ -4,18 +4,21 @@ What is left of Laravel, in the order the parts depend on each other.
 
 ## Next
 
-1. **Events** and the **scheduler**.
-2. **A `verified` route policy**, HTML mail and attachments.
+1. **Cache locks and tags.**
+2. **HTML mail and attachments.**
 3. **Encryption.** Blocked: arnie has no cipher.
-4. **Cache locks and tags.**
-5. **File storage and uploads.** Uploads are limited by arnie's 64 KiB request bodies.
-6. **Views:** a Blade-like template compiler with escaping by default.
-7. **Notifications, localisation, broadcasting.**
-8. **More databases.** Blocked: arnie speaks only SQLite.
+4. **File storage and uploads.** Uploads are limited by arnie's 64 KiB request bodies.
+5. **Views:** a Blade-like template compiler with escaping by default.
+6. **Notifications, localisation, broadcasting.**
+7. **More databases.** Blocked: arnie speaks only SQLite.
 
 ## Left out of queues
 
 Unique jobs, batches, chains, job middleware, other drivers and a time limit for a running job, which arnie cannot enforce.
+
+## Left out of the scheduler
+
+Time zones, names of days and months in cron expressions, periods shorter than a minute, output to files or mail, and hooks before and after a task.
 
 ## Left out of models
 
