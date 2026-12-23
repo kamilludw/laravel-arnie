@@ -68,13 +68,28 @@ LEARN IT WELL LOOP(ARGUMENT: string) string
     STAY HERE HALVES = string.cutLast(ARGUMENT, " as ")
     TAKE IT BACK "REPEAT {string.replace(HALVES[1], " =>", ",")} in {HALVES[0]}"
 
-# The lines that open a block, each deeper than the one before.
-LEARN IT WELL OPENING_LINES(ITEM: TOKEN) [string]
+# Whether the @error at OPEN shows its MESSAGE. arnie allows no unused variables.
+LEARN IT WELL SHOWS_MESSAGE(TOKENS: [TOKEN], OPEN: int) bool
+    LIQUID METAL AT = OPEN + 1
+    REPEAT AT < list.length(TOKENS)
+        STAY HERE ITEM = TOKENS[AT]
+        WHAT IF THIS IS A DREAM ITEM.KIND == KIND.DIRECTIVE && ITEM.TEXT == "enderror"
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM ITEM.KIND != KIND.LITERAL && MENTIONS("{ITEM.TEXT} {ARGUMENT_OF(ITEM)}", "MESSAGE")
+            TAKE IT BACK AFFIRMATIVE
+        AT += 1
+    TAKE IT BACK NEGATIVE
+
+# The lines that open the block at AT, each deeper than the one before.
+LEARN IT WELL OPENING_LINES(TOKENS: [TOKEN], AT: int) [string]
+    STAY HERE ITEM = TOKENS[AT]
     STAY HERE GIVEN = ARGUMENT_OF(ITEM)
     WHAT IF THIS IS A DREAM ITEM.TEXT == "if"
         TAKE IT BACK ["WHAT IF THIS IS A DREAM {GIVEN}"]
     WHAT IF THIS IS A DREAM ITEM.TEXT == "unless"
         TAKE IT BACK ["WHAT IF THIS IS A DREAM !({GIVEN})"]
+    WHAT IF THIS IS A DREAM ITEM.TEXT == "error" && !SHOWS_MESSAGE(TOKENS, AT)
+        TAKE IT BACK ["WHAT IF THIS IS A DREAM VIEW.HAS_ERRORS(ERRORS, {GIVEN})"]
     WHAT IF THIS IS A DREAM ITEM.TEXT == "error"
         TAKE IT BACK ["REPEAT MESSAGE in VIEW.MESSAGES_FOR(ERRORS, {GIVEN})"]
     WHAT IF THIS IS A DREAM ITEM.TEXT == "foreach"
@@ -101,7 +116,7 @@ LEARN IT WELL STATEMENTS(TOKENS: [TOKEN], IS_CHILD: bool) [string]
     LIQUID METAL DEPTH = 1
     # arnie allows no empty blocks.
     LIQUID METAL IS_EMPTY = NEGATIVE
-    REPEAT ITEM in TOKENS
+    REPEAT AT, ITEM in TOKENS
         WHAT IF THIS IS A DREAM ITEM.KIND != KIND.DIRECTIVE
             # Only blank text can stand outside the sections of a child.
             WHAT IF THIS IS A DREAM !IS_CHILD || PIECES != "OUT"
@@ -120,7 +135,7 @@ LEARN IT WELL STATEMENTS(TOKENS: [TOKEN], IS_CHILD: bool) [string]
             GO ON
         WHAT IF THIS IS A DREAM IS_OPENER(NAME)
             AROUND = list.append(AROUND, DEPTH)
-            REPEAT LINE in OPENING_LINES(ITEM)
+            REPEAT LINE in OPENING_LINES(TOKENS, AT)
                 OUT = list.append(OUT, INDENTED(DEPTH, LINE))
                 DEPTH += 1
             IS_EMPTY = AFFIRMATIVE

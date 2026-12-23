@@ -1,0 +1,30 @@
+:root { color-scheme: light dark; --line: light-dark(#d5d5da, #3f3f46); --soft: light-dark(#5b5b66, #a3a3ad); --main: light-dark(#1d4ed8, #7ea6ff); --bad: light-dark(#b42318, #ff9b8f); --bar: light-dark(#f4f4f6, #202024) }
+* { box-sizing: border-box }
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: light-dark(#18181b, #ededf0); background: light-dark(#fff, #161618) }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .75rem 1.25rem; background: var(--bar); border-bottom: 1px solid var(--line) }
+header a:first-child { font-weight: 650; margin-right: auto }
+main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem }
+main.narrow { max-width: 24rem }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1.25rem; overflow-wrap: anywhere }
+h2 { font-size: 1.125rem; margin: 2.25rem 0 .75rem }
+a { color: var(--main) }
+label { display: block; font-weight: 550; margin-bottom: .25rem }
+input[type=text], input[type=email], input[type=password], input[type=file] { width: 100%; font: inherit; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .4rem; background: transparent; color: inherit }
+button { font: inherit; padding: .45rem .9rem; border: 1px solid var(--line); border-radius: .4rem; background: transparent; color: inherit; cursor: pointer }
+button.main { background: var(--main); border-color: var(--main); color: light-dark(#fff, #10131c); font-weight: 550 }
+button.link { border: 0; padding: 0; color: var(--main); text-decoration: underline }
+:focus-visible { outline: 2px solid var(--main); outline-offset: 2px }
+.field { margin-bottom: 1rem }
+.check { display: flex; gap: .5rem; align-items: center; font-weight: 400; margin-bottom: 1rem }
+.error { color: var(--bad); margin: .25rem 0 0 }
+.status { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--bar); margin: 0 0 1.25rem }
+.soft { color: var(--soft) }
+.row { display: flex; gap: .5rem; align-items: flex-start }
+.row button { margin-top: 1.75rem; padding-block: .5rem }
+.row .field { flex: 1; margin: 0 }
+ul.items { list-style: none; margin: 1.25rem 0; padding: 0; border-top: 1px solid var(--line) }
+ul.items li { display: flex; gap: .75rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line) }
+ul.items li a { flex: 1; min-width: 0; overflow-wrap: anywhere }
+li.done a { text-decoration: line-through; color: var(--soft) }
+nav { display: flex; gap: 1rem; margin: 1.5rem 0 1rem }
+nav [aria-current] { color: inherit; font-weight: 600; text-decoration: none }

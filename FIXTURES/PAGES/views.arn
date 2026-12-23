@@ -60,6 +60,9 @@ TURN IT ON LEARN IT WELL POST(TITLE: string, DRAFT: bool, STARS: int, TAGS: [str
     BODY_PIECES = list.append(BODY_PIECES, "\" ")
     WHAT IF THIS IS A DREAM !DRAFT
         BODY_PIECES = list.append(BODY_PIECES, "disabled")
+    BODY_PIECES = list.append(BODY_PIECES, " ")
+    WHAT IF THIS IS A DREAM VIEW.HAS_ERRORS(ERRORS, "title")
+        BODY_PIECES = list.append(BODY_PIECES, "class=\"bad\"")
     BODY_PIECES = list.append(BODY_PIECES, "><input type=\"checkbox\" ")
     WHAT IF THIS IS A DREAM DRAFT
         BODY_PIECES = list.append(BODY_PIECES, "checked")

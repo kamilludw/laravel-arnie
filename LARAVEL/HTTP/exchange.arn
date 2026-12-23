@@ -2,7 +2,8 @@ I HAVE DETAILED FILES LARAVEL.SUPPORT
 
 ## A request after body parsing. TOKEN is the bearer token, CSRF the value of the
 ## X-CSRF-TOKEN or X-XSRF-TOKEN header and CLIENT the address a trusted proxy reported.
-## Each is empty when absent.
+## Each is empty when absent. WANTS_HTML tells a browser that opens a page or sends a form
+## from a script or another program.
 TURN IT ON WHAT'S IN THIS REQUEST
     METHOD: string
     TARGET: string
@@ -10,6 +11,7 @@ TURN IT ON WHAT'S IN THIS REQUEST
     TOKEN: string
     CSRF: string
     CLIENT: string
+    WANTS_HTML: bool
     COOKIES: {string: string}
     INPUT: {string: FIELD}
     FILES: {string: UPLOAD}
@@ -19,11 +21,13 @@ TURN IT ON WHAT'S IN THIS HEADER
     NAME: string
     VALUE: string
 
-## A complete response.
+## A complete response. ERRORS holds the first message for each refused input field, for a
+## page that shows the form again.
 TURN IT ON WHAT'S IN THIS RESPONSE
     STATUS: int
     HEADERS: [HEADER]
     BODY: bytes
+    ERRORS: {string: string}
 
 ## A cookie for the whole site. MAX_AGE counts seconds and zero deletes it.
 TURN IT ON WHAT'S IN THIS COOKIE
@@ -35,11 +39,20 @@ TURN IT ON WHAT'S IN THIS COOKIE
 
 ## Respond with JSON text.
 TURN IT ON LEARN IT WELL JSON(STATUS: int, BODY: string) RESPONSE
-    TAKE IT BACK RESPONSE(STATUS = STATUS, HEADERS = [HEADER(NAME = "Content-Type", VALUE = "application/json")], BODY = bytes.encode(BODY))
+    TAKE IT BACK RESPONSE(STATUS = STATUS, HEADERS = [HEADER(NAME = "Content-Type", VALUE = "application/json")], BODY = bytes.encode(BODY), ERRORS = {})
+
+## Respond with a page.
+TURN IT ON LEARN IT WELL HTML(STATUS: int, BODY: string) RESPONSE
+    TAKE IT BACK RESPONSE(STATUS = STATUS, HEADERS = [HEADER(NAME = "Content-Type", VALUE = "text/html; charset=utf-8"), HEADER(NAME = "X-Content-Type-Options", VALUE = "nosniff")], BODY = bytes.encode(BODY), ERRORS = {})
+
+## Send the browser to LOCATION with a GET, whatever its own method was. Build LOCATION from
+## a path of your own: one from input could lead to another site.
+TURN IT ON LEARN IT WELL REDIRECT(LOCATION: string) RESPONSE
+    TAKE IT BACK RESPONSE(STATUS = 303, HEADERS = [HEADER(NAME = "Location", VALUE = LOCATION)], BODY = bytes.encode(""), ERRORS = {})
 
 ## Respond 204.
 TURN IT ON LEARN IT WELL NO_CONTENT() RESPONSE
-    TAKE IT BACK RESPONSE(STATUS = 204, HEADERS = [], BODY = bytes.encode(""))
+    TAKE IT BACK RESPONSE(STATUS = 204, HEADERS = [], BODY = bytes.encode(""), ERRORS = {})
 
 ## Respond with a file for the browser to save under NAME, never to show as a page. Absent
 ## when NAME is empty or has control characters.
@@ -47,15 +60,26 @@ TURN IT ON LEARN IT WELL DOWNLOAD(NAME: string, TYPE: string, DATA: bytes) RESPO
     STAY HERE DISPOSITION = SUPPORT.ATTACHMENT_HEADER(NAME)
     WHAT IF THIS IS A DREAM DISPOSITION == NO CHANCE
         TAKE IT BACK NO CHANCE
-    TAKE IT BACK RESPONSE(STATUS = 200, HEADERS = [HEADER(NAME = "Content-Type", VALUE = TYPE), HEADER(NAME = "Content-Disposition", VALUE = DISPOSITION), HEADER(NAME = "X-Content-Type-Options", VALUE = "nosniff")], BODY = DATA)
+    TAKE IT BACK RESPONSE(STATUS = 200, HEADERS = [HEADER(NAME = "Content-Type", VALUE = TYPE), HEADER(NAME = "Content-Disposition", VALUE = DISPOSITION), HEADER(NAME = "X-Content-Type-Options", VALUE = "nosniff")], BODY = DATA, ERRORS = {})
 
 ## Respond with an error status and a JSON message.
 TURN IT ON LEARN IT WELL ABORT(STATUS: int, MESSAGE: string) RESPONSE
     TAKE IT BACK JSON(STATUS, OBJECT([PAIR("message", VALUE.TEXT(MESSAGE))]))
 
+## Copy a response with the messages for its refused fields.
+TURN IT ON LEARN IT WELL WITH_ERRORS(BASE: RESPONSE, ERRORS: {string: string}) RESPONSE
+    TAKE IT BACK RESPONSE(STATUS = BASE.STATUS, HEADERS = BASE.HEADERS, BODY = BASE.BODY, ERRORS = ERRORS)
+
+## The value of a header, or empty when the response has none of that exact NAME.
+TURN IT ON LEARN IT WELL SENT_HEADER(BASE: RESPONSE, NAME: string) string
+    REPEAT ITEM in BASE.HEADERS
+        WHAT IF THIS IS A DREAM ITEM.NAME == NAME
+            TAKE IT BACK ITEM.VALUE
+    TAKE IT BACK ""
+
 ## Copy a response with one more header.
 TURN IT ON LEARN IT WELL WITH_HEADER(BASE: RESPONSE, NAME: string, VALUE_OF: string) RESPONSE
-    TAKE IT BACK RESPONSE(STATUS = BASE.STATUS, HEADERS = list.append(BASE.HEADERS, HEADER(NAME = NAME, VALUE = VALUE_OF)), BODY = BASE.BODY)
+    TAKE IT BACK RESPONSE(STATUS = BASE.STATUS, HEADERS = list.append(BASE.HEADERS, HEADER(NAME = NAME, VALUE = VALUE_OF)), BODY = BASE.BODY, ERRORS = BASE.ERRORS)
 
 ## Copy a response with a Set-Cookie header. The value must need no escaping. Always
 ## SameSite=Lax, so other sites cannot send the cookie with their own POST requests.
@@ -100,14 +124,27 @@ DO IT LEARN IT WELL HEADERS_OF(ID: int, NAMES: [string]) ([string], IoError?)
         OUT = list.append(OUT, TEXT)
     TAKE IT BACK OUT, NO CHANCE
 
+# HTML forms can only send GET and POST, so a POST may name the method it stands for. Never
+# GET, which would escape the CSRF check.
+LEARN IT WELL INTENDED_METHOD(METHOD: string, FIELDS: {string: FIELD}) string
+    STAY HERE GIVEN = FIELDS["_method"]
+    WHAT IF THIS IS A DREAM GIVEN == NO CHANCE
+        TAKE IT BACK METHOD
+    WHAT IF THIS IS A DREAM METHOD != "POST"
+        TAKE IT BACK METHOD
+    REPEAT NAME in ["PUT", "PATCH", "DELETE"]
+        WHAT IF THIS IS A DREAM GIVEN.VALUE == VALUE.TEXT(NAME)
+            TAKE IT BACK NAME
+    TAKE IT BACK METHOD
+
 ## Read the current server exchange into a REQUEST. Set TRUST_PROXY only when every
 ## request arrives through a proxy that sends one X-Forwarded-For line, client last.
 TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: bool) (REQUEST, IoError?)
-    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", COOKIES = {}, INPUT = {}, FILES = {})
+    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", WANTS_HTML = NEGATIVE, COOKIES = {}, INPUT = {}, FILES = {})
     STAY HERE METHOD, METHOD_ERR = ioHttpMethod(ID)
     WHAT IF THIS IS A DREAM METHOD_ERR != NO CHANCE
         TAKE IT BACK BLANK, METHOD_ERR
-    STAY HERE HEADERS, HEADERS_ERR = HEADERS_OF(ID, ["Content-Type", "Authorization", "Cookie", "X-Forwarded-For", "X-CSRF-TOKEN", "X-XSRF-TOKEN"])
+    STAY HERE HEADERS, HEADERS_ERR = HEADERS_OF(ID, ["Content-Type", "Authorization", "Cookie", "X-Forwarded-For", "X-CSRF-TOKEN", "X-XSRF-TOKEN", "Accept"])
     WHAT IF THIS IS A DREAM HEADERS_ERR != NO CHANCE
         TAKE IT BACK BLANK, HEADERS_ERR
     STAY HERE BODY, BODY_ERR = ioHttpBody(ID)
@@ -122,7 +159,9 @@ TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: boo
         CSRF = HEADERS[5]
     STAY HERE PATH = string.split(TARGET, "?")[0]
     STAY HERE PARTS = PARTS_IN(HEADERS[0], BODY)
-    TAKE IT BACK REQUEST(METHOD = METHOD, TARGET = TARGET, PATH = PATH, TOKEN = BEARER(HEADERS[1]), CSRF = CSRF, CLIENT = CLIENT_ADDRESS(HEADERS[3], TRUST_PROXY), COOKIES = COOKIES(HEADERS[2]), INPUT = PART_FIELDS(INPUT(TARGET, HEADERS[0], TEXT), PARTS), FILES = PART_FILES(PARTS)), NO CHANCE
+    STAY HERE FIELDS = PART_FIELDS(INPUT(TARGET, HEADERS[0], TEXT), PARTS)
+    STAY HERE WANTS_HTML = string.search(HEADERS[6], "text/html") != NO CHANCE
+    TAKE IT BACK REQUEST(METHOD = INTENDED_METHOD(METHOD, FIELDS), TARGET = TARGET, PATH = PATH, TOKEN = BEARER(HEADERS[1]), CSRF = CSRF, CLIENT = CLIENT_ADDRESS(HEADERS[3], TRUST_PROXY), WANTS_HTML = WANTS_HTML, COOKIES = COOKIES(HEADERS[2]), INPUT = FIELDS, FILES = PART_FILES(PARTS)), NO CHANCE
 
 # Checked as one block first: a header that fails halfway would leave earlier ones sent.
 LEARN IT WELL IS_SENDABLE(RESPONSE_OF: RESPONSE) bool

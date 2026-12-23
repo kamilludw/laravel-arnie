@@ -53,6 +53,17 @@ LEARN IT WELL IS_IN_WORD(DATA: bytes, AT: int) bool
     STAY HERE CODE = bytes.at(DATA, AT - 1)
     TAKE IT BACK IS_LETTER(CODE) || CODE >= 48 && CODE <= 57 || CODE == 95
 
+# Whether an expression uses the variable NAME. In a string literal it counts too.
+LEARN IT WELL MENTIONS(WORDS: string, NAME: string) bool
+    STAY HERE DATA = bytes.encode(WORDS)
+    LIQUID METAL AT = 0
+    REPEAT AT < bytes.length(DATA)
+        STAY HERE END = AT + string.length(NAME)
+        WHAT IF THIS IS A DREAM IS_AT(DATA, AT, NAME) && !IS_IN_WORD(DATA, AT) && (END == bytes.length(DATA) || !IS_IN_WORD(DATA, END + 1))
+            TAKE IT BACK AFFIRMATIVE
+        AT += 1
+    TAKE IT BACK NEGATIVE
+
 LEARN IT WELL NAME_END(DATA: bytes, FROM: int) int
     LIQUID METAL AT = FROM
     REPEAT IS_LETTER_AT(DATA, AT)

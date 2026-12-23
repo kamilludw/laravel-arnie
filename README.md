@@ -20,7 +20,7 @@ build/artisan queue:work
 build/artisan schedule:work
 ```
 
-Register, open the link that arrives in `mail.eml`, then create an API token and use it:
+Then open <http://127.0.0.1:8000>. The same routes answer programs with JSON. Register, open the link that arrives in `mail.eml`, then create an API token and use it:
 
 ```sh
 U=http://127.0.0.1:8000
@@ -40,6 +40,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 |---|---|
 | `Route::apiResource`, groups with prefix, access and rate limit, 404, 405 with `Allow`, HEAD via GET | `LARAVEL/ROUTING` |
 | Signed URLs with expiry (HMAC-SHA-256) | `LARAVEL/ROUTING` |
+| Blade templates: `{{ }}`, `{!! !!}`, `@if`, `@unless`, `@foreach`, `@forelse`, `@extends`, `@section`, `@yield`, `@include`, `@csrf`, `@method`, `@error`, `@checked`, `@selected`, `@disabled` | `LARAVEL/VIEW` |
 | Gates and policies: allow, deny with a reason, deny as not found | `LARAVEL/GATE` |
 | Request input from query, form, multipart form and JSON, trimmed, blank to null, cookies, uploaded files, downloads | `LARAVEL/HTTP` |
 | `required nullable string integer boolean min max in email confirmed`, 422 body, files by type and size | `LARAVEL/VALIDATION` |
@@ -63,6 +64,8 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 
 | Route | Access |
 |---|---|
+| pages: `/login`, `/register`, `/forgot-password`, `/reset-password` | anyone |
+| pages: `/tasks`, `/tasks/:int`, `/account` | session |
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, `POST /forgot-password`, `POST /reset-password` | anyone |
 | `POST /logout`, `PUT /user/password`, `GET /email/verify/:int/:string`, `POST /email/verification-notification`, `GET /tokens`, `DELETE /tokens/:int` | session |
 | `POST /tokens` | session, verified address |
@@ -82,6 +85,33 @@ That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_
 * An update writes only the columns that changed, so two processes changing different columns do not undo each other.
 * A row that does not fit the definition is an error.
 * Relations load for a whole list with one query. There is no lazy loading, so no hidden query per row.
+
+## Views
+
+Templates live in `APP/VIEWS/*.blade`. Run `make views` after a change and commit `APP/VIEWS/views.arn`, which holds one function for each. A test fails when the two differ.
+
+```blade
+@props(TITLE: string, TAGS: [string], CSRF: string)
+@extends(LAYOUT(TITLE, BODY))
+@section(BODY)
+@forelse(TAGS as TAG)
+<a href="/tags/{{ TAG }}">{{ TAG }}</a>
+@empty
+<p>None yet.</p>
+@endforelse
+<form method="post" action="/tags">@csrf <button>Add</button></form>
+@endsection
+```
+
+* `@props` declares what a view needs, with types. A misspelt or forgotten value does not compile. `@csrf` needs a prop `CSRF`, and `@error` a prop `ERRORS`.
+* Expressions are arnie. `@use(APP.MODELS)` imports a module. Sections, layouts and included views are values and functions: `@yield(CONTENT)` prints a prop of type `VIEW.HTML`.
+* `{{ }}` escapes. `{!! !!}` takes only `VIEW.HTML`, so plain text cannot get in by mistake.
+* Escaping does not help everywhere, so a value does not compile inside a script, a style, an event handler, an unquoted attribute or an HTML comment, nor at the start of a link, where it could be `javascript:`. For a whole URL write `{{ VIEW.SAFE_URL(URL) }}`. Blade allows all of these.
+* A block must leave tags and quotes as it found them.
+* A directive that touches a word, as in `done@endif`, is an error. Blade prints it as text.
+* Errors in a template name its line. Errors in an expression name the line in `views.arn`.
+
+A request that accepts `text/html` gets pages from the same actions that answer programs with JSON: `APP/browser.arn` turns their answers into redirects, errors beside the fields, or a page that explains the problem.
 
 ## Queues
 
@@ -129,7 +159,7 @@ STORAGE.PUT(FILES, "attachments/{TOKEN}", FILE.DATA)
 MAIL.WRITE(FROM, TO, "Report", "See the file.").WITH_HTML("<p>See the file.</p>").ATTACH("report.pdf", "application/pdf", DATA)
 ```
 
-* There is always a text version. There are no templates yet, so escape every value you put in the HTML.
+* There is always a text version. Write the HTML as a view, or escape every value with `VIEW.ESCAPED`.
 * An attachment with a malformed name or type is an error, so neither can add headers or recipients.
 
 ## Events and the scheduler
@@ -163,6 +193,9 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * Five login attempts a minute per address and client, five password changes a minute per user, 20 password hashes a minute per client.
 * Sixty requests a minute per user, over all their sessions and API tokens. Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
 * A route is for logged-in users unless its group says otherwise.
+* Pages run no scripts and cannot be framed: their `Content-Security-Policy` allows only the style sheet and forms to this site.
+* A refused form comes back with what was typed, except passwords. They never reach the session.
+* `_method` in a form can stand for PUT, PATCH or DELETE, never for GET, which needs no CSRF token.
 * Session writes need the CSRF token. Cookies are `SameSite=Lax`, and `Secure` unless switched off.
 * An API token can be limited to `tasks:read` or `tasks:write` with `abilities`, separated by a space. Without `abilities` it can do everything its owner can with tasks. A request beyond them gets a 403.
 * API tokens last 30 days. They cannot create or revoke tokens or change the password.
@@ -183,7 +216,6 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * **Put it behind a proxy** that ends TLS, buffers slow clients and appends to `X-Forwarded-For`, and set `TRUST_PROXY=true`. The server listens on 127.0.0.1 only. Without `TRUST_PROXY` all clients share one rate limit.
 * **The proxy must send exactly one `X-Forwarded-For` line**, with the client last. arnie shows only the first line, so if the proxy adds a second one, clients can forge their address and avoid the rate limits.
 * **Set `MAIL_MAILER=smtp`** and run a relay such as Postfix on the same machine. arnie can only connect to 127.0.0.1, so the relay does TLS and DKIM. Mail that it refuses is tried five times over about 20 minutes and is then a failed job.
-* **Serve a page at `APP_URL/reset-password`.** The mailed link opens it with `token` and `email`, and it sends both to `POST /reset-password` with the new password. This project has no pages yet.
 * **Refuse bodies over 64 KiB in the proxy,** in nginx with `client_max_body_size 64k`. arnie resets the connection instead of answering 413.
 * **Back up `tasks.db` and `STORAGE_PATH` together.**
 * **Run at least one `queue:work`,** or no mail is sent and no deleted file goes. Several share the work.
@@ -212,7 +244,8 @@ SCHEDULE.TASK(CRON = SCHEDULE.DAILY_AT(3, 0), JOB = QUEUE.NEW("cleanup.failed-jo
 * A mail job that is interrupted after the relay took the message sends it again. For a password reset only the link in the latest message works.
 * No job can be stopped while it runs. One that hangs keeps its worker busy.
 * If the remember cookie is logging a browser in again at the very moment that browser logs out, in another process, the new session can outlive the logout. It ends after two idle hours or with a password change.
-* When a session has expired, the next write gets a 419 even if the browser is remembered. Fetch `/sanctum/csrf-cookie` and send it again.
+* When a session has expired, the next write gets a 419 even if the browser is remembered. Reload the page, or fetch `/sanctum/csrf-cookie`, and send it again.
+* The pages have no form for API tokens yet.
 * One request at a time per process. A login holds it for about 0.35 seconds.
 * 32 idle connections block others for up to ten seconds. The proxy prevents this.
 * Bodies stop at 64 KiB in both directions, so files do too. A larger response becomes a logged 500.

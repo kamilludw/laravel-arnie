@@ -10,7 +10,7 @@
 
 @include(TAG_LIST(TAGS, "b"))
 <form method="post" action="/posts/{{ STARS }}/{{ TITLE }}">@csrf @method(PUT)
-<input name="title" value="{{ TITLE }}" @disabled(!DRAFT)><input type="checkbox" @checked(DRAFT)>
+<input name="title" value="{{ TITLE }}" @disabled(!DRAFT) @error("title")class="bad"@enderror><input type="checkbox" @checked(DRAFT)>
 @error("title")<b>{{ MESSAGE }}</b>@enderror
 @unless(DRAFT)published @endunless
 

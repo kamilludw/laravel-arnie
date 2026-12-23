@@ -30,6 +30,10 @@ TURN IT ON LEARN IT WELL MESSAGES_FOR(ERRORS: {string: string}, FIELD: string) [
         TAKE IT BACK []
     TAKE IT BACK [FOUND]
 
+## Whether a field has errors, for generated code.
+TURN IT ON LEARN IT WELL HAS_ERRORS(ERRORS: {string: string}, FIELD: string) bool
+    TAKE IT BACK ERRORS[FIELD] != NO CHANCE
+
 ## URL when it is a web address or a path on this site, else `#`. Only this may stand alone
 ## in a link: a URL from elsewhere could start with javascript: and run as code.
 TURN IT ON LEARN IT WELL SAFE_URL(URL: string) string

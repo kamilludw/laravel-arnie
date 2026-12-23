@@ -1,0 +1,21 @@
+@props(USER: string, EMAIL: string, VERIFIED: bool, CSRF: string, STATUS: string, ERRORS: {string: string})
+@extends(LAYOUT("Your account", USER, CSRF, STATUS, "narrow", BODY))
+@section(BODY)
+<p>{{ EMAIL }}@if(VERIFIED) <span class="soft">(confirmed)</span>@endif</p>
+@unless(VERIFIED)
+<form method="post" action="/email/verification-notification">
+@csrf
+<p>This address is not confirmed yet.</p>
+<button>Send the link again</button>
+</form>
+@endunless
+<h2>Change your password</h2>
+<form method="post" action="/user/password">
+@csrf
+@method(PUT)
+@include(FIELD("Current password", "current_password", "password", "", "current-password", ERRORS))
+@include(FIELD("New password", "password", "password", "", "new-password", ERRORS))
+@include(FIELD("New password again", "password_confirmation", "password", "", "new-password", ERRORS))
+<button class="main">Change the password</button>
+</form>
+@endsection

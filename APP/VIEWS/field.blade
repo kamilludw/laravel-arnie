@@ -1,0 +1,7 @@
+{{-- A labelled input with its error. HINT is the autocomplete value. --}}
+@props(LABEL: string, NAME: string, TYPE: string, VALUE: string, HINT: string, ERRORS: {string: string})
+<div class="field">
+<label for="{{ NAME }}">{{ LABEL }}</label>
+<input id="{{ NAME }}" name="{{ NAME }}" type="{{ TYPE }}" value="{{ VALUE }}" autocomplete="{{ HINT }}" required @error(NAME)aria-invalid="true" aria-describedby="{{ NAME }}-error"@enderror>
+@error(NAME)<p class="error" id="{{ NAME }}-error">{{ MESSAGE }}</p>@enderror
+</div>

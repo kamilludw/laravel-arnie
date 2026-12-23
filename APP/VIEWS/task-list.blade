@@ -1,0 +1,42 @@
+@use(APP.MODELS)
+{{-- DONE is the filter: 1, 0 or empty for all tasks. --}}
+@props(USER: string, ITEMS: [MODELS.TASK], DONE: string, NUMBER: int, MORE: bool, TITLE: string, CSRF: string, STATUS: string, ERRORS: {string: string})
+@extends(LAYOUT("Your tasks", USER, CSRF, STATUS, "", BODY))
+@section(BODY)
+<form method="post" action="/tasks" class="row">
+@csrf
+@include(FIELD("New task", "title", "text", TITLE, "off", ERRORS))
+<button class="main">Add</button>
+</form>
+<nav aria-label="Filter">
+<a href="/tasks" @if(DONE == "")aria-current="page"@endif>All</a>
+<a href="/tasks?done=0" @if(DONE == "0")aria-current="page"@endif>Open</a>
+<a href="/tasks?done=1" @if(DONE == "1")aria-current="page"@endif>Done</a>
+</nav>
+@if(list.length(ITEMS) == 0)
+<p class="soft">Nothing here.</p>
+@else
+<ul class="items">
+@foreach(ITEMS as ITEM)
+<li @if(ITEM.DONE)class="done"@endif>
+<a id="task-{{ ITEM.ID }}" href="/tasks/{{ ITEM.ID }}">{{ ITEM.TITLE }}</a>
+<form method="post" action="/tasks/{{ ITEM.ID }}">
+@csrf
+@method(PATCH)
+<input type="hidden" name="page" value="{{ NUMBER }}">
+<input type="hidden" name="filter" value="{{ DONE }}">
+@if(ITEM.DONE)
+<button name="done" value="0" aria-describedby="task-{{ ITEM.ID }}">Reopen</button>
+@else
+<button name="done" value="1" aria-describedby="task-{{ ITEM.ID }}">Done</button>
+@endif
+</form>
+</li>
+@endforeach
+</ul>
+@endif
+<nav aria-label="Pages">
+@if(NUMBER > 1)<a href="{{ VIEW.SAFE_URL(TASKS_URL(DONE, NUMBER - 1)) }}" rel="prev">Previous</a>@endif
+@if(MORE)<a href="{{ VIEW.SAFE_URL(TASKS_URL(DONE, NUMBER + 1)) }}" rel="next">Next</a>@endif
+</nav>
+@endsection

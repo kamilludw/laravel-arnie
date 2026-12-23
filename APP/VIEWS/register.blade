@@ -1,0 +1,12 @@
+@props(CSRF: string, STATUS: string, NAME: string, EMAIL: string, ERRORS: {string: string})
+@extends(LAYOUT("Create an account", "", CSRF, STATUS, "narrow", BODY))
+@section(BODY)
+<form method="post" action="/register">
+@csrf
+@include(FIELD("Name", "name", "text", NAME, "name", ERRORS))
+@include(FIELD("Email", "email", "email", EMAIL, "username", ERRORS))
+@include(FIELD("Password", "password", "password", "", "new-password", ERRORS))
+@include(FIELD("Password again", "password_confirmation", "password", "", "new-password", ERRORS))
+<button class="main">Register</button>
+</form>
+@endsection

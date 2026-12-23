@@ -1,3 +1,7 @@
+I HAVE DETAILED FILES APP.MODELS
+
+I HAVE DETAILED FILES APP.VIEWS
+
 I HAVE DETAILED FILES FIXTURES.PAGES
 
 I HAVE DETAILED FILES LARAVEL.VIEW
@@ -28,6 +32,7 @@ DO IT LEARN IT WELL IS_CURRENT(DIRECTORY: string) bool
     TAKE IT BACK DATA == bytes.encode(SOURCE)
 
 COME OVER AND FIND OUT "the generated views match their templates, or run make views"
+    NO FEAR IS_CURRENT("APP/VIEWS")
     NO FEAR IS_CURRENT("FIXTURES/PAGES")
 
 COME OVER AND FIND OUT "values are escaped and markup is not"
@@ -59,9 +64,9 @@ COME OVER AND FIND OUT "loops count, and an empty list shows its own part"
 COME OVER AND FIND OUT "forms carry their token, method, state and errors"
     STAY HERE PAGE = SAMPLE(1, NEGATIVE, NO CHANCE)
     NO FEAR SHOWS(PAGE, "<input type=\"hidden\" name=\"_token\" value=\"t&quot;k\"> <input type=\"hidden\" name=\"_method\" value=\"PUT\">")
-    NO FEAR SHOWS(PAGE, "disabled>") && !SHOWS(PAGE, "checked>")
-    NO FEAR SHOWS(SAMPLE(1, AFFIRMATIVE, NO CHANCE), "checked>") && !SHOWS(SAMPLE(1, AFFIRMATIVE, NO CHANCE), "disabled>")
-    NO FEAR SHOWS(PAGE, "<b>Too &lt;long&gt;.</b>")
+    NO FEAR SHOWS(PAGE, "disabled ") && !SHOWS(PAGE, "checked>")
+    NO FEAR SHOWS(SAMPLE(1, AFFIRMATIVE, NO CHANCE), "checked>") && !SHOWS(SAMPLE(1, AFFIRMATIVE, NO CHANCE), "disabled ")
+    NO FEAR SHOWS(PAGE, "<b>Too &lt;long&gt;.</b>") && SHOWS(PAGE, "class=\"bad\">")
     NO FEAR !SHOWS(PAGES.POST("x", NEGATIVE, 1, [], NO CHANCE, {"other": "no"}, ""), "<b>")
 
 COME OVER AND FIND OUT "text that only looks like a directive stays text"
@@ -140,3 +145,21 @@ COME OVER AND FIND OUT "markup and forms stand only in text, and blocks keep tag
     NO FEAR REFUSES("<a href=\"@if(X)/a @endif\">", "a link must begin") && VERDICT("<a href=\"/a/@if(X)b @endif\">") == "fine"
     NO FEAR REFUSES("<a href=@if(X)\"/a\"@endif>", "before a quote")
     NO FEAR VERDICT("<a @if(X)title=\"\{\{ X \}\}\" @endif>b</a>") == "fine"
+
+# arnie sends at most 64 KiB, and a quote grows to six characters.
+COME OVER AND FIND OUT "the largest pages fit into a response"
+    LIQUID METAL LONG = ""
+    REPEAT string.length(LONG) < 255
+        LONG = "{LONG}\""
+    LIQUID METAL TASKS: [MODELS.TASK] = []
+    REPEAT list.length(TASKS) < 15
+        TASKS = list.append(TASKS, MODELS.TASK(ID = 9223372036854775807, USER_ID = 1, TITLE = LONG, DONE = NEGATIVE))
+    LIQUID METAL FILES: [MODELS.ATTACHMENT] = []
+    REPEAT list.length(FILES) < 20
+        FILES = list.append(FILES, MODELS.ATTACHMENT(ID = 9223372036854775807, TASK_ID = 1, PATH = "x", NAME = LONG, TYPE = "text/plain", SIZE = 60000))
+    # Forms are filled in again with fewer than 1000 characters.
+    STAY HERE OLD = "{LONG}{LONG}{LONG}{LONG}"
+    STAY HERE ERRORS = {"title": LONG}
+    STAY HERE CSRF = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab"
+    NO FEAR bytes.length(bytes.encode(VIEWS.TASK_LIST(LONG, TASKS, "0", 1000000000000, AFFIRMATIVE, OLD, CSRF, LONG, ERRORS).TEXT)) < 65536
+    NO FEAR bytes.length(bytes.encode(VIEWS.TASK_PAGE(LONG, TASKS[0], FILES, OLD, CSRF, LONG, ERRORS).TEXT)) < 65536

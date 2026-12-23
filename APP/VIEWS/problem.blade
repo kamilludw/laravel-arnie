@@ -1,0 +1,6 @@
+@props(TITLE: string, MESSAGE: string)
+@extends(LAYOUT(TITLE, "", "", "", "narrow", BODY))
+@section(BODY)
+<p>{{ MESSAGE }}</p>
+<p><a href="/tasks">Go to your tasks</a></p>
+@endsection

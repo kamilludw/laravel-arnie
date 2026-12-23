@@ -857,3 +857,229 @@ COME OVER AND FIND OUT "attachments follow the rules of their task"
         NO FEAR CALL(DB, "GET", "{ALL}/1", READER, "") == "200 x"
         NO FEAR string.hasPrefix(UPLOADED(DB, ALL, "{string.split(ME, "\r\n")[0]}\r\n", "a", "x"), "419")
         NO FEAR CALL(DB, "DELETE", "/tasks/1", WRITER, "") == "204 " && WORKED(DB, LETTERBOX()) == 3
+
+# What a browser sends: cookies, the kind of answer it wants and an HTML form.
+DO IT LEARN IT WELL BROWSE(DB: int, METHOD: string, TARGET: string, JAR: string, FORM: string) string
+    TAKE IT BACK EXCHANGE_OF(DB, METHOD, TARGET, "Accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8\r\n{JAR}", "application/x-www-form-urlencoded", FORM)
+
+# The session cookie of a response, for the next request.
+LEARN IT WELL JAR_OF(RAW: string) string
+    TAKE IT BACK "Cookie: session={COOKIE_IN(RAW, "session")}\r\n"
+
+# The status and where a response leads.
+LEARN IT WELL LEADS(RAW: string) string
+    TAKE IT BACK "{string.split(RAW, " ")[1]} {HEADER_IN(RAW, "Location")}"
+
+LEARN IT WELL TOKEN_ON(PAGE: string) string
+    STAY HERE HALVES = string.cut(PAGE, "name=\"_token\" value=\"")
+    WHAT IF THIS IS A DREAM list.length(HALVES) != 2
+        TAKE IT BACK "no form"
+    TAKE IT BACK string.split(HALVES[1], "\"")[0]
+
+LEARN IT WELL SEES(PAGE: string, TEXT: string) bool
+    TAKE IT BACK string.search(PAGE, TEXT) != NO CHANCE
+
+# All that sessions keep for their next request.
+DO IT LEARN IT WELL FLASHES(DB: int) string
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("sessions").SELECT(["flash"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "unreadable secret"
+    LIQUID METAL OUT = ""
+    REPEAT ROW in ROWS
+        STAY HERE CELL = ROW.CELLS[0]
+        HOW DO I LOOK CELL
+            TEXT(WORDS)
+                OUT = "{OUT}{WORDS}"
+            NUMBER(_)
+                OUT = "{OUT}?"
+            NIL
+                OUT = "{OUT}?"
+    TAKE IT BACK OUT
+
+# Open the page with a form and send the form from it.
+DO IT LEARN IT WELL SUBMIT(DB: int, PAGE_AT: string, TARGET: string, JAR: string, FORM: string) string
+    STAY HERE PAGE = BROWSE(DB, "GET", PAGE_AT, JAR, "")
+    LIQUID METAL CURRENT = JAR
+    WHAT IF THIS IS A DREAM JAR == ""
+        CURRENT = JAR_OF(PAGE)
+    TAKE IT BACK BROWSE(DB, "POST", TARGET, CURRENT, "_token={TOKEN_ON(PAGE)}&{FORM}")
+
+LEARN IT WELL SIGN_UP(EMAIL: string) string
+    TAKE IT BACK "name=Al&email={string.queryEncode(EMAIL)}&password=pass+word&password_confirmation=pass+word"
+
+COME OVER AND FIND OUT "a guest logs in on a page and reaches the one they wanted"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR LEADS(BROWSE(DB, "GET", "/", "", "")) == "303 /tasks"
+        STAY HERE JOINED = SUBMIT(DB, "/register", "/register", "", SIGN_UP("me@example.com"))
+        NO FEAR LEADS(JOINED) == "303 /tasks"
+        STAY HERE FIRST = BROWSE(DB, "GET", "/tasks", JAR_OF(JOINED), "")
+        NO FEAR SEES(FIRST, "Welcome! We sent you a link") && SEES(FIRST, ">Al</a>") && SEES(FIRST, "Nothing here.")
+        NO FEAR !SEES(BROWSE(DB, "GET", "/tasks", JAR_OF(JOINED), ""), "Welcome!")
+        NO FEAR LEADS(BROWSE(DB, "GET", "/login", JAR_OF(JOINED), "")) == "303 /tasks"
+        STAY HERE LEFT = SUBMIT(DB, "/tasks", "/logout", JAR_OF(JOINED), "")
+        NO FEAR LEADS(LEFT) == "303 /login" && SEES(BROWSE(DB, "GET", "/login", JAR_OF(LEFT), ""), "You are logged out.")
+        STAY HERE SENT_AWAY = BROWSE(DB, "GET", "/tasks?done=1", "", "")
+        NO FEAR LEADS(SENT_AWAY) == "303 /login"
+        STAY HERE BACK = SUBMIT(DB, "/login", "/login", JAR_OF(SENT_AWAY), "email=me%40example.com&password=pass+word&remember=1")
+        NO FEAR LEADS(BACK) == "303 /tasks?done=1" && COOKIE_IN(BACK, "remember") != ""
+        NO FEAR COOKIE_IN(BACK, "session") != COOKIE_IN(SENT_AWAY, "session")
+        # Once reached, the wish is gone, even in a session that another login has ended.
+        NO FEAR CALL(DB, "PUT", "/user/password", VISITOR(SUBMIT(DB, "/login", "/login", "", "email=me%40example.com&password=pass+word")), NEW_PASSWORD("pass word", "pass word 2")) == "204 "
+        NO FEAR LEADS(SUBMIT(DB, "/login", "/login", JAR_OF(BACK), "email=me%40example.com&password=pass+word+2")) == "303 /tasks"
+
+COME OVER AND FIND OUT "a password reset on the way does not lose the wanted page"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB) && string.hasPrefix(MEMBER(DB, "me@example.com"), "Cookie")
+        STAY HERE JAR = JAR_OF(BROWSE(DB, "GET", "/account", "", ""))
+        NO FEAR LEADS(SUBMIT(DB, "/forgot-password", "/forgot-password", JAR, "email=me%40example.com")) == "303 /forgot-password"
+        NO FEAR LEADS(SUBMIT(DB, "/login", "/login", JAR, "email=me%40example.com&password=pass+word")) == "303 /account"
+
+COME OVER AND FIND OUT "a refused form returns with its errors and what was typed but no password"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE REPLY = SUBMIT(DB, "/register", "/register", "", "name=%3Cb%3E&email=%22x&password=secret+one&password_confirmation=two")
+        NO FEAR LEADS(REPLY) == "303 /register"
+        NO FEAR SEES(FLASHES(DB), "old.name") && !SEES(FLASHES(DB), "secret")
+        STAY HERE PAGE = BROWSE(DB, "GET", "/register", JAR_OF(REPLY), "")
+        NO FEAR SEES(PAGE, "value=\"&lt;b&gt;\"") && SEES(PAGE, "value=\"&quot;x\"") && SEES(PAGE, "id=\"email-error\">email must be")
+        NO FEAR SEES(PAGE, "id=\"password-error\"") && !SEES(PAGE, "id=\"name-error\"") && !SEES(PAGE, "secret")
+        NO FEAR !SEES(BROWSE(DB, "GET", "/register", JAR_OF(REPLY), ""), "email-error")
+        STAY HERE WRONG = SUBMIT(DB, "/login", "/login", "", "email=no%40example.com&password=x")
+        NO FEAR LEADS(WRONG) == "303 /login" && SEES(BROWSE(DB, "GET", "/login", JAR_OF(WRONG), ""), "email and password do not match an account.")
+
+COME OVER AND FIND OUT "tasks and their files are managed on pages"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = JAR_OF(SUBMIT(DB, "/register", "/register", "", SIGN_UP("me@example.com")))
+        NO FEAR LEADS(SUBMIT(DB, "/tasks", "/tasks", ME, "title=%3Cscript%3Ea%3C%2Fscript%3E")) == "303 /tasks"
+        STAY HERE LISTED = BROWSE(DB, "GET", "/tasks", ME, "")
+        NO FEAR SEES(LISTED, "href=\"/tasks/1\">&lt;script&gt;a&lt;/script&gt;</a>") && SEES(LISTED, "The task is added.") && !SEES(LISTED, "<script")
+        NO FEAR LEADS(SUBMIT(DB, "/tasks", "/tasks/1", ME, "_method=PATCH&done=1&filter=0&page=1")) == "303 /tasks?done=0"
+        NO FEAR SEES(BROWSE(DB, "GET", "/tasks?done=1", ME, ""), "<li class=\"done\">") && SEES(BROWSE(DB, "GET", "/tasks?done=0", ME, ""), "Nothing here.")
+        STAY HERE EMPTY = SUBMIT(DB, "/tasks/1", "/tasks/1", ME, "_method=PATCH&title=+")
+        NO FEAR LEADS(EMPTY) == "303 /tasks/1" && SEES(BROWSE(DB, "GET", "/tasks/1", ME, ""), "id=\"title-error\"")
+        STAY HERE PAGE = BROWSE(DB, "GET", "/tasks/1", ME, "")
+        NO FEAR SEES(PAGE, "<h1>&lt;script&gt;a&lt;/script&gt;</h1>") && SEES(PAGE, "value=\"1\" checked>") && SEES(PAGE, "No files yet.")
+        STAY HERE BODY = "--b\r\nContent-Disposition: form-data; name=\"_token\"\r\n\r\n{TOKEN_ON(PAGE)}\r\n--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"<a>.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--b--\r\n"
+        STAY HERE ADDED = EXCHANGE_OF(DB, "POST", "/tasks/1/attachments", "Accept: text/html\r\n{ME}", "multipart/form-data; boundary=b", BODY)
+        NO FEAR LEADS(ADDED) == "303 /tasks/1"
+        NO FEAR SEES(BROWSE(DB, "GET", "/tasks/1", ME, ""), "href=\"/tasks/1/attachments/1\">&lt;a&gt;.txt</a>")
+        NO FEAR BRIEF(BROWSE(DB, "GET", "/tasks/1/attachments/1", ME, "")) == "200 hello"
+        NO FEAR LEADS(SUBMIT(DB, "/tasks/1", "/tasks/1/attachments/1", ME, "_method=DELETE")) == "303 /tasks/1"
+        STAY HERE OTHER = JAR_OF(SUBMIT(DB, "/register", "/register", "", SIGN_UP("other@example.com")))
+        NO FEAR string.hasPrefix(BROWSE(DB, "GET", "/tasks/1", OTHER, ""), "HTTP/1.1 404") && string.hasPrefix(SUBMIT(DB, "/tasks", "/tasks/1", OTHER, "_method=DELETE"), "HTTP/1.1 404")
+        NO FEAR LEADS(SUBMIT(DB, "/tasks/1", "/tasks/1", ME, "_method=DELETE")) == "303 /tasks"
+        NO FEAR SEES(BROWSE(DB, "GET", "/tasks", ME, ""), "The task is deleted.") && WORKED(DB, LETTERBOX()) == 3
+
+COME OVER AND FIND OUT "the task list links to its other pages and keeps the filter"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 31
+            NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"t\"\}"), "201")
+            COUNT += 1
+        STAY HERE FIRST = BROWSE(DB, "GET", "/tasks", ME, "")
+        NO FEAR SEES(FIRST, "href=\"/tasks?page=2\" rel=\"next\"") && !SEES(FIRST, "rel=\"prev\"")
+        STAY HERE SECOND = BROWSE(DB, "GET", "/tasks?done=0&page=2", ME, "")
+        NO FEAR SEES(SECOND, "href=\"/tasks?done=0&amp;page=3\" rel=\"next\"") && SEES(SECOND, "href=\"/tasks?done=0\" rel=\"prev\"")
+        STAY HERE LAST = BROWSE(DB, "GET", "/tasks?done=0&page=3", ME, "")
+        NO FEAR !SEES(LAST, "rel=\"next\"") && SEES(LAST, "rel=\"prev\"")
+        NO FEAR LEADS(SUBMIT(DB, "/tasks", "/tasks/20", ME, "_method=PATCH&done=1&filter=0&page=2")) == "303 /tasks?done=0&page=2"
+        NO FEAR LEADS(SUBMIT(DB, "/tasks", "/tasks/20", ME, "_method=PATCH&done=1&filter=//evil.test&page=//evil.test")) == "303 /tasks"
+
+COME OVER AND FIND OUT "the mailed links open pages"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB) && EMPTY_LETTERBOX()
+        STAY HERE ME = JAR_OF(SUBMIT(DB, "/register", "/register", "", SIGN_UP("me@example.com")))
+        NO FEAR SEES(BROWSE(DB, "GET", "/account", ME, ""), "This address is not confirmed yet.")
+        STAY HERE PROOF = LINK_TO(DB, "me@example.com")
+        # Followed as a guest, the link waits until after the login.
+        STAY HERE SENT_AWAY = BROWSE(DB, "GET", PROOF, "", "")
+        NO FEAR LEADS(SENT_AWAY) == "303 /login"
+        NO FEAR LEADS(SUBMIT(DB, "/login", "/login", JAR_OF(SENT_AWAY), "email=me%40example.com&password=pass+word")) == "303 {PROOF}"
+        NO FEAR LEADS(BROWSE(DB, "GET", PROOF, ME, "")) == "303 /account" && SEES(BROWSE(DB, "GET", "/account", ME, ""), "Your address is confirmed.")
+        NO FEAR SEES(BROWSE(DB, "GET", "/account", ME, ""), "(confirmed)")
+        STAY HERE ASKED = SUBMIT(DB, "/forgot-password", "/forgot-password", "", "email=me%40example.com")
+        NO FEAR LEADS(ASKED) == "303 /forgot-password" && SEES(BROWSE(DB, "GET", "/forgot-password", JAR_OF(ASKED), ""), "a link is on its way.")
+        STAY HERE LINK = LINK_TO(DB, "me@example.com")
+        NO FEAR string.hasPrefix(LINK, "/reset-password?token=")
+        STAY HERE PAGE = BROWSE(DB, "GET", LINK, "", "")
+        NO FEAR SEES(PAGE, "name=\"token\" value=\"{string.split(string.cut(LINK, "token=")[1], "&")[0]}\"") && SEES(PAGE, "value=\"me@example.com\"") && HEADER_IN(PAGE, "Referrer-Policy") == "no-referrer"
+        STAY HERE FORM = "{string.cut(LINK, "?")[1]}&password=new+pass+word&password_confirmation="
+        NO FEAR LEADS(SUBMIT(DB, LINK, "/reset-password", "", "{FORM}other")) == "303 {LINK}"
+        NO FEAR LEADS(SUBMIT(DB, LINK, "/reset-password", "", "{FORM}new+pass+word")) == "303 /login"
+        NO FEAR LEADS(BROWSE(DB, "GET", "/tasks", ME, "")) == "303 /login"
+        STAY HERE NEW = SUBMIT(DB, "/login", "/login", "", "email=me%40example.com&password=new+pass+word")
+        NO FEAR LEADS(NEW) == "303 /tasks"
+        NO FEAR LEADS(SUBMIT(DB, "/account", "/user/password", JAR_OF(NEW), "_method=PUT&current_password=x&password=third+one&password_confirmation=third+one")) == "303 /account"
+        NO FEAR SEES(BROWSE(DB, "GET", "/account", JAR_OF(NEW), ""), "current_password is wrong.")
+
+COME OVER AND FIND OUT "problems are pages for browsers and JSON for programs"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE LOST = BROWSE(DB, "GET", "/nowhere", "", "")
+        NO FEAR string.hasPrefix(LOST, "HTTP/1.1 404") && SEES(LOST, "<h1>Page not found</h1>") && !SEES(LOST, "Log in") && HEADER_IN(LOST, "Content-Type") == "text/html; charset=utf-8"
+        NO FEAR CALL(DB, "GET", "/nowhere", "", "") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR HEADER_IN(BROWSE(DB, "POST", "/user", "", ""), "Allow") == "GET, HEAD"
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE STALE = BROWSE(DB, "POST", "/tasks", ME, "title=x&_token=wrong")
+        NO FEAR string.hasPrefix(BROWSE(DB, "POST", "/tasks", "{string.split(ME, "\r\n")[0]}\r\n", "title=x&_token=wrong"), "HTTP/1.1 419") && LEADS(STALE) == "303 /tasks"
+        NO FEAR string.hasPrefix(BROWSE(DB, "GET", "/tasks/9", ME, ""), "HTTP/1.1 404") && string.hasPrefix(CALL(DB, "GET", "/tasks/1", ME, ""), "200")
+        LIQUID METAL REPLY = ""
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 6
+            REPLY = SUBMIT(DB, "/login", "/login", "", "email=me%40example.com&password=x")
+            COUNT += 1
+        NO FEAR string.hasPrefix(REPLY, "HTTP/1.1 429") && SEES(REPLY, "Too many attempts") && HEADER_IN(REPLY, "Retry-After") != ""
+
+COME OVER AND FIND OUT "pages run no scripts, sit in no frame and stay in no cache"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        REPEAT TARGET in ["/login", "/register", "/forgot-password", "/reset-password", "/nowhere"]
+            STAY HERE PAGE = BROWSE(DB, "GET", TARGET, "", "")
+            NO FEAR HEADER_IN(PAGE, "Content-Security-Policy") == "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+            NO FEAR HEADER_IN(PAGE, "Cache-Control") == "no-store" && HEADER_IN(PAGE, "X-Content-Type-Options") == "nosniff"
+        NO FEAR SESSIONS(DB) == 4
+        STAY HERE STYLE = BROWSE(DB, "GET", "/app.css", "", "")
+        NO FEAR HEADER_IN(STYLE, "Content-Type") == "text/css; charset=utf-8" && HEADER_IN(STYLE, "Cache-Control") == "max-age=300" && HEADER_IN(STYLE, "Set-Cookie") == ""
+        NO FEAR SESSIONS(DB) == 4
+
+COME OVER AND FIND OUT "a form stands for PUT, PATCH or DELETE only and needs its token"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = JAR_OF(SUBMIT(DB, "/register", "/register", "", SIGN_UP("me@example.com")))
+        NO FEAR LEADS(SUBMIT(DB, "/tasks", "/tasks", ME, "title=x")) == "303 /tasks"
+        NO FEAR string.hasPrefix(BROWSE(DB, "POST", "/tasks/1", ME, "_method=DELETE"), "HTTP/1.1 419")
+        # GET would skip the check of the token.
+        REPEAT WORD in ["GET", "HEAD", "delete", "TRACE"]
+            NO FEAR string.hasPrefix(SUBMIT(DB, "/tasks", "/tasks/1", ME, "_method={WORD}"), "HTTP/1.1 405")
+        NO FEAR SEES(BROWSE(DB, "GET", "/tasks/1?_method=DELETE", ME, ""), "<h1>x</h1>")

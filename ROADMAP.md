@@ -4,10 +4,13 @@ What is left of Laravel, in the order the parts depend on each other.
 
 ## Next
 
-1. **Views:** a Blade-like template compiler with escaping by default.
-2. **Notifications, localisation, broadcasting.**
-3. **Encryption.** Blocked: arnie has no cipher.
-4. **More databases.** Blocked: arnie speaks only SQLite.
+1. **Localisation, notifications, broadcasting.**
+2. **Encryption.** Blocked: arnie has no cipher.
+3. **More databases.** Blocked: arnie speaks only SQLite.
+
+## Left out of views
+
+`@switch`, `@for`, `@while`, `$loop` beyond the index, `@stack` and `@push`, `@class`, `@json`, `@auth` and `@can`, components with slots as `<x-tags>`, `@php`, view composers, and lines of the template in errors that arnie finds in an expression.
 
 ## Left out of the cache
 

@@ -1,0 +1,10 @@
+## The address of a page of the task list. DONE is the filter: 1, 0 or anything else for all.
+TURN IT ON LEARN IT WELL TASKS_URL(DONE: string, NUMBER: int) string
+    LIQUID METAL PARTS: [string] = []
+    WHAT IF THIS IS A DREAM DONE == "0" || DONE == "1"
+        PARTS = ["done={DONE}"]
+    WHAT IF THIS IS A DREAM NUMBER > 1
+        PARTS = list.append(PARTS, "page={NUMBER}")
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 0
+        TAKE IT BACK "/tasks"
+    TAKE IT BACK "/tasks?{string.join(PARTS, "&")}"
