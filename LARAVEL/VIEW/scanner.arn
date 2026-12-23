@@ -1,0 +1,209 @@
+WHAT THE HELL ARE YOU KIND
+    LITERAL
+    ECHO
+    RAW
+    DIRECTIVE
+
+# A piece of a template. TEXT is the literal, the expression or the name of the directive,
+# whose argument is absent when there are no parentheses.
+WHAT'S IN THIS TOKEN
+    KIND: KIND
+    TEXT: string
+    ARGUMENT: string?
+    LINE: int
+
+LEARN IT WELL ARGUMENT_OF(ITEM: TOKEN) string
+    STAY HERE GIVEN = ITEM.ARGUMENT
+    WHAT IF THIS IS A DREAM GIVEN == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK GIVEN
+
+LEARN IT WELL IS_BLANK(ITEM: TOKEN) bool
+    TAKE IT BACK ITEM.KIND == KIND.LITERAL && string.trim(ITEM.TEXT) == ""
+
+LEARN IT WELL IS_AT(DATA: bytes, AT: int, MARK: string) bool
+    STAY HERE WANTED = bytes.encode(MARK)
+    STAY HERE END = AT + bytes.length(WANTED)
+    WHAT IF THIS IS A DREAM END > bytes.length(DATA)
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK bytes.slice(DATA, AT, END) == WANTED
+
+# Only for cuts at ASCII characters, which never split a longer one.
+LEARN IT WELL PIECE(DATA: bytes, FROM: int, TO: int) string
+    STAY HERE TEXT = string.decode(bytes.slice(DATA, FROM, TO))
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK TEXT
+
+LEARN IT WELL LINE_AT(DATA: bytes, AT: int) int
+    TAKE IT BACK list.length(string.split(PIECE(DATA, 0, AT), "\n"))
+
+LEARN IT WELL IS_LETTER(CODE: int) bool
+    TAKE IT BACK CODE >= 65 && CODE <= 90 || CODE >= 97 && CODE <= 122
+
+LEARN IT WELL IS_LETTER_AT(DATA: bytes, AT: int) bool
+    WHAT IF THIS IS A DREAM AT < 0 || AT >= bytes.length(DATA)
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK IS_LETTER(bytes.at(DATA, AT))
+
+# Whether the @ at AT belongs to a word, as in an email address.
+LEARN IT WELL IS_IN_WORD(DATA: bytes, AT: int) bool
+    WHAT IF THIS IS A DREAM AT == 0
+        TAKE IT BACK NEGATIVE
+    STAY HERE CODE = bytes.at(DATA, AT - 1)
+    TAKE IT BACK IS_LETTER(CODE) || CODE >= 48 && CODE <= 57 || CODE == 95
+
+LEARN IT WELL NAME_END(DATA: bytes, FROM: int) int
+    LIQUID METAL AT = FROM
+    REPEAT IS_LETTER_AT(DATA, AT)
+        AT += 1
+    TAKE IT BACK AT
+
+LEARN IT WELL SKIP_SPACES(DATA: bytes, FROM: int) int
+    LIQUID METAL AT = FROM
+    REPEAT IS_AT(DATA, AT, " ")
+        AT += 1
+    TAKE IT BACK AT
+
+# Where MARK next stands outside a string literal.
+LEARN IT WELL CLOSING(DATA: bytes, FROM: int, MARK: string) int?
+    LIQUID METAL AT = FROM
+    LIQUID METAL IS_QUOTED = NEGATIVE
+    REPEAT AT < bytes.length(DATA)
+        WHAT IF THIS IS A DREAM IS_QUOTED && IS_AT(DATA, AT, "\\")
+            AT += 2
+            GO ON
+        WHAT IF THIS IS A DREAM IS_AT(DATA, AT, "\"")
+            IS_QUOTED = !IS_QUOTED
+        WHAT IF THIS IS A DREAM !IS_QUOTED && IS_AT(DATA, AT, MARK)
+            TAKE IT BACK AT
+        AT += 1
+    TAKE IT BACK NO CHANCE
+
+# The parenthesis that closes the one at OPEN.
+LEARN IT WELL PARTNER(DATA: bytes, OPEN: int) int?
+    LIQUID METAL AT = OPEN
+    LIQUID METAL DEPTH = 0
+    LIQUID METAL IS_QUOTED = NEGATIVE
+    REPEAT AT < bytes.length(DATA)
+        WHAT IF THIS IS A DREAM IS_QUOTED && IS_AT(DATA, AT, "\\")
+            AT += 2
+            GO ON
+        WHAT IF THIS IS A DREAM IS_AT(DATA, AT, "\"")
+            IS_QUOTED = !IS_QUOTED
+        WHAT IF THIS IS A DREAM !IS_QUOTED && IS_AT(DATA, AT, "(")
+            DEPTH += 1
+        WHAT IF THIS IS A DREAM !IS_QUOTED && IS_AT(DATA, AT, ")")
+            DEPTH -= 1
+            WHAT IF THIS IS A DREAM DEPTH == 0
+                TAKE IT BACK AT
+        AT += 1
+    TAKE IT BACK NO CHANCE
+
+# Generated code has one statement to a line, so an expression loses its line breaks.
+LEARN IT WELL ONE_LINE(TEXT: string) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT LINE in string.split(TEXT, "\n")
+        STAY HERE WORDS = string.trim(LINE)
+        WHAT IF THIS IS A DREAM WORDS != ""
+            OUT = list.append(OUT, WORDS)
+    TAKE IT BACK string.join(OUT, " ")
+
+# What one construct means: the token it leaves, if any, the literal text to keep instead,
+# and where it ends.
+WHAT'S IN THIS FIND
+    TOKEN: TOKEN?
+    LITERAL: string
+    END: int
+    PROBLEM: string
+
+LEARN IT WELL FAULT(MESSAGE: string) FIND
+    TAKE IT BACK FIND(TOKEN = NO CHANCE, LITERAL = "", END = 0, PROBLEM = MESSAGE)
+
+LEARN IT WELL BRACES(DATA: bytes, AT: int, KIND_OF: KIND, OPEN: string, CLOSE: string) FIND
+    STAY HERE START = AT + string.length(OPEN)
+    STAY HERE END = CLOSING(DATA, START, CLOSE)
+    WHAT IF THIS IS A DREAM END == NO CHANCE
+        TAKE IT BACK FAULT("{OPEN} without {CLOSE}")
+    STAY HERE WORDS = ONE_LINE(PIECE(DATA, START, END))
+    WHAT IF THIS IS A DREAM WORDS == ""
+        TAKE IT BACK FAULT("nothing between {OPEN} and {CLOSE}")
+    TAKE IT BACK FIND(TOKEN = TOKEN(KIND = KIND_OF, TEXT = WORDS, ARGUMENT = NO CHANCE, LINE = LINE_AT(DATA, AT)), LITERAL = "", END = END + string.length(CLOSE), PROBLEM = "")
+
+LEARN IT WELL DIRECTIVE_AT(DATA: bytes, AT: int) FIND
+    STAY HERE END = NAME_END(DATA, AT + 1)
+    STAY HERE NAME = PIECE(DATA, AT + 1, END)
+    STAY HERE LINE = LINE_AT(DATA, AT)
+    WHAT IF THIS IS A DREAM !TAKES_ARGUMENT(NAME)
+        TAKE IT BACK FIND(TOKEN = TOKEN(KIND = KIND.DIRECTIVE, TEXT = NAME, ARGUMENT = NO CHANCE, LINE = LINE), LITERAL = "", END = END, PROBLEM = "")
+    STAY HERE OPEN = SKIP_SPACES(DATA, END)
+    WHAT IF THIS IS A DREAM !IS_AT(DATA, OPEN, "(")
+        TAKE IT BACK FAULT("@{NAME} needs parentheses")
+    STAY HERE CLOSE = PARTNER(DATA, OPEN)
+    WHAT IF THIS IS A DREAM CLOSE == NO CHANCE
+        TAKE IT BACK FAULT("the parenthesis after @{NAME} never closes")
+    STAY HERE ARGUMENT = ONE_LINE(PIECE(DATA, OPEN + 1, CLOSE))
+    WHAT IF THIS IS A DREAM ARGUMENT == ""
+        TAKE IT BACK FAULT("@{NAME} needs something in its parentheses")
+    TAKE IT BACK FIND(TOKEN = TOKEN(KIND = KIND.DIRECTIVE, TEXT = NAME, ARGUMENT = ARGUMENT, LINE = LINE), LITERAL = "", END = CLOSE + 1, PROBLEM = "")
+
+LEARN IT WELL KEPT(DATA: bytes, FROM: int, TO: int) FIND
+    TAKE IT BACK FIND(TOKEN = NO CHANCE, LITERAL = PIECE(DATA, FROM, TO), END = TO, PROBLEM = "")
+
+# What starts at AT, absent when that is ordinary text.
+LEARN IT WELL FOUND_AT(DATA: bytes, AT: int) FIND?
+    WHAT IF THIS IS A DREAM IS_AT(DATA, AT, "\{\{--")
+        LIQUID METAL END = AT + 4
+        REPEAT END < bytes.length(DATA)
+            WHAT IF THIS IS A DREAM IS_AT(DATA, END, "--\}\}")
+                TAKE IT BACK KEPT(DATA, END + 4, END + 4)
+            END += 1
+        TAKE IT BACK FAULT("a comment never ends")
+    WHAT IF THIS IS A DREAM IS_AT(DATA, AT, "\{\{")
+        TAKE IT BACK BRACES(DATA, AT, KIND.ECHO, "\{\{", "\}\}")
+    WHAT IF THIS IS A DREAM IS_AT(DATA, AT, "\{!!")
+        TAKE IT BACK BRACES(DATA, AT, KIND.RAW, "\{!!", "!!\}")
+    WHAT IF THIS IS A DREAM !IS_AT(DATA, AT, "@")
+        TAKE IT BACK NO CHANCE
+    # A second @, or one before braces, asks for the text itself.
+    WHAT IF THIS IS A DREAM IS_AT(DATA, AT, "@@") && IS_LETTER_AT(DATA, AT + 2)
+        TAKE IT BACK KEPT(DATA, AT + 1, NAME_END(DATA, AT + 2))
+    WHAT IF THIS IS A DREAM IS_AT(DATA, AT, "@\{\{") || IS_AT(DATA, AT, "@\{!!")
+        TAKE IT BACK KEPT(DATA, AT + 1, AT + 3)
+    WHAT IF THIS IS A DREAM !IS_LETTER_AT(DATA, AT + 1)
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM !IS_IN_WORD(DATA, AT)
+        TAKE IT BACK DIRECTIVE_AT(DATA, AT)
+    # Blade prints a directive that touches a word without a warning.
+    STAY HERE NAME = PIECE(DATA, AT + 1, NAME_END(DATA, AT + 1))
+    WHAT IF THIS IS A DREAM IS_KNOWN(NAME)
+        TAKE IT BACK FAULT("put a space or \{\{-- --\}\} before @{NAME}, or write @@{NAME} for the text")
+    TAKE IT BACK NO CHANCE
+
+# The tokens of a template, or what is wrong with it. Two literals never follow each other.
+LEARN IT WELL TOKENS_OF(SOURCE: string) ([TOKEN], string)
+    STAY HERE DATA = bytes.encode(SOURCE)
+    LIQUID METAL OUT: [TOKEN] = []
+    LIQUID METAL LITERAL = ""
+    LIQUID METAL START = 0
+    LIQUID METAL AT = 0
+    REPEAT AT < bytes.length(DATA)
+        STAY HERE HIT = FOUND_AT(DATA, AT)
+        WHAT IF THIS IS A DREAM HIT == NO CHANCE
+            AT += 1
+            GO ON
+        WHAT IF THIS IS A DREAM HIT.PROBLEM != ""
+            TAKE IT BACK [], "line {LINE_AT(DATA, AT)}: {HIT.PROBLEM}"
+        LITERAL = "{LITERAL}{PIECE(DATA, START, AT)}{HIT.LITERAL}"
+        STAY HERE ITEM = HIT.TOKEN
+        WHAT IF THIS IS A DREAM ITEM != NO CHANCE
+            WHAT IF THIS IS A DREAM LITERAL != ""
+                OUT = list.append(OUT, TOKEN(KIND = KIND.LITERAL, TEXT = LITERAL, ARGUMENT = NO CHANCE, LINE = ITEM.LINE))
+                LITERAL = ""
+            OUT = list.append(OUT, ITEM)
+        AT = HIT.END
+        START = AT
+    LITERAL = "{LITERAL}{PIECE(DATA, START, bytes.length(DATA))}"
+    WHAT IF THIS IS A DREAM LITERAL != ""
+        OUT = list.append(OUT, TOKEN(KIND = KIND.LITERAL, TEXT = LITERAL, ARGUMENT = NO CHANCE, LINE = LINE_AT(DATA, bytes.length(DATA))))
+    TAKE IT BACK OUT, ""

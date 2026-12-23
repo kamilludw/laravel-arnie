@@ -1,0 +1,202 @@
+## A compiled view. USES are the modules its code needs, FUNCTION is that code.
+TURN IT ON WHAT'S IN THIS COMPILED
+    USES: [string]
+    FUNCTION: string
+
+# TEXT as an arnie string literal.
+LEARN IT WELL QUOTED(TEXT: string) string
+    LIQUID METAL OUT = string.replace(TEXT, "\\", "\\\\")
+    OUT = string.replace(string.replace(OUT, "\"", "\\\""), "\{", "\\\{")
+    OUT = string.replace(string.replace(OUT, "\}", "\\\}"), "\n", "\\n")
+    TAKE IT BACK "\"{string.replace(string.replace(OUT, "\r", "\\r"), "\t", "\\t")}\""
+
+# What stands before the content: @props, @use and @extends. REST are the other tokens.
+WHAT'S IN THIS HEAD
+    PROPS: string
+    USES: [string]
+    PARENT: string
+    REST: [TOKEN]
+
+LEARN IT WELL TRIMMED(TOKENS: [TOKEN]) [TOKEN]
+    STAY HERE FIRST = TOKENS[0]
+    WHAT IF THIS IS A DREAM FIRST.KIND != KIND.LITERAL
+        TAKE IT BACK TOKENS
+    LIQUID METAL OUT = [TOKEN(KIND = KIND.LITERAL, TEXT = string.cutLast(string.trim("{FIRST.TEXT}."), ".")[0], ARGUMENT = NO CHANCE, LINE = FIRST.LINE)]
+    REPEAT ITEM in TOKENS[1..list.length(TOKENS)]
+        OUT = list.append(OUT, ITEM)
+    TAKE IT BACK OUT
+
+LEARN IT WELL HEAD_OF(TOKENS: [TOKEN]) HEAD
+    LIQUID METAL PROPS = ""
+    LIQUID METAL USES: [string] = []
+    LIQUID METAL PARENT = ""
+    LIQUID METAL AT = 0
+    REPEAT AT < list.length(TOKENS)
+        STAY HERE ITEM = TOKENS[AT]
+        AT += 1
+        WHAT IF THIS IS A DREAM IS_BLANK(ITEM)
+            GO ON
+        WHAT IF THIS IS A DREAM ITEM.KIND != KIND.DIRECTIVE || !IS_HEADING(ITEM.TEXT)
+            # Nothing blank before the content, such as <!doctype html>.
+            TAKE IT BACK HEAD(PROPS = PROPS, USES = USES, PARENT = PARENT, REST = TRIMMED(TOKENS[AT - 1..list.length(TOKENS)]))
+        WHAT IF THIS IS A DREAM ITEM.TEXT == "props"
+            PROPS = ARGUMENT_OF(ITEM)
+        WHAT IF THIS IS A DREAM ITEM.TEXT == "use"
+            USES = list.append(USES, ARGUMENT_OF(ITEM))
+        WHAT IF THIS IS A DREAM ITEM.TEXT == "extends"
+            PARENT = ARGUMENT_OF(ITEM)
+    TAKE IT BACK HEAD(PROPS = PROPS, USES = USES, PARENT = PARENT, REST = [])
+
+# The code of the string that a token adds to the page.
+LEARN IT WELL ADDITION(ITEM: TOKEN) string
+    HOW DO I LOOK ITEM.KIND
+        LITERAL
+            TAKE IT BACK QUOTED(ITEM.TEXT)
+        ECHO
+            TAKE IT BACK "VIEW.ESCAPED(\"\{{ITEM.TEXT}\}\")"
+        RAW
+            TAKE IT BACK "VIEW.MARKUP({ITEM.TEXT})"
+        DIRECTIVE
+            WHAT IF THIS IS A DREAM ITEM.TEXT == "csrf"
+                TAKE IT BACK "\"<input type=\\\"hidden\\\" name=\\\"_token\\\" value=\\\"\{VIEW.ESCAPED(CSRF)\}\\\">\""
+            WHAT IF THIS IS A DREAM ITEM.TEXT == "method"
+                TAKE IT BACK QUOTED("<input type=\"hidden\" name=\"_method\" value=\"{ARGUMENT_OF(ITEM)}\">")
+            TAKE IT BACK "VIEW.MARKUP({ARGUMENT_OF(ITEM)})"
+
+# The head of a loop over what stands before the last `as`.
+LEARN IT WELL LOOP(ARGUMENT: string) string
+    STAY HERE HALVES = string.cutLast(ARGUMENT, " as ")
+    TAKE IT BACK "REPEAT {string.replace(HALVES[1], " =>", ",")} in {HALVES[0]}"
+
+# The lines that open a block, each deeper than the one before.
+LEARN IT WELL OPENING_LINES(ITEM: TOKEN) [string]
+    STAY HERE GIVEN = ARGUMENT_OF(ITEM)
+    WHAT IF THIS IS A DREAM ITEM.TEXT == "if"
+        TAKE IT BACK ["WHAT IF THIS IS A DREAM {GIVEN}"]
+    WHAT IF THIS IS A DREAM ITEM.TEXT == "unless"
+        TAKE IT BACK ["WHAT IF THIS IS A DREAM !({GIVEN})"]
+    WHAT IF THIS IS A DREAM ITEM.TEXT == "error"
+        TAKE IT BACK ["REPEAT MESSAGE in VIEW.MESSAGES_FOR(ERRORS, {GIVEN})"]
+    WHAT IF THIS IS A DREAM ITEM.TEXT == "foreach"
+        TAKE IT BACK [LOOP(GIVEN)]
+    TAKE IT BACK ["WHAT IF THIS IS A DREAM list.length({string.cutLast(GIVEN, " as ")[0]}) > 0", LOOP(GIVEN)]
+
+LEARN IT WELL INDENTED(DEPTH: int, TEXT: string) string
+    LIQUID METAL OUT = TEXT
+    LIQUID METAL AT = 0
+    REPEAT AT < DEPTH
+        OUT = "    {OUT}"
+        AT += 1
+    TAKE IT BACK OUT
+
+LEARN IT WELL ADDING(DEPTH: int, PIECES: string, PIECE_CODE: string) string
+    TAKE IT BACK INDENTED(DEPTH, "{PIECES} = list.append({PIECES}, {PIECE_CODE})")
+
+# The statements that collect the content in OUT, and that of each section in a list of
+# its own. Call only on tokens in order.
+LEARN IT WELL STATEMENTS(TOKENS: [TOKEN], IS_CHILD: bool) [string]
+    LIQUID METAL OUT: [string] = []
+    LIQUID METAL AROUND: [int] = []
+    LIQUID METAL PIECES = "OUT"
+    LIQUID METAL DEPTH = 1
+    # arnie allows no empty blocks.
+    LIQUID METAL IS_EMPTY = NEGATIVE
+    REPEAT ITEM in TOKENS
+        WHAT IF THIS IS A DREAM ITEM.KIND != KIND.DIRECTIVE
+            # Only blank text can stand outside the sections of a child.
+            WHAT IF THIS IS A DREAM !IS_CHILD || PIECES != "OUT"
+                OUT = list.append(OUT, ADDING(DEPTH, PIECES, ADDITION(ITEM)))
+                IS_EMPTY = NEGATIVE
+            GO ON
+        STAY HERE NAME = ITEM.TEXT
+        STAY HERE GIVEN = ARGUMENT_OF(ITEM)
+        WHAT IF THIS IS A DREAM NAME == "section"
+            PIECES = "{GIVEN}_PIECES"
+            OUT = list.append(OUT, INDENTED(DEPTH, "LIQUID METAL {PIECES}: [string] = []"))
+            GO ON
+        WHAT IF THIS IS A DREAM NAME == "endsection"
+            OUT = list.append(OUT, INDENTED(DEPTH, "STAY HERE {string.cutLast(PIECES, "_PIECES")[0]} = VIEW.JOINED({PIECES})"))
+            PIECES = "OUT"
+            GO ON
+        WHAT IF THIS IS A DREAM IS_OPENER(NAME)
+            AROUND = list.append(AROUND, DEPTH)
+            REPEAT LINE in OPENING_LINES(ITEM)
+                OUT = list.append(OUT, INDENTED(DEPTH, LINE))
+                DEPTH += 1
+            IS_EMPTY = AFFIRMATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM IS_BRANCH(NAME) || IS_CLOSER(NAME)
+            WHAT IF THIS IS A DREAM IS_EMPTY
+                OUT = list.append(OUT, ADDING(DEPTH, PIECES, "\"\""))
+            IS_EMPTY = IS_BRANCH(NAME)
+            STAY HERE BEFORE = AROUND[list.length(AROUND) - 1]
+            WHAT IF THIS IS A DREAM IS_CLOSER(NAME)
+                DEPTH = BEFORE
+                AROUND = AROUND[0..list.length(AROUND) - 1]
+                GO ON
+            WHAT IF THIS IS A DREAM NAME == "empty"
+                DEPTH = BEFORE + 1
+            OUT = list.append(OUT, INDENTED(DEPTH - 1, "I GUESS NOT"))
+            WHAT IF THIS IS A DREAM NAME == "elseif"
+                OUT = list.append(OUT, INDENTED(DEPTH, "WHAT IF THIS IS A DREAM {GIVEN}"))
+                DEPTH += 1
+            GO ON
+        IS_EMPTY = NEGATIVE
+        WHAT IF THIS IS A DREAM IS_ATTRIBUTE(NAME)
+            OUT = list.append(OUT, INDENTED(DEPTH, "WHAT IF THIS IS A DREAM {GIVEN}"))
+            OUT = list.append(OUT, ADDING(DEPTH + 1, PIECES, QUOTED(NAME)))
+            GO ON
+        OUT = list.append(OUT, ADDING(DEPTH, PIECES, ADDITION(ITEM)))
+    TAKE IT BACK OUT
+
+## Compile the view in the file NAME.blade into a function of that name in capitals, with _
+## for -. Returns no code and the reason when the template is malformed or puts a value
+## where escaping cannot make it safe. arnie checks the expressions when it compiles the
+## result.
+TURN IT ON LEARN IT WELL COMPILE(NAME: string, SOURCE: string) (COMPILED?, string)
+    STAY HERE TOKENS, SCAN_PROBLEM = TOKENS_OF(SOURCE)
+    WHAT IF THIS IS A DREAM SCAN_PROBLEM != ""
+        TAKE IT BACK NO CHANCE, "{NAME}.blade {SCAN_PROBLEM}"
+    STAY HERE TOP = HEAD_OF(TOKENS)
+    STAY HERE IS_CHILD = TOP.PARENT != ""
+    REPEAT PROBLEM in [DISORDER(TOP.REST, IS_CHILD), UNSAFE(TOP.REST)]
+        WHAT IF THIS IS A DREAM PROBLEM != ""
+            TAKE IT BACK NO CHANCE, "{NAME}.blade {PROBLEM}"
+    STAY HERE START = "## The view in {NAME}.blade.\nTURN IT ON LEARN IT WELL {SUPPORT.UPPER(string.replace(NAME, "-", "_"))}({TOP.PROPS}) VIEW.HTML\n"
+    STAY HERE BODY = string.join(STATEMENTS(TOP.REST, IS_CHILD), "\n")
+    WHAT IF THIS IS A DREAM IS_CHILD
+        TAKE IT BACK COMPILED(USES = TOP.USES, FUNCTION = "{START}{BODY}\n    TAKE IT BACK {TOP.PARENT}\n"), ""
+    TAKE IT BACK COMPILED(USES = TOP.USES, FUNCTION = "{START}    LIQUID METAL OUT: [string] = []\n{BODY}\n    TAKE IT BACK VIEW.JOINED(OUT)\n"), ""
+
+## The arnie source of a module that holds these views. It is already formatted.
+TURN IT ON LEARN IT WELL MODULE(VIEWS: [COMPILED]) string
+    LIQUID METAL USES = ["LARAVEL.VIEW"]
+    LIQUID METAL FUNCTIONS: [string] = []
+    REPEAT ITEM in VIEWS
+        FUNCTIONS = list.append(FUNCTIONS, ITEM.FUNCTION)
+        REPEAT NAME in ITEM.USES
+            WHAT IF THIS IS A DREAM !IS_AMONG(NAME, USES)
+                USES = list.append(USES, NAME)
+    TAKE IT BACK "# Generated by `make views`. Change the templates, not this file.\n\nI HAVE DETAILED FILES {string.join(USES, "\n\nI HAVE DETAILED FILES ")}\n\n{string.join(FUNCTIONS, "\n")}"
+
+## Compile every .blade file in DIRECTORY into the source of one module. Returns the
+## reason and no source when a file cannot be read or compiled.
+TURN IT ON DO IT LEARN IT WELL BUILD(DIRECTORY: string) (string?, string)
+    STAY HERE NAMES, ERR = ioDirectory(DIRECTORY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE, "cannot read {DIRECTORY}"
+    LIQUID METAL VIEWS: [COMPILED] = []
+    REPEAT NAME in NAMES
+        WHAT IF THIS IS A DREAM !string.hasSuffix(NAME, ".blade")
+            GO ON
+        STAY HERE DATA, READ_ERR = ioRead("{DIRECTORY}/{NAME}")
+        WHAT IF THIS IS A DREAM READ_ERR != NO CHANCE
+            TAKE IT BACK NO CHANCE, "cannot read {NAME}"
+        STAY HERE SOURCE = string.decode(DATA)
+        WHAT IF THIS IS A DREAM SOURCE == NO CHANCE
+            TAKE IT BACK NO CHANCE, "{NAME} is not UTF-8"
+        STAY HERE VIEW_CODE, PROBLEM = COMPILE(string.cutLast(NAME, ".")[0], SOURCE)
+        WHAT IF THIS IS A DREAM VIEW_CODE == NO CHANCE
+            TAKE IT BACK NO CHANCE, PROBLEM
+        VIEWS = list.append(VIEWS, VIEW_CODE)
+    TAKE IT BACK MODULE(VIEWS), ""

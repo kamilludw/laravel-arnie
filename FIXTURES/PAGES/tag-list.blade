@@ -1,0 +1,3 @@
+@props(TAGS: [string], CHOSEN: string)
+{{-- A comment with {{ braces }} and @directives leaves no trace. --}}
+<ul>@forelse(TAGS as AT => TAG)<li data-n="{{ AT + 1 }}" class="tag @if(TAG == CHOSEN)on @endif"><a href='/tags/{{ string.queryEncode(TAG) }}'>{{ TAG }}</a></li>@empty<li>None</li>@endforelse</ul>

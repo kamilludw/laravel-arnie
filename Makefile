@@ -12,7 +12,11 @@ build/%: %.arn $(SOURCES)
 models:
 	$(ARNIE) run models.arn
 
-.PHONY: all models test $(TESTS)
+# Generate the views from their templates.
+views:
+	$(ARNIE) run views.arn
+
+.PHONY: all models views test $(TESTS)
 test: $(TESTS)
 $(TESTS):
 	@mkdir -p build

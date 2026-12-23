@@ -1,0 +1,223 @@
+# Escaping makes a value safe in text and inside a quoted attribute, and nowhere else. This
+# pass follows the markup and refuses values in other places. Blade leaves that to you.
+WHAT THE HELL ARE YOU WHERE
+    WORDS
+    OPENING
+    TAG
+    EQUALS
+    DOUBLE
+    SINGLE
+    SCRIPT
+    COMMENT
+
+# Where in the markup a template has got to. VALUE is the attribute's text so far, or the
+# last characters that could end a script or comment.
+WHAT'S IN THIS PLACE
+    WHERE: WHERE
+    ELEMENT: string
+    ATTRIBUTE: string
+    VALUE: string
+    PROBLEM: string
+
+LEARN IT WELL AT_PLACE(SPOT: WHERE, ELEMENT: string, ATTRIBUTE: string, VALUE: string) PLACE
+    TAKE IT BACK PLACE(WHERE = SPOT, ELEMENT = ELEMENT, ATTRIBUTE = ATTRIBUTE, VALUE = VALUE, PROBLEM = "")
+
+LEARN IT WELL WRONG(MESSAGE: string) PLACE
+    TAKE IT BACK PLACE(WHERE = WHERE.WORDS, ELEMENT = "", ATTRIBUTE = "", VALUE = "", PROBLEM = MESSAGE)
+
+LEARN IT WELL IS_SPACE(LETTER: string) bool
+    TAKE IT BACK string.trim(LETTER) == ""
+
+LEARN IT WELL AFTER_TAG(ELEMENT: string) PLACE
+    # Browsers do not decode &lt; and the like in the content of these.
+    WHAT IF THIS IS A DREAM IS_AMONG(ELEMENT, ["script", "style", "iframe", "xmp", "noembed", "noframes", "plaintext"])
+        TAKE IT BACK AT_PLACE(WHERE.SCRIPT, ELEMENT, "", "")
+    TAKE IT BACK AT_PLACE(WHERE.WORDS, "", "", "")
+
+LEARN IT WELL IN_OPENING(NOW: PLACE, LETTER: string) PLACE
+    WHAT IF THIS IS A DREAM LETTER == ">" && NOW.ELEMENT != "" && NOW.ELEMENT != "/"
+        TAKE IT BACK AFTER_TAG(NOW.ELEMENT)
+    STAY HERE NAME = "{NOW.ELEMENT}{SUPPORT.LOWER(LETTER)}"
+    WHAT IF THIS IS A DREAM NAME == "!--"
+        TAKE IT BACK AT_PLACE(WHERE.COMMENT, "", "", "--")
+    WHAT IF THIS IS A DREAM NOW.ELEMENT == "" && !IS_LETTER_AT(bytes.encode(LETTER), 0) && LETTER != "/" && LETTER != "!"
+        TAKE IT BACK WRONG("write &lt; for a less-than sign")
+    WHAT IF THIS IS A DREAM IS_SPACE(LETTER) || LETTER == "/" && NOW.ELEMENT != ""
+        TAKE IT BACK AT_PLACE(WHERE.TAG, NOW.ELEMENT, "", "")
+    TAKE IT BACK AT_PLACE(WHERE.OPENING, NAME, "", "")
+
+LEARN IT WELL IN_TAG(NOW: PLACE, LETTER: string) PLACE
+    WHAT IF THIS IS A DREAM LETTER == ">"
+        TAKE IT BACK AFTER_TAG(NOW.ELEMENT)
+    WHAT IF THIS IS A DREAM IS_SPACE(LETTER) || LETTER == "/"
+        TAKE IT BACK AT_PLACE(WHERE.TAG, NOW.ELEMENT, "", "")
+    WHAT IF THIS IS A DREAM LETTER == "=" && NOW.ATTRIBUTE != ""
+        TAKE IT BACK AT_PLACE(WHERE.EQUALS, NOW.ELEMENT, NOW.ATTRIBUTE, "")
+    WHAT IF THIS IS A DREAM IS_AMONG(LETTER, ["=", "\"", "'", "<"])
+        TAKE IT BACK WRONG("write attributes as name=\"value\", without spaces around =")
+    TAKE IT BACK AT_PLACE(WHERE.TAG, NOW.ELEMENT, "{NOW.ATTRIBUTE}{SUPPORT.LOWER(LETTER)}", "")
+
+LEARN IT WELL IN_VALUE(NOW: PLACE, LETTER: string, QUOTE: string) PLACE
+    WHAT IF THIS IS A DREAM LETTER == QUOTE
+        TAKE IT BACK AT_PLACE(WHERE.TAG, NOW.ELEMENT, "", "")
+    TAKE IT BACK AT_PLACE(NOW.WHERE, NOW.ELEMENT, NOW.ATTRIBUTE, "{NOW.VALUE}{LETTER}")
+
+LEARN IT WELL IN_SCRIPT(NOW: PLACE, LETTER: string) PLACE
+    # </scripts does not end a script.
+    WHAT IF THIS IS A DREAM NOW.VALUE == "</{NOW.ELEMENT}" && (IS_SPACE(LETTER) || LETTER == "/" || LETTER == ">")
+        TAKE IT BACK IN_TAG(AT_PLACE(WHERE.TAG, "/{NOW.ELEMENT}", "", ""), LETTER)
+    LIQUID METAL TAIL = ""
+    WHAT IF THIS IS A DREAM LETTER == "<"
+        TAIL = "<"
+    WHAT IF THIS IS A DREAM LETTER != "<" && NOW.VALUE != "" && string.length(NOW.VALUE) < 20
+        TAIL = "{NOW.VALUE}{SUPPORT.LOWER(LETTER)}"
+    TAKE IT BACK AT_PLACE(WHERE.SCRIPT, NOW.ELEMENT, "", TAIL)
+
+LEARN IT WELL IN_COMMENT(NOW: PLACE, LETTER: string) PLACE
+    WHAT IF THIS IS A DREAM LETTER == ">" && NOW.VALUE == "--"
+        TAKE IT BACK AT_PLACE(WHERE.WORDS, "", "", "")
+    WHAT IF THIS IS A DREAM LETTER != "-"
+        TAKE IT BACK AT_PLACE(WHERE.COMMENT, "", "", "")
+    WHAT IF THIS IS A DREAM NOW.VALUE == ""
+        TAKE IT BACK AT_PLACE(WHERE.COMMENT, "", "", "-")
+    TAKE IT BACK AT_PLACE(WHERE.COMMENT, "", "", "--")
+
+LEARN IT WELL STEP(NOW: PLACE, LETTER: string) PLACE
+    HOW DO I LOOK NOW.WHERE
+        WORDS
+            WHAT IF THIS IS A DREAM LETTER == "<"
+                TAKE IT BACK AT_PLACE(WHERE.OPENING, "", "", "")
+            TAKE IT BACK NOW
+        OPENING
+            TAKE IT BACK IN_OPENING(NOW, LETTER)
+        TAG
+            TAKE IT BACK IN_TAG(NOW, LETTER)
+        EQUALS
+            WHAT IF THIS IS A DREAM LETTER == "\""
+                TAKE IT BACK AT_PLACE(WHERE.DOUBLE, NOW.ELEMENT, NOW.ATTRIBUTE, "")
+            WHAT IF THIS IS A DREAM LETTER == "'"
+                TAKE IT BACK AT_PLACE(WHERE.SINGLE, NOW.ELEMENT, NOW.ATTRIBUTE, "")
+            TAKE IT BACK WRONG("the value of {NOW.ATTRIBUTE} needs quotes")
+        DOUBLE
+            TAKE IT BACK IN_VALUE(NOW, LETTER, "\"")
+        SINGLE
+            TAKE IT BACK IN_VALUE(NOW, LETTER, "'")
+        SCRIPT
+            TAKE IT BACK IN_SCRIPT(NOW, LETTER)
+        COMMENT
+            TAKE IT BACK IN_COMMENT(NOW, LETTER)
+
+LEARN IT WELL ADVANCE(BEGIN: PLACE, TEXT: string) PLACE
+    LIQUID METAL NOW = BEGIN
+    REPEAT LETTER in string.split(TEXT, "")
+        NOW = STEP(NOW, LETTER)
+        WHAT IF THIS IS A DREAM NOW.PROBLEM != ""
+            TAKE IT BACK NOW
+    TAKE IT BACK NOW
+
+LEARN IT WELL IS_LINK(ATTRIBUTE: string) bool
+    TAKE IT BACK IS_AMONG(ATTRIBUTE, ["href", "src", "srcset", "action", "formaction", "poster", "data", "cite", "background", "ping", "manifest", "longdesc", "xlink:href"])
+
+# Whether a link that begins like this leads where the template says, whatever follows. The
+# value could otherwise bring its own scheme, such as javascript:, or its own host.
+LEARN IT WELL IS_ANCHORED(TEXT: string) bool
+    STAY HERE START = SUPPORT.LOWER(TEXT)
+    REPEAT SCHEME in ["https://", "http://"]
+        WHAT IF THIS IS A DREAM string.hasPrefix(START, SCHEME)
+            STAY HERE REST = string.cut(START, SCHEME)[1]
+            TAKE IT BACK string.search(REST, "/") != NO CHANCE && !string.hasPrefix(REST, "/")
+    REPEAT PREFIX in ["mailto:", "tel:", "?", "#"]
+        WHAT IF THIS IS A DREAM string.hasPrefix(START, PREFIX)
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK string.length(START) > 1 && string.hasPrefix(START, "/") && !string.hasPrefix(START, "//") && !string.hasPrefix(START, "/\\")
+
+# Whether an expression is one call of VIEW.SAFE_URL and nothing more.
+LEARN IT WELL IS_CHECKED_URL(WORDS: string) bool
+    STAY HERE DATA = bytes.encode(WORDS)
+    STAY HERE CALL = "VIEW.SAFE_URL"
+    WHAT IF THIS IS A DREAM !string.hasPrefix(WORDS, "{CALL}(")
+        TAKE IT BACK NEGATIVE
+    STAY HERE END = PARTNER(DATA, string.length(CALL))
+    WHAT IF THIS IS A DREAM END == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK END == bytes.length(DATA) - 1
+
+# Why the escaped value of WORDS must not stand here, empty when it may.
+LEARN IT WELL BARRED(NOW: PLACE, WORDS: string) string
+    WHAT IF THIS IS A DREAM NOW.WHERE == WHERE.WORDS
+        TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM NOW.WHERE == WHERE.SCRIPT
+        TAKE IT BACK "escaping does not work inside <{NOW.ELEMENT}>. Put the value in a data attribute"
+    WHAT IF THIS IS A DREAM NOW.WHERE == WHERE.COMMENT
+        TAKE IT BACK "a value cannot stand in an HTML comment. Use \{\{-- --\}\}"
+    WHAT IF THIS IS A DREAM NOW.WHERE == WHERE.EQUALS
+        TAKE IT BACK "the value of {NOW.ATTRIBUTE} needs quotes"
+    WHAT IF THIS IS A DREAM NOW.WHERE != WHERE.DOUBLE && NOW.WHERE != WHERE.SINGLE
+        TAKE IT BACK "a value cannot be the name of a tag or attribute"
+    WHAT IF THIS IS A DREAM string.hasPrefix(NOW.ATTRIBUTE, "on") || NOW.ATTRIBUTE == "style" || NOW.ATTRIBUTE == "srcdoc"
+        TAKE IT BACK "escaping does not work in {NOW.ATTRIBUTE}. Put the value in a data attribute"
+    WHAT IF THIS IS A DREAM NOW.ATTRIBUTE == "content" && string.search(SUPPORT.LOWER(NOW.VALUE), "url") != NO CHANCE
+        TAKE IT BACK "a value cannot choose where a page refreshes to"
+    WHAT IF THIS IS A DREAM NOW.VALUE == "" && IS_CHECKED_URL(WORDS)
+        TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM IS_LINK(NOW.ATTRIBUTE) && !IS_ANCHORED(NOW.VALUE)
+        TAKE IT BACK "a link must begin with its own path, such as /tasks/, so the value cannot choose where it leads. Use VIEW.SAFE_URL for a whole URL"
+    TAKE IT BACK ""
+
+# Both ends of a block, and each of its branches, must be in the same place, or what comes
+# after would depend on which branch ran.
+LEARN IT WELL IS_SAME(A: PLACE, B: PLACE) bool
+    TAKE IT BACK A.WHERE == B.WHERE && A.ELEMENT == B.ELEMENT && A.ATTRIBUTE == B.ATTRIBUTE
+
+LEARN IT WELL BLOCK_BARRED(NOW: PLACE) string
+    WHAT IF THIS IS A DREAM NOW.WHERE == WHERE.OPENING || NOW.WHERE == WHERE.EQUALS
+        TAKE IT BACK "a block cannot start in the middle of a tag name or before a quote"
+    WHAT IF THIS IS A DREAM NOW.WHERE == WHERE.DOUBLE || NOW.WHERE == WHERE.SINGLE
+        WHAT IF THIS IS A DREAM IS_LINK(NOW.ATTRIBUTE)
+            TAKE IT BACK BARRED(NOW, "")
+    TAKE IT BACK ""
+
+LEARN IT WELL DIRECTIVE_BARRED(NAME: string, NOW: PLACE) string
+    WHAT IF THIS IS A DREAM IS_ATTRIBUTE(NAME)
+        WHAT IF THIS IS A DREAM NOW.WHERE != WHERE.TAG || NOW.ATTRIBUTE != ""
+            TAKE IT BACK "@{NAME} belongs inside a tag, after a space"
+        TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM IS_AMONG(NAME, ["include", "yield", "csrf", "method", "section", "endsection"]) && NOW.WHERE != WHERE.WORDS
+        TAKE IT BACK "@{NAME} cannot stand inside a tag, script or comment"
+    TAKE IT BACK ""
+
+# The first unsafe place in a template, empty when there is none. Call only on tokens whose
+# blocks are balanced.
+LEARN IT WELL UNSAFE(TOKENS: [TOKEN]) string
+    LIQUID METAL NOW = AT_PLACE(WHERE.WORDS, "", "", "")
+    LIQUID METAL OPEN: [PLACE] = []
+    REPEAT ITEM in TOKENS
+        LIQUID METAL REASON = ""
+        HOW DO I LOOK ITEM.KIND
+            LITERAL
+                NOW = ADVANCE(NOW, ITEM.TEXT)
+                REASON = NOW.PROBLEM
+            ECHO
+                REASON = BARRED(NOW, ITEM.TEXT)
+            RAW
+                WHAT IF THIS IS A DREAM NOW.WHERE != WHERE.WORDS
+                    REASON = "markup cannot stand inside a tag, script or comment"
+            DIRECTIVE
+                REASON = DIRECTIVE_BARRED(ITEM.TEXT, NOW)
+                STAY HERE DEPTH = list.length(OPEN)
+                WHAT IF THIS IS A DREAM IS_BRANCH(ITEM.TEXT) || IS_CLOSER(ITEM.TEXT)
+                    WHAT IF THIS IS A DREAM DEPTH > 0
+                        WHAT IF THIS IS A DREAM !IS_SAME(NOW, OPEN[DEPTH - 1])
+                            REASON = "the markup before @{ITEM.TEXT} must end where the block began, with the same tags and quotes open"
+                        NOW = OPEN[DEPTH - 1]
+                        WHAT IF THIS IS A DREAM IS_CLOSER(ITEM.TEXT)
+                            OPEN = OPEN[0..DEPTH - 1]
+                WHAT IF THIS IS A DREAM IS_OPENER(ITEM.TEXT)
+                    WHAT IF THIS IS A DREAM REASON == ""
+                        REASON = BLOCK_BARRED(NOW)
+                    OPEN = list.append(OPEN, NOW)
+        WHAT IF THIS IS A DREAM REASON != ""
+            TAKE IT BACK "line {ITEM.LINE}: {REASON}"
+    WHAT IF THIS IS A DREAM NOW.WHERE != WHERE.WORDS
+        TAKE IT BACK "the last tag, script or comment never ends"
+    TAKE IT BACK ""

@@ -1,0 +1,19 @@
+@props(TITLE: string, DRAFT: bool, STARS: int, TAGS: [string], NOTE: string?, ERRORS: {string: string}, CSRF: string)
+
+@extends(LAYOUT("{TITLE} post", BODY))
+
+@section(BODY)
+<h1>{{ TITLE }}</h1>
+@if (STARS > 4)great @elseif(STARS > 2)good @elseif(STARS > 0)poor @else unrated @endif
+
+@if(NOTE != NO CHANCE)<p>{{ NOTE }}</p>@else<p>No note.</p>@endif
+
+@include(TAG_LIST(TAGS, "b"))
+<form method="post" action="/posts/{{ STARS }}/{{ TITLE }}">@csrf @method(PUT)
+<input name="title" value="{{ TITLE }}" @disabled(!DRAFT)><input type="checkbox" @checked(DRAFT)>
+@error("title")<b>{{ MESSAGE }}</b>@enderror
+@unless(DRAFT)published @endunless
+
+</form>
+me@example.com @@if @{{ TITLE }} {literal} "quotes" \ back
+@endsection

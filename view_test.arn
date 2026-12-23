@@ -1,0 +1,142 @@
+I HAVE DETAILED FILES FIXTURES.PAGES
+
+I HAVE DETAILED FILES LARAVEL.VIEW
+
+# Why a template does not compile, or "fine".
+LEARN IT WELL VERDICT(SOURCE: string) string
+    STAY HERE RESULT, PROBLEM = VIEW.COMPILE("page", SOURCE)
+    WHAT IF THIS IS A DREAM RESULT == NO CHANCE
+        TAKE IT BACK PROBLEM
+    TAKE IT BACK "fine"
+
+LEARN IT WELL REFUSES(SOURCE: string, REASON: string) bool
+    TAKE IT BACK string.search(VERDICT(SOURCE), REASON) != NO CHANCE
+
+LEARN IT WELL SHOWS(PAGE: VIEW.HTML, TEXT: string) bool
+    TAKE IT BACK string.search(PAGE.TEXT, TEXT) != NO CHANCE
+
+LEARN IT WELL SAMPLE(STARS: int, DRAFT: bool, NOTE: string?) VIEW.HTML
+    TAKE IT BACK PAGES.POST("<i>&\"'", DRAFT, STARS, ["a", "b"], NOTE, {"title": "Too <long>."}, "t\"k")
+
+DO IT LEARN IT WELL IS_CURRENT(DIRECTORY: string) bool
+    STAY HERE SOURCE, _ = VIEW.BUILD(DIRECTORY)
+    STAY HERE DATA, ERR = ioRead("{DIRECTORY}/views.arn")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM SOURCE == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DATA == bytes.encode(SOURCE)
+
+COME OVER AND FIND OUT "the generated views match their templates, or run make views"
+    NO FEAR IS_CURRENT("FIXTURES/PAGES")
+
+COME OVER AND FIND OUT "values are escaped and markup is not"
+    STAY HERE PAGE = SAMPLE(1, NEGATIVE, NO CHANCE)
+    NO FEAR SHOWS(PAGE, "<h1>&lt;i&gt;&amp;&quot;&#39;</h1>")
+    NO FEAR SHOWS(PAGE, "<title>&lt;i&gt;&amp;&quot;&#39; post</title>")
+    NO FEAR SHOWS(PAGE, "value=\"&lt;i&gt;&amp;&quot;&#39;\"")
+    NO FEAR !SHOWS(PAGE, "<i>")
+    NO FEAR VIEW.ESCAPED("&amp;") == "&amp;amp;"
+
+COME OVER AND FIND OUT "a layout surrounds its sections and starts the page"
+    STAY HERE PAGE = SAMPLE(1, NEGATIVE, NO CHANCE)
+    NO FEAR string.hasPrefix(PAGE.TEXT, "<!doctype html>\n<title>")
+    NO FEAR SHOWS(PAGE, "<style>body \{ margin: 0 \}</style>\n<main>\n<h1>") && string.hasSuffix(PAGE.TEXT, "</main>\n")
+
+COME OVER AND FIND OUT "one branch of an if shows"
+    NO FEAR SHOWS(SAMPLE(5, NEGATIVE, NO CHANCE), "great") && !SHOWS(SAMPLE(5, NEGATIVE, NO CHANCE), "good")
+    NO FEAR SHOWS(SAMPLE(3, NEGATIVE, NO CHANCE), "good") && !SHOWS(SAMPLE(3, NEGATIVE, NO CHANCE), "poor")
+    NO FEAR SHOWS(SAMPLE(1, NEGATIVE, NO CHANCE), "poor") && !SHOWS(SAMPLE(1, NEGATIVE, NO CHANCE), "unrated")
+    NO FEAR SHOWS(SAMPLE(0, NEGATIVE, NO CHANCE), "unrated") && !SHOWS(SAMPLE(0, NEGATIVE, NO CHANCE), "poor")
+    NO FEAR SHOWS(SAMPLE(0, NEGATIVE, "Hi"), "<p>Hi</p>") && SHOWS(SAMPLE(0, NEGATIVE, NO CHANCE), "<p>No note.</p>")
+    NO FEAR SHOWS(SAMPLE(0, NEGATIVE, NO CHANCE), "published") && !SHOWS(SAMPLE(0, AFFIRMATIVE, NO CHANCE), "published")
+    NO FEAR PAGES.EMPTY(AFFIRMATIVE).TEXT == "\n" && PAGES.EMPTY(NEGATIVE).TEXT == " no.\n"
+
+COME OVER AND FIND OUT "loops count, and an empty list shows its own part"
+    NO FEAR PAGES.TAG_LIST(["a b", "c"], "c").TEXT == "<ul><li data-n=\"1\" class=\"tag \"><a href='/tags/a%20b'>a b</a></li><li data-n=\"2\" class=\"tag on \"><a href='/tags/c'>c</a></li></ul>\n"
+    NO FEAR PAGES.TAG_LIST([], "").TEXT == "<ul><li>None</li></ul>\n"
+
+COME OVER AND FIND OUT "forms carry their token, method, state and errors"
+    STAY HERE PAGE = SAMPLE(1, NEGATIVE, NO CHANCE)
+    NO FEAR SHOWS(PAGE, "<input type=\"hidden\" name=\"_token\" value=\"t&quot;k\"> <input type=\"hidden\" name=\"_method\" value=\"PUT\">")
+    NO FEAR SHOWS(PAGE, "disabled>") && !SHOWS(PAGE, "checked>")
+    NO FEAR SHOWS(SAMPLE(1, AFFIRMATIVE, NO CHANCE), "checked>") && !SHOWS(SAMPLE(1, AFFIRMATIVE, NO CHANCE), "disabled>")
+    NO FEAR SHOWS(PAGE, "<b>Too &lt;long&gt;.</b>")
+    NO FEAR !SHOWS(PAGES.POST("x", NEGATIVE, 1, [], NO CHANCE, {"other": "no"}, ""), "<b>")
+
+COME OVER AND FIND OUT "text that only looks like a directive stays text"
+    NO FEAR SHOWS(SAMPLE(1, NEGATIVE, NO CHANCE), "me@example.com @if \{\{ TITLE \}\} \{literal\} \"quotes\" \\ back")
+    NO FEAR !SHOWS(PAGES.TAG_LIST([], ""), "comment")
+    NO FEAR VERDICT("a @ b, 5@ and x@y.z") == "fine"
+
+COME OVER AND FIND OUT "quotes and brackets inside an expression do not end it"
+    STAY HERE RESULT, _ = VIEW.COMPILE("a-b", "\{\{ F(\"\}\}\", \")\") \}\}@if(G(\")\") == (1))x @endif")
+    NO FEAR RESULT != NO CHANCE
+    WHAT IF THIS IS A DREAM RESULT != NO CHANCE
+        NO FEAR string.search(RESULT.FUNCTION, "VIEW.ESCAPED(\"\{F(\"\}\}\", \")\")\}\")") != NO CHANCE
+        NO FEAR string.search(RESULT.FUNCTION, "DREAM G(\")\") == (1)\n") != NO CHANCE
+        NO FEAR string.search(RESULT.FUNCTION, " A_B() ") != NO CHANCE
+
+COME OVER AND FIND OUT "a malformed template says what is wrong and where"
+    NO FEAR VERDICT("a\n\{\{ X") == "page.blade line 2: \{\{ without \}\}"
+    NO FEAR VERDICT("\{!! X \}\}") == "page.blade line 1: \{!! without !!\}"
+    NO FEAR REFUSES("\{\{  \}\}", "nothing between") && REFUSES("\{\{-- a", "a comment never ends")
+    NO FEAR REFUSES("\n\n@if(X", "line 3: the parenthesis after @if never closes")
+    NO FEAR REFUSES("@if X", "@if needs parentheses") && REFUSES("@if()", "@if needs something")
+    NO FEAR REFUSES("@fi(X)", "there is no directive @fi") && REFUSES("x@endif", "before @endif")
+    NO FEAR VERDICT("@if(X)a") == "page.blade @if never ends"
+    NO FEAR REFUSES("@endif", "@endif closes nothing") && REFUSES("@if(X)a @endforeach", "@endforeach closes nothing")
+    NO FEAR REFUSES("@else", "@else belongs") && REFUSES("@if(X)a @else b @else c @endif", "@else belongs")
+    NO FEAR REFUSES("@unless(X)a @else b @else c @endunless", "@else belongs")
+    NO FEAR REFUSES("@unless(X)a @elseif(Y)b @endunless", "@elseif belongs") && REFUSES("@if(X)a @else b @elseif(Y)c @endif", "@elseif belongs")
+    NO FEAR REFUSES("@foreach(X as Y)a @empty b @endforeach", "@empty belongs") && REFUSES("@forelse(X as Y)a @endforelse", "needs an @empty")
+    NO FEAR REFUSES("@forelse(X as Y)a @empty b @empty c @endforelse", "@empty belongs")
+    NO FEAR REFUSES("@foreach(X)a @endforeach", "write @foreach(LIST as ITEM)")
+    NO FEAR REFUSES("<form>@method(POST)</form>", "@method takes PUT")
+    NO FEAR REFUSES("a @props(X: int)", "@props must stand before") && REFUSES("a @extends(L(A))", "@extends must stand before")
+
+COME OVER AND FIND OUT "sections hold all the content of a child"
+    NO FEAR VERDICT("@extends(L(A))\n@section(A)x @endsection\n") == "fine"
+    NO FEAR REFUSES("@extends(L(A))\n@section(A)x @endsection\nlost", "all its content in sections")
+    NO FEAR REFUSES("@extends(L(A))\n\{\{ X \}\}", "all its content in sections")
+    NO FEAR REFUSES("@section(A)x", "@section never ends") && REFUSES("@endsection", "@endsection closes nothing")
+    NO FEAR REFUSES("@if(X)@section(A)x @endsection @endif", "cannot stand inside another block")
+    NO FEAR REFUSES("@section(A)@if(X)x @endsection", "@endsection closes nothing")
+
+COME OVER AND FIND OUT "values stay out of places where escaping cannot help"
+    NO FEAR REFUSES("<script>let a = \"\{\{ X \}\}\"</script>", "inside <script>") && REFUSES("<STYLE>\{\{ X \}\}</style>", "inside <style>")
+    NO FEAR REFUSES("<script></scripts>\{\{ X \}\}</script>", "inside <script>")
+    NO FEAR VERDICT("<script>if (a < b) \{ \}</script>\{\{ X \}\}") == "fine"
+    NO FEAR REFUSES("<a onclick=\"f('\{\{ X \}\}')\">", "in onclick") && REFUSES("<a STYLE='\{\{ X \}\}'>", "in style")
+    NO FEAR REFUSES("<input value=\{\{ X \}\}>", "value needs quotes") && REFUSES("<input value=a>", "value needs quotes")
+    NO FEAR REFUSES("<input \{\{ X \}\}>", "name of a tag or attribute") && REFUSES("<\{\{ X \}\}>", "name of a tag or attribute")
+    NO FEAR REFUSES("<!-- \{\{ X \}\} -->", "HTML comment") && VERDICT("<!-- a - b --> \{\{ X \}\}") == "fine"
+    NO FEAR REFUSES("<meta http-equiv=\"refresh\" content=\"0;url=\{\{ X \}\}\">", "refreshes") && VERDICT("<meta content=\"\{\{ X \}\}\">") == "fine"
+    NO FEAR REFUSES("a < b", "write &lt;") && REFUSES("<b", "never ends") && REFUSES("<a title = \"x\">", "without spaces around =")
+
+COME OVER AND FIND OUT "a value cannot choose where a link leads"
+    REPEAT START in ["", "/", "//", "/\\", "https://", "https://a.b", "javascript:", "x"]
+        NO FEAR REFUSES("<a href=\"{START}\{\{ X \}\}\">", "a link must begin")
+    REPEAT START in ["/a", "/a/", "?q=", "#", "https://a.b/", "HTTP://a.b/c?d=", "mailto:"]
+        NO FEAR VERDICT("<a href=\"{START}\{\{ X \}\}\">") == "fine"
+    REPEAT PLACE in ["img src", "form action", "button formaction", "img srcset", "a xlink:href", "a HREF"]
+        NO FEAR REFUSES("<{PLACE}=\"\{\{ X \}\}\">", "a link must begin")
+    NO FEAR VERDICT("<a href=\"\{\{ VIEW.SAFE_URL(X.LINK(1)) \}\}\">") == "fine"
+    NO FEAR REFUSES("<a href=\"\{\{ VIEW.SAFE_URL(X) + Y \}\}\">", "a link must begin")
+    NO FEAR REFUSES("<a href=\"\{\{ VIEW.SAFE_URL(X) == F(Y) \}\}\">", "a link must begin")
+    NO FEAR REFUSES("<a onclick=\"\{\{ VIEW.SAFE_URL(X) \}\}\">", "in onclick")
+    REPEAT URL in ["https://a.b/c", "/tasks", "HTTP://a.b"]
+        NO FEAR VIEW.SAFE_URL(URL) == URL
+    REPEAT URL in ["javascript:alert(1)", " javascript:alert(1)", "data:text/html,x", "tasks", ""]
+        NO FEAR VIEW.SAFE_URL(URL) == "#"
+
+COME OVER AND FIND OUT "markup and forms stand only in text, and blocks keep tags whole"
+    NO FEAR REFUSES("<a title=\"\{!! X !!\}\">", "markup cannot stand") && REFUSES("<a @csrf>", "@csrf cannot stand inside a tag")
+    NO FEAR REFUSES("<a title=\"@yield(X)\">", "@yield cannot stand") && REFUSES("<script>@include(X())</script>", "@include cannot stand")
+    NO FEAR REFUSES("@checked(X)", "@checked belongs inside a tag") && REFUSES("<a title=\"@selected(X)\">", "@selected belongs")
+    NO FEAR REFUSES("@if(X)<b @endif>", "must end where the block began")
+    NO FEAR REFUSES("<a title=\"@if(X)\" @endif\">", "must end where the block began")
+    NO FEAR REFUSES("@if(X)a @else <b @endif>", "must end where the block began")
+    NO FEAR REFUSES("<a href=\"@if(X)/a @endif\">", "a link must begin") && VERDICT("<a href=\"/a/@if(X)b @endif\">") == "fine"
+    NO FEAR REFUSES("<a href=@if(X)\"/a\"@endif>", "before a quote")
+    NO FEAR VERDICT("<a @if(X)title=\"\{\{ X \}\}\" @endif>b</a>") == "fine"

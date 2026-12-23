@@ -1,0 +1,88 @@
+LEARN IT WELL IS_AMONG(WORD: string, WORDS: [string]) bool
+    REPEAT ITEM in WORDS
+        WHAT IF THIS IS A DREAM ITEM == WORD
+            TAKE IT BACK AFFIRMATIVE
+    TAKE IT BACK NEGATIVE
+
+LEARN IT WELL IS_OPENER(NAME: string) bool
+    TAKE IT BACK IS_AMONG(NAME, ["if", "unless", "foreach", "forelse", "error"])
+
+LEARN IT WELL IS_BRANCH(NAME: string) bool
+    TAKE IT BACK IS_AMONG(NAME, ["else", "elseif", "empty"])
+
+LEARN IT WELL IS_CLOSER(NAME: string) bool
+    TAKE IT BACK IS_AMONG(NAME, ["endif", "endunless", "endforeach", "endforelse", "enderror"])
+
+LEARN IT WELL IS_HEADING(NAME: string) bool
+    TAKE IT BACK IS_AMONG(NAME, ["props", "use", "extends"])
+
+LEARN IT WELL IS_ATTRIBUTE(NAME: string) bool
+    TAKE IT BACK IS_AMONG(NAME, ["checked", "selected", "disabled"])
+
+LEARN IT WELL TAKES_ARGUMENT(NAME: string) bool
+    TAKE IT BACK IS_OPENER(NAME) || IS_HEADING(NAME) || IS_ATTRIBUTE(NAME) || IS_AMONG(NAME, ["section", "yield", "include", "elseif", "method"])
+
+LEARN IT WELL IS_KNOWN(NAME: string) bool
+    TAKE IT BACK TAKES_ARGUMENT(NAME) || IS_BRANCH(NAME) || IS_CLOSER(NAME) || IS_AMONG(NAME, ["csrf", "endsection"])
+
+# An open block. HAS_LAST once its @else or @empty has begun.
+WHAT'S IN THIS BLOCK
+    NAME: string
+    HAS_LAST: bool
+
+LEARN IT WELL OUTSIDE() BLOCK
+    TAKE IT BACK BLOCK(NAME = "", HAS_LAST = NEGATIVE)
+
+# Why a directive does not fit into the block AROUND it, empty when it does.
+LEARN IT WELL MISPLACED(ITEM: TOKEN, AROUND: BLOCK) string
+    STAY HERE NAME = ITEM.TEXT
+    WHAT IF THIS IS A DREAM !IS_KNOWN(NAME)
+        TAKE IT BACK "there is no directive @{NAME}. Write @@{NAME} for the text"
+    WHAT IF THIS IS A DREAM IS_HEADING(NAME)
+        TAKE IT BACK "@{NAME} must stand before the content"
+    WHAT IF THIS IS A DREAM NAME == "section" && AROUND.NAME != ""
+        TAKE IT BACK "a @section cannot stand inside another block"
+    WHAT IF THIS IS A DREAM (IS_CLOSER(NAME) || NAME == "endsection") && NAME != "end{AROUND.NAME}"
+        TAKE IT BACK "@{NAME} closes nothing"
+    WHAT IF THIS IS A DREAM NAME == "endforelse" && !AROUND.HAS_LAST
+        TAKE IT BACK "@forelse needs an @empty"
+    WHAT IF THIS IS A DREAM NAME == "else" && (AROUND.HAS_LAST || AROUND.NAME != "if" && AROUND.NAME != "unless")
+        TAKE IT BACK "@else belongs to no @if"
+    WHAT IF THIS IS A DREAM NAME == "elseif" && (AROUND.HAS_LAST || AROUND.NAME != "if")
+        TAKE IT BACK "@elseif belongs to no @if"
+    WHAT IF THIS IS A DREAM NAME == "empty" && (AROUND.HAS_LAST || AROUND.NAME != "forelse")
+        TAKE IT BACK "@empty belongs to no @forelse"
+    WHAT IF THIS IS A DREAM NAME == "method" && !IS_AMONG(ARGUMENT_OF(ITEM), ["PUT", "PATCH", "DELETE"])
+        TAKE IT BACK "@method takes PUT, PATCH or DELETE"
+    WHAT IF THIS IS A DREAM (NAME == "foreach" || NAME == "forelse") && list.length(string.cutLast(ARGUMENT_OF(ITEM), " as ")) == 0
+        TAKE IT BACK "write @{NAME}(LIST as ITEM)"
+    TAKE IT BACK ""
+
+# The first directive that does not fit, empty when all blocks are in order. The content of
+# a view that extends another must be in sections, or it would silently disappear.
+LEARN IT WELL DISORDER(TOKENS: [TOKEN], IS_CHILD: bool) string
+    LIQUID METAL OPEN: [BLOCK] = []
+    REPEAT ITEM in TOKENS
+        STAY HERE DEPTH = list.length(OPEN)
+        LIQUID METAL AROUND = OUTSIDE()
+        WHAT IF THIS IS A DREAM DEPTH > 0
+            AROUND = OPEN[DEPTH - 1]
+        STAY HERE IS_DIRECTIVE = ITEM.KIND == KIND.DIRECTIVE
+        LIQUID METAL REASON = ""
+        WHAT IF THIS IS A DREAM IS_DIRECTIVE
+            REASON = MISPLACED(ITEM, AROUND)
+        WHAT IF THIS IS A DREAM REASON == "" && IS_CHILD && DEPTH == 0 && !IS_BLANK(ITEM) && !(IS_DIRECTIVE && ITEM.TEXT == "section")
+            REASON = "a view that extends another has all its content in sections"
+        WHAT IF THIS IS A DREAM REASON != ""
+            TAKE IT BACK "line {ITEM.LINE}: {REASON}"
+        WHAT IF THIS IS A DREAM !IS_DIRECTIVE
+            GO ON
+        WHAT IF THIS IS A DREAM IS_OPENER(ITEM.TEXT) || ITEM.TEXT == "section"
+            OPEN = list.append(OPEN, BLOCK(NAME = ITEM.TEXT, HAS_LAST = NEGATIVE))
+        WHAT IF THIS IS A DREAM ITEM.TEXT == "else" || ITEM.TEXT == "empty"
+            OPEN = list.append(OPEN[0..DEPTH - 1], BLOCK(NAME = AROUND.NAME, HAS_LAST = AFFIRMATIVE))
+        WHAT IF THIS IS A DREAM IS_CLOSER(ITEM.TEXT) || ITEM.TEXT == "endsection"
+            OPEN = OPEN[0..DEPTH - 1]
+    WHAT IF THIS IS A DREAM list.length(OPEN) > 0
+        TAKE IT BACK "@{OPEN[list.length(OPEN) - 1].NAME} never ends"
+    TAKE IT BACK ""
