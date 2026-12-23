@@ -2,6 +2,8 @@ I HAVE DETAILED FILES LARAVEL.CACHE
 
 I HAVE DETAILED FILES LARAVEL.DATABASE
 
+I HAVE DETAILED FILES LARAVEL.HTTP
+
 I HAVE DETAILED FILES LARAVEL.SCHEMA
 
 I HAVE DETAILED FILES LARAVEL.SUPPORT
@@ -15,35 +17,59 @@ TURN IT ON WHAT'S IN THIS JOB
     WAIT: int
     LIMIT: int
     PAUSES: [int]
+    UNIQUE_KEY: string?
+    CHAIN: string
 
 ## Chainable settings. Times are milliseconds. DELAY postpones the first try. TRIES is how
 ## often the job may run, at least once. BACKOFF lists the pauses after each failed try and
-## the last one repeats.
+## the last one repeats. UNIQUE keeps a second job with the same NAME and KEY off the queue
+## until this one is done or has failed for good. THEN adds a job that is queued once this
+## one, and those added before, are done, in the same transaction that removes the last of
+## them. UNIQUE has no effect on a job given to THEN.
 TURN IT ON TRUST ME SETTINGS
     LEARN IT WELL ON_QUEUE(QUEUE_OF: string) JOB
     LEARN IT WELL DELAY(MILLISECONDS: int) JOB
     LEARN IT WELL TRIES(COUNT: int) JOB
     LEARN IT WELL BACKOFF(MILLISECONDS: [int]) JOB
+    LEARN IT WELL UNIQUE(KEY: string) JOB
+    LEARN IT WELL THEN(ITEM: JOB) JOB
+
+# A job as it waits in the chain of another.
+LEARN IT WELL LINK_OF(ITEM: JOB) string
+    TAKE IT BACK HTTP.OBJECT([HTTP.PAIR("name", HTTP.VALUE.TEXT(ITEM.NAME)), HTTP.PAIR("payload", HTTP.VALUE.TEXT(ITEM.PAYLOAD)), HTTP.PAIR("queue", HTTP.VALUE.TEXT(ITEM.QUEUE_NAME)), HTTP.PAIR("wait", HTTP.VALUE.NUMBER(ITEM.WAIT)), HTTP.PAIR("limit", HTTP.VALUE.NUMBER(ITEM.LIMIT)), HTTP.PAIR("backoff", HTTP.VALUE.TEXT(PAUSES_TEXT(ITEM.PAUSES)))])
+
+# CHAIN holds links with commas between them, empty for none.
+LEARN IT WELL LONGER(CHAIN: string, MORE: string) string
+    WHAT IF THIS IS A DREAM CHAIN == "" || MORE == ""
+        TAKE IT BACK "{CHAIN}{MORE}"
+    TAKE IT BACK "{CHAIN},{MORE}"
 
 YOU ARE JOHN CONNOR SETTINGS for JOB
     LEARN IT WELL ON_QUEUE(QUEUE_OF: string) JOB
-        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = QUEUE_OF, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = self.PAUSES)
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = QUEUE_OF, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = self.PAUSES, UNIQUE_KEY = self.UNIQUE_KEY, CHAIN = self.CHAIN)
 
     LEARN IT WELL DELAY(MILLISECONDS: int) JOB
-        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = MILLISECONDS, LIMIT = self.LIMIT, PAUSES = self.PAUSES)
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = MILLISECONDS, LIMIT = self.LIMIT, PAUSES = self.PAUSES, UNIQUE_KEY = self.UNIQUE_KEY, CHAIN = self.CHAIN)
 
     LEARN IT WELL TRIES(COUNT: int) JOB
         LIQUID METAL LIMIT = COUNT
         WHAT IF THIS IS A DREAM LIMIT < 1
             LIMIT = 1
-        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = LIMIT, PAUSES = self.PAUSES)
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = LIMIT, PAUSES = self.PAUSES, UNIQUE_KEY = self.UNIQUE_KEY, CHAIN = self.CHAIN)
 
     LEARN IT WELL BACKOFF(MILLISECONDS: [int]) JOB
-        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = MILLISECONDS)
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = MILLISECONDS, UNIQUE_KEY = self.UNIQUE_KEY, CHAIN = self.CHAIN)
+
+    LEARN IT WELL UNIQUE(KEY: string) JOB
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = self.PAUSES, UNIQUE_KEY = KEY, CHAIN = self.CHAIN)
+
+    LEARN IT WELL THEN(ITEM: JOB) JOB
+        STAY HERE CHAIN = LONGER(LONGER(self.CHAIN, LINK_OF(ITEM)), ITEM.CHAIN)
+        TAKE IT BACK JOB(NAME = self.NAME, PAYLOAD = self.PAYLOAD, QUEUE_NAME = self.QUEUE_NAME, WAIT = self.WAIT, LIMIT = self.LIMIT, PAUSES = self.PAUSES, UNIQUE_KEY = self.UNIQUE_KEY, CHAIN = CHAIN)
 
 ## A job for the `default` queue that runs once, as soon as possible.
 TURN IT ON LEARN IT WELL NEW(NAME: string, PAYLOAD: string) JOB
-    TAKE IT BACK JOB(NAME = NAME, PAYLOAD = PAYLOAD, QUEUE_NAME = "default", WAIT = 0, LIMIT = 1, PAUSES = [])
+    TAKE IT BACK JOB(NAME = NAME, PAYLOAD = PAYLOAD, QUEUE_NAME = "default", WAIT = 0, LIMIT = 1, PAUSES = [], UNIQUE_KEY = NO CHANCE, CHAIN = "")
 
 LEARN IT WELL SHARED_COLUMNS() [SCHEMA.COLUMN]
     TAKE IT BACK [SCHEMA.ID(), SCHEMA.STRING("queue", 255), SCHEMA.STRING("name", 255), SCHEMA.TEXT("payload"), SCHEMA.INTEGER("attempts"), SCHEMA.INTEGER("max_attempts"), SCHEMA.TEXT("backoff")]
@@ -56,6 +82,19 @@ TURN IT ON LEARN IT WELL JOBS_TABLE() [string]
 ## The statements that create the table for jobs that failed for good.
 TURN IT ON LEARN IT WELL FAILED_TABLE() [string]
     TAKE IT BACK SCHEMA.CREATE("failed_jobs", list.append(list.append(SHARED_COLUMNS(), SCHEMA.TEXT("reason")), SCHEMA.TIMESTAMP("failed_at").INDEX()))
+
+## The statements that let jobs be unique and have chains. Run them after both tables exist.
+TURN IT ON LEARN IT WELL CHAINS_UP() [string]
+    STAY HERE CHAIN = SCHEMA.TEXT("chain").DEFAULT(DATABASE.CELL.TEXT(""))
+    LIQUID METAL OUT = SCHEMA.ADD("jobs", [SCHEMA.TEXT("unique_key").NULLABLE(), CHAIN])
+    OUT = list.append(OUT, SCHEMA.UNIQUE_INDEX("jobs", ["name", "unique_key"]))
+    REPEAT SQL in SCHEMA.ADD("failed_jobs", [CHAIN])
+        OUT = list.append(OUT, SQL)
+    TAKE IT BACK OUT
+
+## The statements that undo CHAINS_UP. Jobs that wait in a chain are lost.
+TURN IT ON LEARN IT WELL CHAINS_DOWN() [string]
+    TAKE IT BACK [SCHEMA.DROP_INDEX("jobs_name_unique_key_unique"), SCHEMA.DROP_COLUMN("jobs", "chain"), SCHEMA.DROP_COLUMN("jobs", "unique_key"), SCHEMA.DROP_COLUMN("failed_jobs", "chain")]
 
 LEARN IT WELL NUMBER_IN(CELL: DATABASE.CELL) int
     HOW DO I LOOK CELL

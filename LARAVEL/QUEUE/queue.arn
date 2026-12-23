@@ -18,29 +18,42 @@ LEARN IT WELL ON(NAME: string) DATABASE.QUERY
 LEARN IT WELL HELD(ID: int, ATTEMPT: int) DATABASE.QUERY
     TAKE IT BACK DATABASE.TABLE("jobs").WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ID)).WHERE("attempts", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ATTEMPT))
 
-## Store a job and return its id. Inside a transaction it only becomes visible to workers
-## when that commits.
-TURN IT ON DO IT LEARN IT WELL PUSH(DB: int, ITEM: JOB, NOW: int) (int, IoError?)
-    STAY HERE ID, ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE("jobs").INSERT([DATABASE.ASSIGN("queue", DATABASE.CELL.TEXT(ITEM.QUEUE_NAME)), DATABASE.ASSIGN("name", DATABASE.CELL.TEXT(ITEM.NAME)), DATABASE.ASSIGN("payload", DATABASE.CELL.TEXT(ITEM.PAYLOAD)), DATABASE.ASSIGN("attempts", DATABASE.CELL.NUMBER(0)), DATABASE.ASSIGN("max_attempts", DATABASE.CELL.NUMBER(ITEM.LIMIT)), DATABASE.ASSIGN("backoff", DATABASE.CELL.TEXT(PAUSES_TEXT(ITEM.PAUSES))), DATABASE.ASSIGN("available_at", DATABASE.CELL.NUMBER(NOW + ITEM.WAIT)), DATABASE.ASSIGN("created_at", DATABASE.CELL.NUMBER(NOW))]))
+LEARN IT WELL TEXT_OR_NIL(TEXT: string?) DATABASE.CELL
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK DATABASE.CELL.NIL
+    TAKE IT BACK DATABASE.CELL.TEXT(TEXT)
+
+## Store a job and return its id, absent when it is UNIQUE and its like is on the queue
+## already, which then stays as it is. Inside a transaction the job only becomes visible to
+## workers when that commits.
+TURN IT ON DO IT LEARN IT WELL PUSH(DB: int, ITEM: JOB, NOW: int) (int?, IoError?)
+    STAY HERE VALUES = [DATABASE.ASSIGN("queue", DATABASE.CELL.TEXT(ITEM.QUEUE_NAME)), DATABASE.ASSIGN("name", DATABASE.CELL.TEXT(ITEM.NAME)), DATABASE.ASSIGN("payload", DATABASE.CELL.TEXT(ITEM.PAYLOAD)), DATABASE.ASSIGN("attempts", DATABASE.CELL.NUMBER(0)), DATABASE.ASSIGN("max_attempts", DATABASE.CELL.NUMBER(ITEM.LIMIT)), DATABASE.ASSIGN("backoff", DATABASE.CELL.TEXT(PAUSES_TEXT(ITEM.PAUSES))), DATABASE.ASSIGN("available_at", DATABASE.CELL.NUMBER(NOW + ITEM.WAIT)), DATABASE.ASSIGN("created_at", DATABASE.CELL.NUMBER(NOW)), DATABASE.ASSIGN("unique_key", TEXT_OR_NIL(ITEM.UNIQUE_KEY)), DATABASE.ASSIGN("chain", DATABASE.CELL.TEXT(ITEM.CHAIN))]
+    STAY HERE INSERT = DATABASE.TABLE("jobs").UPSERT(VALUES, ["name", "unique_key"], [])
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.STATEMENT(SQL = "{INSERT.SQL} returning id", BINDINGS = INSERT.BINDINGS, WIDTH = 1))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
-        TAKE IT BACK 0, ERR
-    TAKE IT BACK ID, NO CHANCE
+        TAKE IT BACK NO CHANCE, ERR
+    WHAT IF THIS IS A DREAM list.length(ROWS) == 0
+        TAKE IT BACK NO CHANCE, NO CHANCE
+    TAKE IT BACK NUMBER_IN(ROWS[0].CELLS[0]), NO CHANCE
 
 # The next job that is due, with the tries it has had so far.
 DO IT LEARN IT WELL NEXT(DB: int, NAME: string, NOW: int) (CLAIMED?, IoError?)
-    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, ON(NAME).WHERE("available_at", DATABASE.OPERATOR.AT_MOST, DATABASE.CELL.NUMBER(NOW)).ORDER_BY("available_at", AFFIRMATIVE).ORDER_BY("id", AFFIRMATIVE).LIMIT(1).SELECT(["id", "attempts", "name", "payload", "max_attempts", "backoff"]))
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, ON(NAME).WHERE("available_at", DATABASE.OPERATOR.AT_MOST, DATABASE.CELL.NUMBER(NOW)).ORDER_BY("available_at", AFFIRMATIVE).ORDER_BY("id", AFFIRMATIVE).LIMIT(1).SELECT(["id", "attempts", "name", "payload", "max_attempts", "backoff", "unique_key", "chain"]))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NO CHANCE, ERR
     WHAT IF THIS IS A DREAM list.length(ROWS) == 0
         TAKE IT BACK NO CHANCE, NO CHANCE
     STAY HERE CELLS = ROWS[0].CELLS
-    STAY HERE FOUND = JOB(NAME = TEXT_IN(CELLS[2]), PAYLOAD = TEXT_IN(CELLS[3]), QUEUE_NAME = NAME, WAIT = 0, LIMIT = NUMBER_IN(CELLS[4]), PAUSES = PAUSES_IN(TEXT_IN(CELLS[5])))
+    LIQUID METAL KEY: string? = NO CHANCE
+    WHAT IF THIS IS A DREAM CELLS[6] != DATABASE.CELL.NIL
+        KEY = TEXT_IN(CELLS[6])
+    STAY HERE FOUND = JOB(NAME = TEXT_IN(CELLS[2]), PAYLOAD = TEXT_IN(CELLS[3]), QUEUE_NAME = NAME, WAIT = 0, LIMIT = NUMBER_IN(CELLS[4]), PAUSES = PAUSES_IN(TEXT_IN(CELLS[5])), UNIQUE_KEY = KEY, CHAIN = TEXT_IN(CELLS[7]))
     TAKE IT BACK CLAIMED(ID = NUMBER_IN(CELLS[0]), ATTEMPT = NUMBER_IN(CELLS[1]), JOB = FOUND), NO CHANCE
 
 # Move a job to the failed ones. Runs inside the caller's transaction. NEGATIVE when
 # another worker holds it.
 DO IT LEARN IT WELL BURY(DB: int, ITEM: CLAIMED, REASON: string, NOW: int) (bool, IoError?)
-    STAY HERE COPY = DATABASE.STATEMENT(SQL = "insert into failed_jobs (queue, name, payload, attempts, max_attempts, backoff, reason, failed_at) select queue, name, payload, attempts, max_attempts, backoff, ?, ? from jobs where id = ? and attempts = ?", BINDINGS = [DATABASE.CELL.TEXT(REASON), DATABASE.CELL.NUMBER(NOW), DATABASE.CELL.NUMBER(ITEM.ID), DATABASE.CELL.NUMBER(ITEM.ATTEMPT)], WIDTH = 0)
+    STAY HERE COPY = DATABASE.STATEMENT(SQL = "insert into failed_jobs (queue, name, payload, attempts, max_attempts, backoff, chain, reason, failed_at) select queue, name, payload, attempts, max_attempts, backoff, chain, ?, ? from jobs where id = ? and attempts = ?", BINDINGS = [DATABASE.CELL.TEXT(REASON), DATABASE.CELL.NUMBER(NOW), DATABASE.CELL.NUMBER(ITEM.ID), DATABASE.CELL.NUMBER(ITEM.ATTEMPT)], WIDTH = 0)
     STAY HERE COPIED, COPY_ERR = DATABASE.AFFECT(DB, COPY)
     WHAT IF THIS IS A DREAM COPY_ERR != NO CHANCE
         TAKE IT BACK NEGATIVE, COPY_ERR
@@ -119,35 +132,69 @@ DO IT LEARN IT WELL CHANGE_HELD(DB: int, CHANGE: DATABASE.STATEMENT) (bool, IoEr
         TAKE IT BACK NEGATIVE, ERR
     TAKE IT BACK COUNT == 1, NO CHANCE
 
-## Record how a claimed job went: remove it, schedule another try or move it to the failed
+# Queue the next job in the chain of a claimed one. Runs inside the caller's transaction and
+# does nothing when another worker holds the job.
+DO IT LEARN IT WELL QUEUE_NEXT(DB: int, ITEM: CLAIMED, NOW: int) IoError?
+    STAY HERE PARTS = "select json_extract('[' || chain || ']', '$[0]') as link, json_remove('[' || chain || ']', '$[0]') as rest from jobs where id = ? and attempts = ? and chain <> ''"
+    STAY HERE SQL = "insert into jobs (queue, name, payload, attempts, max_attempts, backoff, available_at, created_at, chain) select json_extract(link, '$.queue'), json_extract(link, '$.name'), json_extract(link, '$.payload'), 0, json_extract(link, '$.limit'), json_extract(link, '$.backoff'), ? + json_extract(link, '$.wait'), ?, substr(rest, 2, length(rest) - 2) from ({PARTS})"
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, DATABASE.STATEMENT(SQL = SQL, BINDINGS = [DATABASE.CELL.NUMBER(NOW), DATABASE.CELL.NUMBER(NOW), DATABASE.CELL.NUMBER(ITEM.ID), DATABASE.CELL.NUMBER(ITEM.ATTEMPT)], WIDTH = 0))
+    TAKE IT BACK ERR
+
+DO IT LEARN IT WELL REMOVE_AND_QUEUE_NEXT(DB: int, ITEM: CLAIMED, NOW: int) (bool, IoError?)
+    STAY HERE NEXT_ERR = QUEUE_NEXT(DB, ITEM, NOW)
+    WHAT IF THIS IS A DREAM NEXT_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, NEXT_ERR
+    STAY HERE MINE, ERR = CHANGE_HELD(DB, HELD(ITEM.ID, ITEM.ATTEMPT).DELETE())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    TAKE IT BACK MINE, NO CHANCE
+
+# Remove a claimed job that is done and queue the next in its chain, both or neither.
+DO IT LEARN IT WELL COMPLETE(DB: int, ITEM: CLAIMED, NOW: int) (bool, IoError?)
+    STAY HERE BEGIN_ERR = DATABASE.BEGIN(DB)
+    WHAT IF THIS IS A DREAM BEGIN_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, BEGIN_ERR
+    STAY HERE MINE, ERR = REMOVE_AND_QUEUE_NEXT(DB, ITEM, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, DATABASE.FINISH(DB, ERR)
+    STAY HERE COMMIT_ERR = DATABASE.FINISH(DB, NO CHANCE)
+    WHAT IF THIS IS A DREAM COMMIT_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, COMMIT_ERR
+    TAKE IT BACK MINE, NO CHANCE
+
+DO IT LEARN IT WELL TRY_AGAIN(DB: int, ITEM: CLAIMED, REASON: string, NOW: int) (bool, IoError?)
+    STAY HERE LATER = NOW + PAUSE_AFTER(ITEM.ATTEMPT, ITEM.JOB.PAUSES)
+    STAY HERE MINE, ERR = CHANGE_HELD(DB, HELD(ITEM.ID, ITEM.ATTEMPT).UPDATE([DATABASE.ASSIGN("available_at", DATABASE.CELL.NUMBER(LATER))]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    WHAT IF THIS IS A DREAM MINE
+        SUPPORT.REPORT("job will be tried again", DESCRIBED(ITEM, REASON))
+    TAKE IT BACK MINE, NO CHANCE
+
+## Record how a claimed job went: remove it and queue the next of its chain, schedule another try or move it to the failed
 ## jobs. NEGATIVE when the claim had run out and another worker took the job, which then
 ## stays as it is.
 TURN IT ON DO IT LEARN IT WELL SETTLE(DB: int, ITEM: CLAIMED, RESULT: OUTCOME, NOW: int) (bool, IoError?)
-    STAY HERE MINE = HELD(ITEM.ID, ITEM.ATTEMPT)
-    LIQUID METAL CHANGE = MINE.DELETE()
-    LIQUID METAL FATAL: string? = NO CHANCE
-    LIQUID METAL RETRYING = ""
+    LIQUID METAL FATAL = ""
     HOW DO I LOOK RESULT
         DONE
-            FATAL = NO CHANCE
+            STAY HERE REMOVED, DONE_ERR = COMPLETE(DB, ITEM, NOW)
+            WHAT IF THIS IS A DREAM DONE_ERR != NO CHANCE
+                TAKE IT BACK NEGATIVE, DONE_ERR
+            TAKE IT BACK REMOVED, NO CHANCE
         AGAIN(REASON)
-            CHANGE = MINE.UPDATE([DATABASE.ASSIGN("available_at", DATABASE.CELL.NUMBER(NOW + PAUSE_AFTER(ITEM.ATTEMPT, ITEM.JOB.PAUSES)))])
-            RETRYING = REASON
-            WHAT IF THIS IS A DREAM ITEM.ATTEMPT >= ITEM.JOB.LIMIT
-                FATAL = REASON
+            WHAT IF THIS IS A DREAM ITEM.ATTEMPT < ITEM.JOB.LIMIT
+                STAY HERE KEPT, AGAIN_ERR = TRY_AGAIN(DB, ITEM, REASON, NOW)
+                WHAT IF THIS IS A DREAM AGAIN_ERR != NO CHANCE
+                    TAKE IT BACK NEGATIVE, AGAIN_ERR
+                TAKE IT BACK KEPT, NO CHANCE
+            FATAL = REASON
         FAILED(REASON)
             FATAL = REASON
-    WHAT IF THIS IS A DREAM FATAL != NO CHANCE
-        STAY HERE BURIED, FAIL_ERR = FAIL(DB, ITEM, FATAL, NOW)
-        WHAT IF THIS IS A DREAM FAIL_ERR != NO CHANCE
-            TAKE IT BACK NEGATIVE, FAIL_ERR
-        TAKE IT BACK BURIED, NO CHANCE
-    STAY HERE KEPT, ERR = CHANGE_HELD(DB, CHANGE)
+    STAY HERE BURIED, ERR = FAIL(DB, ITEM, FATAL, NOW)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NEGATIVE, ERR
-    WHAT IF THIS IS A DREAM KEPT && RETRYING != ""
-        SUPPORT.REPORT("job will be tried again", DESCRIBED(ITEM, RETRYING))
-    TAKE IT BACK KEPT, NO CHANCE
+    TAKE IT BACK BURIED, NO CHANCE
 
 ## Whether the queue of ITEM still has a job with its name and payload, claimed or not.
 TURN IT ON DO IT LEARN IT WELL IS_WAITING(DB: int, ITEM: JOB) (bool, IoError?)

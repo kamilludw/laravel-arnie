@@ -59,7 +59,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks/1/attachments -F 'file=@README.md
 | `RateLimiter` | `LARAVEL/LIMITER` |
 | `Storage` with a local disk: `put get exists size delete copy move files` | `LARAVEL/STORAGE` |
 | `Mail` with a file and an SMTP mailer: text, HTML, attachments | `LARAVEL/MAIL` |
-| Queues with a database driver: delays, named queues, tries with backoff, failed jobs | `LARAVEL/QUEUE` |
+| Queues with a database driver: delays, named queues, tries with backoff, unique jobs, chains, failed jobs | `LARAVEL/QUEUE` |
 | Scheduler with cron expressions, one server at a time, no overlap | `LARAVEL/SCHEDULE` |
 | Register, login, remember me, email verification, password change and reset, Sanctum-style API tokens with abilities | `LARAVEL/AUTH` |
 | An application: routes, middleware, controllers, a policy, events, jobs, a schedule | `APP`, `tasks.arn` |
@@ -196,6 +196,9 @@ QUEUE.PUSH(DB, QUEUE.NEW("mail.verification", "42").TRIES(5).BACKOFF([10000, 600
 * Each job goes to one worker. When a worker dies, the job runs again after 90 seconds, so a job can run twice and must stand that.
 * A worker that took longer than that cannot remove or repeat the job once another worker has it. Laravel's database driver does not check this.
 * A job that used up its tries moves to `failed_jobs` with the reason. `queue:retry` puts it back with all its tries.
+* `QUEUE.NEW("report", "7").UNIQUE("7")` is not queued while a job with the same name and key waits or runs. `PUSH` then returns no id. The key goes with the job, so no lock can be left behind, and Laravel's `uniqueFor` is not needed.
+* `A.THEN(B).THEN(C)` is a chain. `B` is queued in the same transaction that removes `A`, so none is lost or doubled. When one fails, the rest waits with it in `failed_jobs`, and `queue:retry` resumes the chain.
+* A unique job that failed is no longer unique when it is tried again, and `UNIQUE` has no effect inside a chain.
 * Payloads are readable in the database, so they hold ids and addresses, never tokens. The worker makes the token of a reset link when it sends the mail.
 
 ## Cache locks and tags

@@ -37,7 +37,7 @@ Several recipients, copies, reply-to, display names, images inside HTML, Markdow
 
 ## Left out of queues
 
-Unique jobs, batches, chains, job middleware, other drivers and a time limit for a running job, which arnie cannot enforce.
+Batches, jobs that are unique only until they start, a job for when a chain fails, job middleware, other drivers and a time limit for a running job, which arnie cannot enforce.
 
 ## Left out of the scheduler
 

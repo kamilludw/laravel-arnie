@@ -5,7 +5,7 @@ I HAVE DETAILED FILES LARAVEL.DATABASE
 I HAVE DETAILED FILES LARAVEL.QUEUE
 
 DO IT LEARN IT WELL READY(DB: int) bool
-    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = QUEUE.JOBS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = QUEUE.FAILED_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = CACHE.TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "4", UP = CACHE.TAGS_UP(), DOWN = [])])
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = QUEUE.JOBS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = QUEUE.FAILED_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = CACHE.TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "4", UP = CACHE.TAGS_UP(), DOWN = []), DATABASE.MIGRATION(NAME = "5", UP = QUEUE.CHAINS_UP(), DOWN = QUEUE.CHAINS_DOWN())])
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
@@ -235,3 +235,110 @@ COME OVER AND FIND OUT "worker options are read strictly"
     NO FEAR PLANNED("--queue=a,b --sleep=1 --max-jobs=5 --max-time=60 --stop-when-empty") == "a+b 1000 until empty jobs 5 time 60000"
     REPEAT LINE in ["--sleep", "--sleep=", "--sleep=0", "--sleep=-1", "--sleep=x", "--sleep=99999999999", "--queue=", "--queue=a,", "--max-time=9223372036854775807", "--speed=1", "once"]
         NO FEAR PLANNED(LINE) == "nonsense"
+
+# Whether the job was queued: "yes", "no" because its like is there, or "failed".
+DO IT LEARN IT WELL ACCEPTED(DB: int, ITEM: QUEUE.JOB) string
+    STAY HERE ID, ERR = QUEUE.PUSH(DB, ITEM, 0)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM ID == NO CHANCE
+        TAKE IT BACK "no"
+    TAKE IT BACK "yes"
+
+COME OVER AND FIND OUT "a unique job keeps its like away until it is done or has failed"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ITEM = QUEUE.NEW("a", "1").TRIES(2).UNIQUE("k")
+        NO FEAR ACCEPTED(DB, ITEM) == "yes" && ACCEPTED(DB, ITEM) == "no" && ACCEPTED(DB, QUEUE.NEW("a", "2").ON_QUEUE("other").UNIQUE("k")) == "no"
+        NO FEAR ACCEPTED(DB, QUEUE.NEW("b", "").UNIQUE("k")) == "yes" && ACCEPTED(DB, QUEUE.NEW("a", "").UNIQUE("")) == "yes" && ACCEPTED(DB, QUEUE.NEW("a", "")) == "yes" && ACCEPTED(DB, QUEUE.NEW("a", "")) == "yes"
+        NO FEAR SIZE(DB, "default") == 5 && SIZE(DB, "other") == 0
+        # It counts while a worker has it and while it waits for another try.
+        STAY HERE FIRST = TAKE(DB, DEFAULT(), 0)
+        NO FEAR SHOWN(FIRST) == "a 1 #1" && ACCEPTED(DB, ITEM) == "no" && SETTLED(DB, FIRST, QUEUE.OUTCOME.AGAIN("no"), 0) && ACCEPTED(DB, ITEM) == "no"
+        NO FEAR CLEARED(DB, "default") == 5 && ACCEPTED(DB, ITEM) == "yes"
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 0), QUEUE.OUTCOME.DONE, 0) && ACCEPTED(DB, ITEM) == "yes"
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 0), QUEUE.OUTCOME.FAILED("no"), 0) && ACCEPTED(DB, ITEM) == "yes"
+        # A failed job can come back beside the new one.
+        NO FEAR RETRIED(DB, 1, 0) == 1 && SIZE(DB, "default") == 2
+
+COME OVER AND FIND OUT "a chain queues each job when the one before it is done"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE TAIL = QUEUE.NEW("c", "").ON_QUEUE("other").THEN(QUEUE.NEW("d", "żółw"))
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "1").THEN(QUEUE.NEW("b", "\"]\},\n'\\").DELAY(30).TRIES(2).BACKOFF([7])).THEN(TAIL), 0)
+        NO FEAR SIZE(DB, "default") == 1 && SIZE(DB, "other") == 0
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 0), QUEUE.OUTCOME.DONE, 10)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 39)) == "nothing"
+        STAY HERE SECOND = TAKE(DB, DEFAULT(), 40)
+        NO FEAR SHOWN(SECOND) == "b \"]\},\n'\\ #1" && SETTLED(DB, SECOND, QUEUE.OUTCOME.AGAIN("no"), 40) && SIZE(DB, "other") == 0
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 46)) == "nothing"
+        STAY HERE RETRY = TAKE(DB, DEFAULT(), 47)
+        NO FEAR SHOWN(RETRY) == "b \"]\},\n'\\ #2" && SETTLED(DB, RETRY, QUEUE.OUTCOME.DONE, 50) && SIZE(DB, "default") == 0
+        NO FEAR SETTLED(DB, TAKE(DB, ["other"], 50), QUEUE.OUTCOME.DONE, 60) && SIZE(DB, "other") == 0
+        STAY HERE LAST = TAKE(DB, DEFAULT(), 60)
+        NO FEAR SHOWN(LAST) == "d żółw #1" && SETTLED(DB, LAST, QUEUE.OUTCOME.DONE, 60) && SIZE(DB, "default") == 0 && FAILURES(DB) == ""
+
+COME OVER AND FIND OUT "a failed job stops its chain, and trying it again resumes that"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "").THEN(QUEUE.NEW("b", "")).THEN(QUEUE.NEW("c", "")), 0)
+        NO FEAR SETTLED(DB, TAKE(DB, DEFAULT(), 0), QUEUE.OUTCOME.FAILED("no"), 1) && SIZE(DB, "default") == 0
+        NO FEAR RETRIED(DB, 1, 2) == 1 && SETTLED(DB, TAKE(DB, DEFAULT(), 2), QUEUE.OUTCOME.DONE, 3)
+        # The worker that has the next one dies on its only try.
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 3)) == "b  #1" && SHOWN(TAKE(DB, DEFAULT(), 103)) == "nothing" && SIZE(DB, "default") == 0
+        NO FEAR RETRIED(DB, NO CHANCE, 104) == 1 && SETTLED(DB, TAKE(DB, DEFAULT(), 104), QUEUE.OUTCOME.DONE, 105)
+        NO FEAR SHOWN(TAKE(DB, DEFAULT(), 105)) == "c  #1"
+
+COME OVER AND FIND OUT "a worker that lost a job cannot move its chain on"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "").TRIES(2).THEN(QUEUE.NEW("b", "").ON_QUEUE("other")), 0)
+        STAY HERE SLOW = TAKE(DB, DEFAULT(), 0)
+        STAY HERE FAST = TAKE(DB, DEFAULT(), 100)
+        NO FEAR !SETTLED(DB, SLOW, QUEUE.OUTCOME.DONE, 101) && SIZE(DB, "other") == 0 && SIZE(DB, "default") == 1
+        NO FEAR SETTLED(DB, FAST, QUEUE.OUTCOME.DONE, 102) && !SETTLED(DB, SLOW, QUEUE.OUTCOME.DONE, 103) && SIZE(DB, "other") == 1
+
+COME OVER AND FIND OUT "a job whose next cannot be queued stays, to run again"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        NO FEAR PUSHED(DB, QUEUE.NEW("a", "").THEN(QUEUE.NEW("b", "")), 0)
+        STAY HERE ITEM = TAKE(DB, DEFAULT(), 0)
+        NO FEAR ioSqlExec(DB, "create trigger full before insert on jobs begin select raise(abort, 'full'); end") == NO CHANCE
+        NO FEAR !SETTLED(DB, ITEM, QUEUE.OUTCOME.DONE, 1) && SIZE(DB, "default") == 1
+        NO FEAR ioSqlExec(DB, "drop trigger full") == NO CHANCE && SETTLED(DB, ITEM, QUEUE.OUTCOME.DONE, 1) && SHOWN(TAKE(DB, DEFAULT(), 1)) == "b  #1"
+
+DO IT LEARN IT WELL MIGRATES(DB: int, PLAN: [DATABASE.MIGRATION]) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, PLAN)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+DO IT LEARN IT WELL ROLLS_BACK(DB: int, PLAN: [DATABASE.MIGRATION]) bool
+    STAY HERE _, ERR = DATABASE.ROLLBACK(DB, PLAN)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+COME OVER AND FIND OUT "chains can be undone and the queue still works after that"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        STAY HERE PLAN = [DATABASE.MIGRATION(NAME = "1", UP = QUEUE.JOBS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = QUEUE.FAILED_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = QUEUE.CHAINS_UP(), DOWN = QUEUE.CHAINS_DOWN())]
+        NO FEAR MIGRATES(DB, PLAN[0..2]) && MIGRATES(DB, PLAN) && ROLLS_BACK(DB, PLAN) && MIGRATES(DB, PLAN)
+        NO FEAR ACCEPTED(DB, QUEUE.NEW("a", "").UNIQUE("k")) == "yes" && ACCEPTED(DB, QUEUE.NEW("a", "").UNIQUE("k")) == "no"
