@@ -1,0 +1,8 @@
+I HAVE DETAILED FILES LARAVEL.BLUEPRINT
+
+## The models that model_test.arn exercises.
+TURN IT ON LEARN IT WELL BLOG() [BLUEPRINT.PLAN]
+    STAY HERE AUTHOR = BLUEPRINT.DEFINE("author", "authors", [BLUEPRINT.TEXT("name"), BLUEPRINT.TEXT("email").HIDDEN(), BLUEPRINT.TEXT("nickname").NULLABLE()]).HAS_MANY("posts", "post", "author_id").HAS_ONE("profile", "profile", "author_id")
+    STAY HERE PROFILE = BLUEPRINT.DEFINE("profile", "profiles", [BLUEPRINT.WHOLE("author_id"), BLUEPRINT.TEXT("bio")])
+    STAY HERE POST = BLUEPRINT.DEFINE("post", "posts", [BLUEPRINT.WHOLE("author_id"), BLUEPRINT.WHOLE("editor_id").NULLABLE(), BLUEPRINT.TEXT("title"), BLUEPRINT.CHOICE("state", "draft,live"), BLUEPRINT.CHOICE("mood", "calm,loud").NULLABLE(), BLUEPRINT.FLAG("pinned"), BLUEPRINT.FLAG("checked").NULLABLE(), BLUEPRINT.TIME("published_at").NULLABLE()])
+    TAKE IT BACK [AUTHOR, PROFILE, POST.TIMESTAMPS().SOFT_DELETES().BELONGS_TO("author", "author", "author_id").BELONGS_TO("editor", "author", "editor_id")]

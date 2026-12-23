@@ -1,0 +1,288 @@
+LEARN IT WELL UP(NAME: string) string
+    TAKE IT BACK SUPPORT.UPPER(NAME)
+
+LEARN IT WELL SYSTEM(NAME: string, IS_OPTIONAL: bool) ATTRIBUTE
+    TAKE IT BACK ATTRIBUTE(NAME = NAME, CAST = CAST.TIME, IS_OPTIONAL = IS_OPTIONAL, IS_HIDDEN = NEGATIVE)
+
+# Every column of the table, in the order the generated code reads them.
+LEARN IT WELL COLUMNS_OF(ITEM: PLAN) [ATTRIBUTE]
+    LIQUID METAL OUT = [WHOLE("id")]
+    REPEAT PART in ITEM.ATTRIBUTES
+        OUT = list.append(OUT, PART)
+    WHAT IF THIS IS A DREAM ITEM.IS_DATED
+        OUT = list.append(list.append(OUT, SYSTEM("created_at", NEGATIVE)), SYSTEM("updated_at", NEGATIVE))
+    WHAT IF THIS IS A DREAM ITEM.IS_SOFT
+        OUT = list.append(OUT, SYSTEM("deleted_at", AFFIRMATIVE))
+    TAKE IT BACK OUT
+
+LEARN IT WELL ENUM_NAME(ITEM: PLAN, PART: ATTRIBUTE) string
+    TAKE IT BACK "{UP(ITEM.NAME)}_{UP(PART.NAME)}"
+
+LEARN IT WELL TYPE_OF(ITEM: PLAN, PART: ATTRIBUTE) string
+    LIQUID METAL OUT = ""
+    HOW DO I LOOK PART.CAST
+        WHOLE
+            OUT = "int"
+        WORDS
+            OUT = "string"
+        FLAG
+            OUT = "bool"
+        TIME
+            OUT = "int"
+        CHOICE(_)
+            OUT = ENUM_NAME(ITEM, PART)
+    WHAT IF THIS IS A DREAM PART.IS_OPTIONAL
+        TAKE IT BACK "{OUT}?"
+    TAKE IT BACK OUT
+
+LEARN IT WELL KIND_NAME(PART: ATTRIBUTE) string
+    LIQUID METAL OUT = "WHOLE"
+    HOW DO I LOOK PART.CAST
+        WHOLE
+            OUT = "WHOLE"
+        WORDS
+            OUT = "WORDS"
+        FLAG
+            OUT = "FLAG"
+        TIME
+            OUT = "WHOLE"
+        CHOICE(_)
+            OUT = "WORDS"
+    WHAT IF THIS IS A DREAM PART.IS_OPTIONAL
+        TAKE IT BACK "MODEL.KIND.MAYBE_{OUT}"
+    TAKE IT BACK "MODEL.KIND.{OUT}"
+
+LEARN IT WELL IS_CHOICE(PART: ATTRIBUTE) bool
+    HOW DO I LOOK PART.CAST
+        CHOICE(_)
+            TAKE IT BACK AFFIRMATIVE
+        WHOLE
+            TAKE IT BACK NEGATIVE
+        WORDS
+            TAKE IT BACK NEGATIVE
+        FLAG
+            TAKE IT BACK NEGATIVE
+        TIME
+            TAKE IT BACK NEGATIVE
+
+LEARN IT WELL RECORD(NAME: string, ITEM: PLAN, PARTS: [ATTRIBUTE]) string
+    LIQUID METAL OUT = "TURN IT ON WHAT'S IN THIS {NAME}\n"
+    REPEAT PART in PARTS
+        OUT = "{OUT}    {UP(PART.NAME)}: {TYPE_OF(ITEM, PART)}\n"
+    TAKE IT BACK OUT
+
+# The enum of a choice column with its conversions from and to the stored word.
+LEARN IT WELL CHOICE_CODE(NAME: string, WORDS_OF: string) string
+    LIQUID METAL VARIANTS = ""
+    LIQUID METAL ARMS = ""
+    LIQUID METAL TESTS = ""
+    REPEAT WORD in string.split(WORDS_OF, ",")
+        VARIANTS = "{VARIANTS}    {UP(WORD)}\n"
+        ARMS = "{ARMS}        {UP(WORD)}\n            TAKE IT BACK \"{WORD}\"\n"
+        TESTS = "{TESTS}    WHAT IF THIS IS A DREAM WORD == \"{WORD}\"\n        TAKE IT BACK {NAME}.{UP(WORD)}\n"
+    LIQUID METAL OUT = "## The words allowed in `{SUPPORT.LOWER(NAME)}`.\nTURN IT ON WHAT THE HELL ARE YOU {NAME}\n{VARIANTS}\n"
+    OUT = "{OUT}## The stored word of a {NAME}, absent when it is.\nTURN IT ON LEARN IT WELL {NAME}_WORD(VALUE: {NAME}?) string?\n    WHAT IF THIS IS A DREAM VALUE == NO CHANCE\n        TAKE IT BACK NO CHANCE\n    HOW DO I LOOK VALUE\n{ARMS}\n"
+    TAKE IT BACK "{OUT}## The {NAME} for a word, absent when the word is not allowed.\nTURN IT ON LEARN IT WELL {NAME}_FROM(WORD: string) {NAME}?\n{TESTS}    TAKE IT BACK NO CHANCE\n\n"
+
+LEARN IT WELL CHOICES(ITEM: PLAN) string
+    LIQUID METAL OUT = ""
+    REPEAT PART in ITEM.ATTRIBUTES
+        HOW DO I LOOK PART.CAST
+            CHOICE(WORDS_OF)
+                OUT = "{OUT}{CHOICE_CODE(ENUM_NAME(ITEM, PART), WORDS_OF)}"
+            WHOLE
+                GO ON
+            WORDS
+                GO ON
+            FLAG
+                GO ON
+            TIME
+                GO ON
+    TAKE IT BACK OUT
+
+LEARN IT WELL RECORDS(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    STAY HERE ROW = RECORD(T, ITEM, COLUMNS_OF(ITEM))
+    TAKE IT BACK "## A row of `{ITEM.TABLE}`.\n{ROW}\n## The columns of a {T} that callers choose.\n{RECORD("{T}_VALUES", ITEM, ITEM.ATTRIBUTES)}\n"
+
+LEARN IT WELL SCOPES(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    STAY HERE P = UP(ITEM.TABLE)
+    STAY HERE START = "DATABASE.TABLE(\"{ITEM.TABLE}\")"
+    WHAT IF THIS IS A DREAM !ITEM.IS_SOFT
+        TAKE IT BACK "## Start a query for every {T}.\nTURN IT ON LEARN IT WELL {P}() DATABASE.QUERY\n    TAKE IT BACK {START}\n\n"
+    LIQUID METAL OUT = "## Start a query for every {T} that is not deleted.\nTURN IT ON LEARN IT WELL {P}() DATABASE.QUERY\n    TAKE IT BACK {P}_WITH_DELETED().WHERE(\"{ITEM.TABLE}.deleted_at\", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL)\n\n"
+    OUT = "{OUT}## Start a query for every {T}, deleted or not.\nTURN IT ON LEARN IT WELL {P}_WITH_DELETED() DATABASE.QUERY\n    TAKE IT BACK {START}\n\n"
+    TAKE IT BACK "{OUT}## Start a query for every {T} that is deleted.\nTURN IT ON LEARN IT WELL {P}_ONLY_DELETED() DATABASE.QUERY\n    TAKE IT BACK {P}_WITH_DELETED().WHERE(\"{ITEM.TABLE}.deleted_at\", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.NIL)\n\n"
+
+LEARN IT WELL COLUMN_LIST(ITEM: PLAN) string
+    LIQUID METAL NAMES: [string] = []
+    REPEAT PART in COLUMNS_OF(ITEM)
+        NAMES = list.append(NAMES, "\"{ITEM.TABLE}.{PART.NAME}\"")
+    TAKE IT BACK "## The columns to select for {UP(ITEM.TABLE)}_FROM.\nTURN IT ON LEARN IT WELL {UP(ITEM.NAME)}_COLUMNS() [string]\n    TAKE IT BACK [{string.join(NAMES, ", ")}]\n\n"
+
+# Reads the cell at INDEX. FITS has already checked its type, so the generated checks for
+# absence only satisfy the compiler, except for a word that is not an allowed choice.
+LEARN IT WELL READER(ITEM: PLAN, PART: ATTRIBUTE, INDEX: int) string
+    LIQUID METAL FROM = "NUMBER_IN"
+    HOW DO I LOOK PART.CAST
+        WHOLE
+            FROM = "NUMBER_IN"
+        TIME
+            FROM = "NUMBER_IN"
+        WORDS
+            FROM = "TEXT_IN"
+        FLAG
+            FROM = "FLAG_IN"
+        CHOICE(_)
+            FROM = "TEXT_IN"
+    STAY HERE V = UP(PART.NAME)
+    LIQUID METAL OUT = "    STAY HERE {V}_CELL = MODEL.{FROM}(CELLS[{INDEX}])\n"
+    WHAT IF THIS IS A DREAM IS_CHOICE(PART)
+        OUT = "{OUT}    LIQUID METAL {V}: {ENUM_NAME(ITEM, PART)}? = NO CHANCE\n    WHAT IF THIS IS A DREAM {V}_CELL != NO CHANCE\n        {V} = {ENUM_NAME(ITEM, PART)}_FROM({V}_CELL)\n        WHAT IF THIS IS A DREAM {V} == NO CHANCE\n            TAKE IT BACK NO CHANCE\n"
+        WHAT IF THIS IS A DREAM PART.IS_OPTIONAL
+            TAKE IT BACK OUT
+        TAKE IT BACK "{OUT}    WHAT IF THIS IS A DREAM {V} == NO CHANCE\n        TAKE IT BACK NO CHANCE\n"
+    WHAT IF THIS IS A DREAM PART.IS_OPTIONAL
+        TAKE IT BACK OUT
+    TAKE IT BACK "{OUT}    WHAT IF THIS IS A DREAM {V}_CELL == NO CHANCE\n        TAKE IT BACK NO CHANCE\n"
+
+LEARN IT WELL VALUE_NAME(PART: ATTRIBUTE) string
+    WHAT IF THIS IS A DREAM IS_CHOICE(PART)
+        TAKE IT BACK UP(PART.NAME)
+    TAKE IT BACK "{UP(PART.NAME)}_CELL"
+
+LEARN IT WELL HYDRATION(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    STAY HERE P = UP(ITEM.TABLE)
+    LIQUID METAL KINDS: [string] = []
+    LIQUID METAL READERS = ""
+    LIQUID METAL FIELDS: [string] = []
+    REPEAT INDEX, PART in COLUMNS_OF(ITEM)
+        KINDS = list.append(KINDS, KIND_NAME(PART))
+        READERS = "{READERS}{READER(ITEM, PART, INDEX)}"
+        FIELDS = list.append(FIELDS, "{UP(PART.NAME)} = {VALUE_NAME(PART)}")
+    LIQUID METAL OUT = "LEARN IT WELL {T}_FROM(CELLS: [DATABASE.CELL]) {T}?\n    WHAT IF THIS IS A DREAM !MODEL.FITS(CELLS, [{string.join(KINDS, ", ")}])\n        TAKE IT BACK NO CHANCE\n{READERS}    TAKE IT BACK {T}({string.join(FIELDS, ", ")})\n\n"
+    OUT = "{OUT}## Turn rows selected with {T}_COLUMNS into models. Encoding means the table does not\n## match the definition.\nTURN IT ON LEARN IT WELL {P}_FROM(ROWS: [DATABASE.ROW]) ([{T}], IoError?)\n    LIQUID METAL OUT: [{T}] = []\n    REPEAT ROW in ROWS\n        STAY HERE ITEM = {T}_FROM(ROW.CELLS)\n        WHAT IF THIS IS A DREAM ITEM == NO CHANCE\n            TAKE IT BACK [], IoError.Encoding\n        OUT = list.append(OUT, ITEM)\n    TAKE IT BACK OUT, NO CHANCE\n\n"
+    TAKE IT BACK OUT
+
+LEARN IT WELL READING(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    STAY HERE P = UP(ITEM.TABLE)
+    LIQUID METAL OUT = "## Run a query started with {P}.\nTURN IT ON DO IT LEARN IT WELL GET_{P}(DB: int, QUERY: DATABASE.QUERY) ([{T}], IoError?)\n    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, QUERY.SELECT({T}_COLUMNS()))\n    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK [], ERR\n    STAY HERE OUT, READ_ERR = {P}_FROM(ROWS)\n    WHAT IF THIS IS A DREAM READ_ERR != NO CHANCE\n        TAKE IT BACK [], READ_ERR\n    TAKE IT BACK OUT, NO CHANCE\n\n"
+    OUT = "{OUT}## The first {T} a query finds, absent when there is none.\nTURN IT ON DO IT LEARN IT WELL FIRST_{T}(DB: int, QUERY: DATABASE.QUERY) ({T}?, IoError?)\n    STAY HERE FOUND, ERR = GET_{P}(DB, QUERY.LIMIT(1))\n    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK NO CHANCE, ERR\n    WHAT IF THIS IS A DREAM list.length(FOUND) == 0\n        TAKE IT BACK NO CHANCE, NO CHANCE\n    TAKE IT BACK FOUND[0], NO CHANCE\n\n"
+    TAKE IT BACK "{OUT}## The {T} with an id among those a query allows, absent when there is none.\nTURN IT ON DO IT LEARN IT WELL FIND_{T}(DB: int, QUERY: DATABASE.QUERY, ID: int) ({T}?, IoError?)\n    STAY HERE FOUND, ERR = FIRST_{T}(DB, QUERY.WHERE(\"{ITEM.TABLE}.id\", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ID)))\n    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK NO CHANCE, ERR\n    TAKE IT BACK FOUND, NO CHANCE\n\n"
+
+LEARN IT WELL WRITER(ITEM: PLAN, PART: ATTRIBUTE) string
+    STAY HERE FIELD = "VALUES.{UP(PART.NAME)}"
+    HOW DO I LOOK PART.CAST
+        WHOLE
+            TAKE IT BACK "MODEL.NUMBER_CELL({FIELD})"
+        TIME
+            TAKE IT BACK "MODEL.NUMBER_CELL({FIELD})"
+        WORDS
+            TAKE IT BACK "MODEL.TEXT_CELL({FIELD})"
+        FLAG
+            TAKE IT BACK "MODEL.FLAG_CELL({FIELD})"
+        CHOICE(_)
+            TAKE IT BACK "MODEL.TEXT_CELL({ENUM_NAME(ITEM, PART)}_WORD({FIELD}))"
+
+LEARN IT WELL ASSIGNED(COLUMN: string, VALUE: string) string
+    TAKE IT BACK "DATABASE.ASSIGN(\"{COLUMN}\", {VALUE})"
+
+# The fields of a model built from VALUES, then the given ones.
+LEARN IT WELL COPIED(ITEM: PLAN, SOURCE: string) [string]
+    LIQUID METAL OUT: [string] = []
+    REPEAT PART in ITEM.ATTRIBUTES
+        OUT = list.append(OUT, "{UP(PART.NAME)} = {SOURCE}.{UP(PART.NAME)}")
+    TAKE IT BACK OUT
+
+LEARN IT WELL VALUES_CODE(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    LIQUID METAL PAIRS: [string] = []
+    REPEAT PART in ITEM.ATTRIBUTES
+        PAIRS = list.append(PAIRS, ASSIGNED(PART.NAME, WRITER(ITEM, PART)))
+    STAY HERE OUT = "LEARN IT WELL {T}_ASSIGNMENTS(VALUES: {T}_VALUES) [DATABASE.ASSIGNMENT]\n    TAKE IT BACK [{string.join(PAIRS, ", ")}]\n\n"
+    TAKE IT BACK "{OUT}## The chosen columns of a {T}, to start a change from.\nTURN IT ON LEARN IT WELL VALUES_OF_{T}(ITEM: {T}) {T}_VALUES\n    TAKE IT BACK {T}_VALUES({string.join(COPIED(ITEM, "ITEM"), ", ")})\n\n"
+
+# How to build a model from VALUES with the given id and times.
+LEARN IT WELL BUILT(ITEM: PLAN, ID_OF: string, CREATED: string, DELETED: string) string
+    LIQUID METAL FIELDS = ["ID = {ID_OF}"]
+    REPEAT FIELD in COPIED(ITEM, "VALUES")
+        FIELDS = list.append(FIELDS, FIELD)
+    WHAT IF THIS IS A DREAM ITEM.IS_DATED
+        FIELDS = list.append(list.append(FIELDS, "CREATED_AT = {CREATED}"), "UPDATED_AT = NOW")
+    WHAT IF THIS IS A DREAM ITEM.IS_SOFT
+        FIELDS = list.append(FIELDS, "DELETED_AT = {DELETED}")
+    TAKE IT BACK "{UP(ITEM.NAME)}({string.join(FIELDS, ", ")})"
+
+# Models without timestamps take no clock.
+LEARN IT WELL CLOCK_OF(NEEDED: bool) string
+    WHAT IF THIS IS A DREAM NEEDED
+        TAKE IT BACK ", NOW: int"
+    TAKE IT BACK ""
+
+LEARN IT WELL CREATION(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    LIQUID METAL OUT = "## Insert a {T} and return it.\nTURN IT ON DO IT LEARN IT WELL CREATE_{T}(DB: int, VALUES: {T}_VALUES{CLOCK_OF(ITEM.IS_DATED)}) ({T}?, IoError?)\n"
+    LIQUID METAL SOURCE = "{T}_ASSIGNMENTS(VALUES)"
+    WHAT IF THIS IS A DREAM ITEM.IS_DATED
+        STAY HERE CREATED = ASSIGNED("created_at", "DATABASE.CELL.NUMBER(NOW)")
+        STAY HERE UPDATED = ASSIGNED("updated_at", "DATABASE.CELL.NUMBER(NOW)")
+        SOURCE = "list.append(list.append({SOURCE}, {CREATED}), {UPDATED})"
+    OUT = "{OUT}    STAY HERE ID, ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE(\"{ITEM.TABLE}\").INSERT({SOURCE}))\n"
+    TAKE IT BACK "{OUT}    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK NO CHANCE, ERR\n    TAKE IT BACK {BUILT(ITEM, "ID", "NOW", "NO CHANCE")}, NO CHANCE\n\n"
+
+LEARN IT WELL CHANGING(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    LIQUID METAL OUT = "## Write the columns of ITEM that differ in VALUES and return the changed {T}, absent when\n## the row is gone. Without a difference nothing is written.\nTURN IT ON DO IT LEARN IT WELL UPDATE_{T}(DB: int, ITEM: {T}, VALUES: {T}_VALUES{CLOCK_OF(ITEM.IS_DATED)}) ({T}?, IoError?)\n"
+    OUT = "{OUT}    STAY HERE CHANGES = MODEL.DIRTY({T}_ASSIGNMENTS(VALUES_OF_{T}(ITEM)), {T}_ASSIGNMENTS(VALUES))\n    WHAT IF THIS IS A DREAM list.length(CHANGES) == 0\n        TAKE IT BACK ITEM, NO CHANCE\n"
+    LIQUID METAL SOURCE = "CHANGES"
+    WHAT IF THIS IS A DREAM ITEM.IS_DATED
+        SOURCE = "list.append(CHANGES, {ASSIGNED("updated_at", "DATABASE.CELL.NUMBER(NOW)")})"
+    OUT = "{OUT}    STAY HERE COUNT, ERR = DATABASE.AFFECT(DB, {ROW_OF(ITEM)}.UPDATE({SOURCE}))\n    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK NO CHANCE, ERR\n    WHAT IF THIS IS A DREAM COUNT == 0\n        TAKE IT BACK NO CHANCE, NO CHANCE\n"
+    TAKE IT BACK "{OUT}    TAKE IT BACK {BUILT(ITEM, "ITEM.ID", "ITEM.CREATED_AT", "ITEM.DELETED_AT")}, NO CHANCE\n\n"
+
+LEARN IT WELL ROW_OF(ITEM: PLAN) string
+    TAKE IT BACK "DATABASE.TABLE(\"{ITEM.TABLE}\").WHERE(\"id\", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ITEM.ID))"
+
+# A function that writes one row and returns whether there was one to write.
+LEARN IT WELL ROW_WRITE(HEAD: string, STATEMENT_OF: string) string
+    TAKE IT BACK "{HEAD} (bool, IoError?)\n    STAY HERE COUNT, ERR = DATABASE.AFFECT(DB, {STATEMENT_OF})\n    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK NEGATIVE, ERR\n    TAKE IT BACK COUNT == 1, NO CHANCE\n\n"
+
+LEARN IT WELL REMOVAL(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    STAY HERE START = "TURN IT ON DO IT LEARN IT WELL"
+    WHAT IF THIS IS A DREAM !ITEM.IS_SOFT
+        TAKE IT BACK ROW_WRITE("## Delete the row of a {T}. Returns whether it was still there.\n{START} DELETE_{T}(DB: int, ITEM: {T})", "{ROW_OF(ITEM)}.DELETE()")
+    LIQUID METAL TOUCH = ""
+    WHAT IF THIS IS A DREAM ITEM.IS_DATED
+        TOUCH = ", {ASSIGNED("updated_at", "DATABASE.CELL.NUMBER(NOW)")}"
+    STAY HERE MARK = ASSIGNED("deleted_at", "DATABASE.CELL.NUMBER(NOW)")
+    STAY HERE CLEAR = ASSIGNED("deleted_at", "DATABASE.CELL.NIL")
+    STAY HERE SOFT = ROW_WRITE("## Mark a {T} as deleted. Returns whether it was not yet.\n{START} DELETE_{T}(DB: int, ITEM: {T}, NOW: int)", "{ROW_OF(ITEM)}.WHERE(\"deleted_at\", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL).UPDATE([{MARK}{TOUCH}])")
+    STAY HERE BACK = ROW_WRITE("## Bring a deleted {T} back. Returns whether it was deleted.\n{START} RESTORE_{T}(DB: int, ITEM: {T}{CLOCK_OF(ITEM.IS_DATED)})", "{ROW_OF(ITEM)}.WHERE(\"deleted_at\", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.NIL).UPDATE([{CLEAR}{TOUCH}])")
+    STAY HERE HARD = ROW_WRITE("## Remove the row of a {T} for good. Returns whether it was still there.\n{START} FORCE_DELETE_{T}(DB: int, ITEM: {T})", "{ROW_OF(ITEM)}.DELETE()")
+    TAKE IT BACK "{SOFT}{BACK}{HARD}"
+
+LEARN IT WELL JSON_VALUE(ITEM: PLAN, PART: ATTRIBUTE) string
+    STAY HERE FIELD = "ITEM.{UP(PART.NAME)}"
+    HOW DO I LOOK PART.CAST
+        WHOLE
+            TAKE IT BACK "MODEL.NUMBER_JSON({FIELD})"
+        TIME
+            TAKE IT BACK "MODEL.TIME_JSON({FIELD})"
+        WORDS
+            TAKE IT BACK "MODEL.TEXT_JSON({FIELD})"
+        FLAG
+            TAKE IT BACK "MODEL.FLAG_JSON({FIELD})"
+        CHOICE(_)
+            TAKE IT BACK "MODEL.TEXT_JSON({ENUM_NAME(ITEM, PART)}_WORD({FIELD}))"
+
+LEARN IT WELL JSON_CODE(ITEM: PLAN) string
+    STAY HERE T = UP(ITEM.NAME)
+    LIQUID METAL PAIRS: [string] = []
+    REPEAT PART in COLUMNS_OF(ITEM)
+        WHAT IF THIS IS A DREAM !PART.IS_HIDDEN
+            PAIRS = list.append(PAIRS, "HTTP.PAIR(\"{PART.NAME}\", {JSON_VALUE(ITEM, PART)})")
+    TAKE IT BACK "## Encode a {T} as a JSON object without its hidden columns.\nTURN IT ON LEARN IT WELL {T}_JSON(ITEM: {T}) string\n    TAKE IT BACK HTTP.OBJECT([{string.join(PAIRS, ", ")}])\n\n"

@@ -1,0 +1,76 @@
+LEARN IT WELL TABLE_OF(PLANS: [PLAN], NAME: string) string
+    REPEAT ITEM in PLANS
+        WHAT IF THIS IS A DREAM ITEM.NAME == NAME
+            TAKE IT BACK ITEM.TABLE
+    TAKE IT BACK ""
+
+LEARN IT WELL IS_OPTIONAL_KEY(ITEM: PLAN, KEY: string) bool
+    REPEAT PART in ITEM.ATTRIBUTES
+        WHAT IF THIS IS A DREAM PART.NAME == KEY
+            TAKE IT BACK PART.IS_OPTIONAL
+    TAKE IT BACK NEGATIVE
+
+LEARN IT WELL PAIR_RECORD(OWNER: string, LINK_OF: RELATION, TYPE: string, NOTE: string) string
+    STAY HERE T = UP(OWNER)
+    TAKE IT BACK "## A {T} with its {LINK_OF.NAME}{NOTE}.\nTURN IT ON WHAT'S IN THIS {T}_WITH_{UP(LINK_OF.NAME)}\n    {T}: {T}\n    {UP(LINK_OF.NAME)}: {TYPE}\n\n"
+
+# Load the rows that ITEMS refer to with one query, instead of one query for each.
+LEARN IT WELL PARENT_CODE(PLANS: [PLAN], ITEM: PLAN, LINK_OF: RELATION) string
+    STAY HERE T = UP(ITEM.NAME)
+    STAY HERE P = UP(ITEM.TABLE)
+    STAY HERE R = UP(LINK_OF.NAME)
+    STAY HERE OTHER = UP(LINK_OF.MODEL)
+    STAY HERE OTHERS = TABLE_OF(PLANS, LINK_OF.MODEL)
+    STAY HERE PAIR_NAME = "{T}_WITH_{R}"
+    LIQUID METAL OUT = PAIR_RECORD(ITEM.NAME, LINK_OF, "{OTHER}?", ", absent when it has none or that is deleted")
+    OUT = "{OUT}## Load the {LINK_OF.NAME} of every {T} with one query.\nTURN IT ON DO IT LEARN IT WELL {P}_WITH_{R}(DB: int, ITEMS: [{T}]) ([{PAIR_NAME}], IoError?)\n    LIQUID METAL KEYS: [DATABASE.CELL] = []\n    REPEAT ITEM in ITEMS\n        KEYS = list.append(KEYS, MODEL.NUMBER_CELL(ITEM.{UP(LINK_OF.KEY)}))\n"
+    OUT = "{OUT}    STAY HERE FOUND, ERR = GET_{UP(OTHERS)}(DB, {UP(OTHERS)}().MATCHING(DATABASE.AMONG(\"{OTHERS}.id\", KEYS)))\n    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK [], ERR\n    LIQUID METAL PLACES: \{string: int\} = \{\}\n    REPEAT INDEX, PARENT in FOUND\n        PLACES = map.put(PLACES, string.fromInt(PARENT.ID), INDEX)\n"
+    OUT = "{OUT}    LIQUID METAL OUT: [{PAIR_NAME}] = []\n    REPEAT ITEM in ITEMS\n        LIQUID METAL MATCHED: {OTHER}? = NO CHANCE\n        STAY HERE KEY = ITEM.{UP(LINK_OF.KEY)}\n"
+    LIQUID METAL PAD = ""
+    WHAT IF THIS IS A DREAM IS_OPTIONAL_KEY(ITEM, LINK_OF.KEY)
+        OUT = "{OUT}        WHAT IF THIS IS A DREAM KEY != NO CHANCE\n"
+        PAD = "    "
+    OUT = "{OUT}{PAD}        STAY HERE PLACE = PLACES[string.fromInt(KEY)]\n{PAD}        WHAT IF THIS IS A DREAM PLACE != NO CHANCE\n{PAD}            MATCHED = FOUND[PLACE]\n"
+    TAKE IT BACK "{OUT}        OUT = list.append(OUT, {PAIR_NAME}({T} = ITEM, {R} = MATCHED))\n    TAKE IT BACK OUT, NO CHANCE\n\n"
+
+# Load the rows that refer to ITEMS with one query. Takes the query so that callers can
+# order or narrow it.
+LEARN IT WELL CHILD_CODE(PLANS: [PLAN], ITEM: PLAN, LINK_OF: RELATION) string
+    STAY HERE T = UP(ITEM.NAME)
+    STAY HERE P = UP(ITEM.TABLE)
+    STAY HERE R = UP(LINK_OF.NAME)
+    STAY HERE OTHER = UP(LINK_OF.MODEL)
+    STAY HERE OTHERS = TABLE_OF(PLANS, LINK_OF.MODEL)
+    STAY HERE PAIR_NAME = "{T}_WITH_{R}"
+    STAY HERE SINGLE = LINK_OF.LINK == LINK.HAS_ONE
+    LIQUID METAL TYPE = "[{OTHER}]"
+    LIQUID METAL EMPTY = "LIQUID METAL MINE: [{OTHER}] = []"
+    LIQUID METAL TAKE = "MINE = list.append(MINE, CHILD)"
+    LIQUID METAL NOTE = ""
+    LIQUID METAL HINT = "a query started\n## with {UP(OTHERS)}. A limit counts over all of them"
+    WHAT IF THIS IS A DREAM SINGLE
+        TYPE = "{OTHER}?"
+        EMPTY = "LIQUID METAL MINE: {OTHER}? = NO CHANCE"
+        TAKE = "MINE = CHILD"
+        NOTE = ", absent when it has none"
+        HINT = "a query started\n## with {UP(OTHERS)}. Of several the last one counts"
+    LIQUID METAL OUT = PAIR_RECORD(ITEM.NAME, LINK_OF, TYPE, NOTE)
+    OUT = "{OUT}## Load the {LINK_OF.NAME} of every {T} with one query. QUERY is {HINT}.\nTURN IT ON DO IT LEARN IT WELL {P}_WITH_{R}(DB: int, ITEMS: [{T}], QUERY: DATABASE.QUERY) ([{PAIR_NAME}], IoError?)\n    LIQUID METAL KEYS: [DATABASE.CELL] = []\n    REPEAT ITEM in ITEMS\n        KEYS = list.append(KEYS, DATABASE.CELL.NUMBER(ITEM.ID))\n"
+    OUT = "{OUT}    STAY HERE FOUND, ERR = GET_{UP(OTHERS)}(DB, QUERY.MATCHING(DATABASE.AMONG(\"{OTHERS}.{LINK_OF.KEY}\", KEYS)))\n    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n        TAKE IT BACK [], ERR\n    LIQUID METAL OUT: [{PAIR_NAME}] = []\n    REPEAT ITEM in ITEMS\n        {EMPTY}\n        REPEAT CHILD in FOUND\n            WHAT IF THIS IS A DREAM MODEL.NUMBER_CELL(CHILD.{UP(LINK_OF.KEY)}) == DATABASE.CELL.NUMBER(ITEM.ID)\n                {TAKE}\n"
+    TAKE IT BACK "{OUT}        OUT = list.append(OUT, {PAIR_NAME}({T} = ITEM, {R} = MINE))\n    TAKE IT BACK OUT, NO CHANCE\n\n"
+
+LEARN IT WELL RELATIONS_CODE(PLANS: [PLAN], ITEM: PLAN) string
+    LIQUID METAL OUT = ""
+    REPEAT LINK_OF in ITEM.RELATIONS
+        WHAT IF THIS IS A DREAM LINK_OF.LINK == LINK.BELONGS_TO
+            OUT = "{OUT}{PARENT_CODE(PLANS, ITEM, LINK_OF)}"
+        I GUESS NOT
+            OUT = "{OUT}{CHILD_CODE(PLANS, ITEM, LINK_OF)}"
+    TAKE IT BACK OUT
+
+## The arnie source of a module holding these models. It is already formatted.
+TURN IT ON LEARN IT WELL GENERATE(PLANS: [PLAN]) string
+    LIQUID METAL OUT = "# Generated by `make models`. Change the definitions, not this file.\n\nI HAVE DETAILED FILES LARAVEL.DATABASE\n\nI HAVE DETAILED FILES LARAVEL.HTTP\n\nI HAVE DETAILED FILES LARAVEL.MODEL\n\n"
+    REPEAT ITEM in PLANS
+        OUT = "{OUT}{CHOICES(ITEM)}{RECORDS(ITEM)}{SCOPES(ITEM)}{COLUMN_LIST(ITEM)}{HYDRATION(ITEM)}{READING(ITEM)}{VALUES_CODE(ITEM)}{CREATION(ITEM)}{CHANGING(ITEM)}{REMOVAL(ITEM)}{JSON_CODE(ITEM)}{RELATIONS_CODE(PLANS, ITEM)}"
+    TAKE IT BACK "{string.trim(OUT)}\n"

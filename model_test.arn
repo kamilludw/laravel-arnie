@@ -1,0 +1,240 @@
+I HAVE DETAILED FILES FIXTURES.BLOG
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.SCHEMA
+
+LEARN IT WELL TABLES() [string]
+    LIQUID METAL OUT = SCHEMA.CREATE("authors", [SCHEMA.ID(), SCHEMA.TEXT("name"), SCHEMA.TEXT("email"), SCHEMA.TEXT("nickname").NULLABLE()])
+    REPEAT SQL in SCHEMA.CREATE("profiles", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("author_id", "authors"), SCHEMA.TEXT("bio")])
+        OUT = list.append(OUT, SQL)
+    REPEAT SQL in SCHEMA.CREATE("posts", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("author_id", "authors"), SCHEMA.FOREIGN_ID("editor_id", "authors").NULLABLE(), SCHEMA.TEXT("title"), SCHEMA.TEXT("state"), SCHEMA.TEXT("mood").NULLABLE(), SCHEMA.INTEGER("pinned"), SCHEMA.INTEGER("checked").NULLABLE(), SCHEMA.TIMESTAMP("published_at").NULLABLE(), SCHEMA.TIMESTAMP("created_at"), SCHEMA.TIMESTAMP("updated_at"), SCHEMA.TIMESTAMP("deleted_at").NULLABLE()])
+        OUT = list.append(OUT, SQL)
+    TAKE IT BACK OUT
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = TABLES(), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    REPEAT NAME in ["ann", "bob", "cy"]
+        STAY HERE ITEM, MAKE_ERR = BLOG.CREATE_AUTHOR(DB, BLOG.AUTHOR_VALUES(NAME = NAME, EMAIL = "{NAME}@example.com", NICKNAME = NO CHANCE))
+        WHAT IF THIS IS A DREAM MAKE_ERR != NO CHANCE
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL DRAFT(AUTHOR_ID: int, EDITOR_ID: int?, TITLE: string) BLOG.POST_VALUES
+    TAKE IT BACK BLOG.POST_VALUES(AUTHOR_ID = AUTHOR_ID, EDITOR_ID = EDITOR_ID, TITLE = TITLE, STATE = BLOG.POST_STATE.DRAFT, MOOD = NO CHANCE, PINNED = NEGATIVE, CHECKED = NO CHANCE, PUBLISHED_AT = NO CHANCE)
+
+LEARN IT WELL SHOWN(ITEM: BLOG.POST?) string
+    WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+        TAKE IT BACK "nothing"
+    TAKE IT BACK BLOG.POST_JSON(ITEM)
+
+DO IT LEARN IT WELL MADE(DB: int, VALUES: BLOG.POST_VALUES, NOW: int) string
+    STAY HERE ITEM, ERR = BLOG.CREATE_POST(DB, VALUES, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK SHOWN(ITEM)
+
+DO IT LEARN IT WELL FOUND(DB: int, QUERY: DATABASE.QUERY, ID: int) string
+    STAY HERE ITEM, ERR = BLOG.FIND_POST(DB, QUERY, ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK SHOWN(ITEM)
+
+# Reads post 1, whether deleted or not, and hands it to one of the writing functions.
+DO IT LEARN IT WELL ON_FIRST(DB: int, ACTION: string, NOW: int) string
+    STAY HERE ITEM, ERR = BLOG.FIND_POST(DB, BLOG.POSTS_WITH_DELETED(), 1)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+        TAKE IT BACK "nothing"
+    WHAT IF THIS IS A DREAM ACTION == "delete"
+        STAY HERE DELETED, DELETED_ERR = BLOG.DELETE_POST(DB, ITEM, NOW)
+        WHAT IF THIS IS A DREAM DELETED_ERR != NO CHANCE
+            TAKE IT BACK "failed"
+        TAKE IT BACK DONE_OR_NO(DELETED)
+    WHAT IF THIS IS A DREAM ACTION == "restore"
+        STAY HERE RESTORED, RESTORED_ERR = BLOG.RESTORE_POST(DB, ITEM, NOW)
+        WHAT IF THIS IS A DREAM RESTORED_ERR != NO CHANCE
+            TAKE IT BACK "failed"
+        TAKE IT BACK DONE_OR_NO(RESTORED)
+    WHAT IF THIS IS A DREAM ACTION == "force"
+        STAY HERE FORCED, FORCED_ERR = BLOG.FORCE_DELETE_POST(DB, ITEM)
+        WHAT IF THIS IS A DREAM FORCED_ERR != NO CHANCE
+            TAKE IT BACK "failed"
+        TAKE IT BACK DONE_OR_NO(FORCED)
+    TAKE IT BACK "unknown action"
+
+LEARN IT WELL DONE_OR_NO(DONE: bool) string
+    WHAT IF THIS IS A DREAM DONE
+        TAKE IT BACK "done"
+    TAKE IT BACK "no"
+
+DO IT LEARN IT WELL CHANGED(DB: int, ITEM_ID: int, TITLE: string, STATE: BLOG.POST_STATE, NOW: int) string
+    STAY HERE ITEM, ERR = BLOG.FIND_POST(DB, BLOG.POSTS(), ITEM_ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+        TAKE IT BACK "nothing"
+    STAY HERE OLD = BLOG.VALUES_OF_POST(ITEM)
+    STAY HERE NEW, UPDATE_ERR = BLOG.UPDATE_POST(DB, ITEM, BLOG.POST_VALUES(AUTHOR_ID = OLD.AUTHOR_ID, EDITOR_ID = OLD.EDITOR_ID, TITLE = TITLE, STATE = STATE, MOOD = OLD.MOOD, PINNED = OLD.PINNED, CHECKED = OLD.CHECKED, PUBLISHED_AT = OLD.PUBLISHED_AT), NOW)
+    WHAT IF THIS IS A DREAM UPDATE_ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK SHOWN(NEW)
+
+# The titles of the posts with their editors, such as `one:bob two:-`.
+DO IT LEARN IT WELL EDITORS(DB: int) string
+    STAY HERE ITEMS, ERR = BLOG.GET_POSTS(DB, BLOG.POSTS().ORDER_BY("id", AFFIRMATIVE))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    STAY HERE PAIRS, LOAD_ERR = BLOG.POSTS_WITH_EDITOR(DB, ITEMS)
+    WHAT IF THIS IS A DREAM LOAD_ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    LIQUID METAL OUT = ""
+    REPEAT ITEM in PAIRS
+        LIQUID METAL NAME = "-"
+        STAY HERE EDITOR = ITEM.EDITOR
+        WHAT IF THIS IS A DREAM EDITOR != NO CHANCE
+            NAME = EDITOR.NAME
+        OUT = "{OUT}{ITEM.POST.TITLE}:{NAME} "
+    TAKE IT BACK OUT
+
+# The authors with their posts, newest first, such as `ann:two,one, bob: cy: `.
+DO IT LEARN IT WELL SHELVES(DB: int, QUERY: DATABASE.QUERY) string
+    STAY HERE ITEMS, ERR = BLOG.GET_AUTHORS(DB, BLOG.AUTHORS().ORDER_BY("id", AFFIRMATIVE))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    STAY HERE PAIRS, LOAD_ERR = BLOG.AUTHORS_WITH_POSTS(DB, ITEMS, QUERY.ORDER_BY("id", NEGATIVE))
+    WHAT IF THIS IS A DREAM LOAD_ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    LIQUID METAL OUT = ""
+    REPEAT ITEM in PAIRS
+        OUT = "{OUT}{ITEM.AUTHOR.NAME}:"
+        REPEAT CHILD in ITEM.POSTS
+            OUT = "{OUT}{CHILD.TITLE},"
+        OUT = "{OUT} "
+    TAKE IT BACK OUT
+
+DO IT LEARN IT WELL BIOS(DB: int) string
+    STAY HERE ITEMS, ERR = BLOG.GET_AUTHORS(DB, BLOG.AUTHORS().ORDER_BY("id", AFFIRMATIVE))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    STAY HERE PAIRS, LOAD_ERR = BLOG.AUTHORS_WITH_PROFILE(DB, ITEMS, BLOG.PROFILES())
+    WHAT IF THIS IS A DREAM LOAD_ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    LIQUID METAL OUT = ""
+    REPEAT ITEM in PAIRS
+        STAY HERE PROFILE = ITEM.PROFILE
+        WHAT IF THIS IS A DREAM PROFILE == NO CHANCE
+            OUT = "{OUT}-"
+        I GUESS NOT
+            OUT = "{OUT}{PROFILE.BIO}"
+    TAKE IT BACK OUT
+
+DO IT LEARN IT WELL RAW(DB: int, SQL: string) bool
+    TAKE IT BACK ioSqlExec(DB, SQL) == NO CHANCE
+
+DO IT LEARN IT WELL WRITER(DB: int, ID: int) string
+    STAY HERE ITEM, ERR = BLOG.FIND_AUTHOR(DB, BLOG.AUTHORS(), ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+        TAKE IT BACK "nothing"
+    TAKE IT BACK "{ITEM.EMAIL} {BLOG.AUTHOR_JSON(ITEM)}"
+
+COME OVER AND FIND OUT "a row survives the round trip with every cast, and hidden columns stay out of JSON"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        STAY HERE FULL = BLOG.POST_VALUES(AUTHOR_ID = 1, EDITOR_ID = 2, TITLE = "0123 \"q\"", STATE = BLOG.POST_STATE.LIVE, MOOD = BLOG.POST_MOOD.LOUD, PINNED = AFFIRMATIVE, CHECKED = NEGATIVE, PUBLISHED_AT = 86400000)
+        STAY HERE JSON = "\{\"id\":1,\"author_id\":1,\"editor_id\":2,\"title\":\"0123 \\\"q\\\"\",\"state\":\"live\",\"mood\":\"loud\",\"pinned\":true,\"checked\":false,\"published_at\":\"1970-01-02T00:00:00.000Z\",\"created_at\":\"1970-01-01T00:00:01.000Z\",\"updated_at\":\"1970-01-01T00:00:01.000Z\",\"deleted_at\":null\}"
+        NO FEAR MADE(DB, FULL, 1000) == JSON
+        NO FEAR FOUND(DB, BLOG.POSTS(), 1) == JSON
+        NO FEAR MADE(DB, DRAFT(1, NO CHANCE, "bare"), 0) == FOUND(DB, BLOG.POSTS(), 2)
+        NO FEAR string.search(FOUND(DB, BLOG.POSTS(), 2), "\"editor_id\":null,\"title\":\"bare\",\"state\":\"draft\",\"mood\":null,\"pinned\":false,\"checked\":null,\"published_at\":null") != NO CHANCE
+        NO FEAR FOUND(DB, BLOG.POSTS(), 3) == "nothing"
+        NO FEAR WRITER(DB, 1) == "ann@example.com \{\"id\":1,\"name\":\"ann\",\"nickname\":null\}"
+
+COME OVER AND FIND OUT "an update writes only what differs and moves updated_at only then"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        STAY HERE BEFORE = MADE(DB, DRAFT(1, NO CHANCE, "one"), 1000)
+        NO FEAR CHANGED(DB, 1, "one", BLOG.POST_STATE.DRAFT, 5000) == BEFORE && FOUND(DB, BLOG.POSTS(), 1) == BEFORE
+        STAY HERE AFTER = CHANGED(DB, 1, "one", BLOG.POST_STATE.LIVE, 5000)
+        NO FEAR AFTER == FOUND(DB, BLOG.POSTS(), 1)
+        NO FEAR string.search(AFTER, "\"state\":\"live\"") != NO CHANCE
+        NO FEAR string.search(AFTER, "\"created_at\":\"1970-01-01T00:00:01.000Z\",\"updated_at\":\"1970-01-01T00:00:05.000Z\"") != NO CHANCE
+        NO FEAR CHANGED(DB, 9, "x", BLOG.POST_STATE.LIVE, 0) == "nothing"
+
+# Reads post 1, lets another process run SQL, then writes TITLE from the stale copy.
+DO IT LEARN IT WELL LATE(DB: int, SQL: string, TITLE: string) string
+    STAY HERE STALE, ERR = BLOG.FIND_POST(DB, BLOG.POSTS(), 1)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    WHAT IF THIS IS A DREAM STALE == NO CHANCE
+        TAKE IT BACK "not there"
+    WHAT IF THIS IS A DREAM !RAW(DB, SQL)
+        TAKE IT BACK "failed"
+    STAY HERE NEW, WRITE_ERR = BLOG.UPDATE_POST(DB, STALE, DRAFT(1, NO CHANCE, TITLE), 1)
+    WHAT IF THIS IS A DREAM WRITE_ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK SHOWN(NEW)
+
+COME OVER AND FIND OUT "a change to one column keeps what another process wrote to the others"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB) && MADE(DB, DRAFT(1, NO CHANCE, "one"), 0) != "failed"
+        NO FEAR LATE(DB, "update posts set state = 'live'", "two") != "failed"
+        NO FEAR string.search(FOUND(DB, BLOG.POSTS(), 1), "\"title\":\"two\",\"state\":\"live\"") != NO CHANCE
+        NO FEAR LATE(DB, "delete from posts", "three") == "nothing"
+
+COME OVER AND FIND OUT "soft deletes hide a row until it is restored"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB) && MADE(DB, DRAFT(1, NO CHANCE, "one"), 0) != "failed" && MADE(DB, DRAFT(1, NO CHANCE, "two"), 0) != "failed"
+        NO FEAR ON_FIRST(DB, "restore", 1) == "no"
+        NO FEAR ON_FIRST(DB, "delete", 2000) == "done" && ON_FIRST(DB, "delete", 3000) == "no"
+        NO FEAR FOUND(DB, BLOG.POSTS(), 1) == "nothing" && FOUND(DB, BLOG.POSTS_ONLY_DELETED(), 2) == "nothing"
+        NO FEAR string.hasSuffix(FOUND(DB, BLOG.POSTS_ONLY_DELETED(), 1), "\"updated_at\":\"1970-01-01T00:00:02.000Z\",\"deleted_at\":\"1970-01-01T00:00:02.000Z\"\}")
+        NO FEAR SHELVES(DB, BLOG.POSTS()) == "ann:two, bob: cy: " && SHELVES(DB, BLOG.POSTS_WITH_DELETED()) == "ann:two,one, bob: cy: "
+        NO FEAR ON_FIRST(DB, "restore", 4000) == "done"
+        NO FEAR string.hasSuffix(FOUND(DB, BLOG.POSTS(), 1), "\"updated_at\":\"1970-01-01T00:00:04.000Z\",\"deleted_at\":null\}")
+        NO FEAR ON_FIRST(DB, "force", 0) == "done" && FOUND(DB, BLOG.POSTS_WITH_DELETED(), 1) == "nothing"
+        NO FEAR string.hasPrefix(FOUND(DB, BLOG.POSTS(), 2), "\{\"id\":2,")
+
+COME OVER AND FIND OUT "relations load for all items at once"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB) && EDITORS(DB) == "" && SHELVES(DB, BLOG.POSTS()) == "ann: bob: cy: "
+        NO FEAR MADE(DB, DRAFT(1, 2, "one"), 0) != "failed" && MADE(DB, DRAFT(3, NO CHANCE, "two"), 0) != "failed" && MADE(DB, DRAFT(1, 2, "three"), 0) != "failed"
+        NO FEAR EDITORS(DB) == "one:bob two:- three:bob "
+        NO FEAR SHELVES(DB, BLOG.POSTS()) == "ann:three,one, bob: cy:two, "
+        NO FEAR SHELVES(DB, BLOG.POSTS().WHERE("title", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT("one"))) == "ann:one, bob: cy: "
+        NO FEAR RAW(DB, "insert into profiles (author_id, bio) values (3, 'pilot')") && BIOS(DB) == "--pilot"
+
+COME OVER AND FIND OUT "a query with a join reads the model's own columns"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB) && MADE(DB, DRAFT(3, NO CHANCE, "one"), 0) != "failed"
+        STAY HERE JOINED = BLOG.POSTS().JOIN("authors", "authors.id", "posts.author_id").WHERE("authors.name", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT("cy"))
+        NO FEAR FOUND(DB, JOINED, 1) == FOUND(DB, BLOG.POSTS(), 1)
+
+COME OVER AND FIND OUT "a row the definition does not allow is an error, not a guess"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB) && MADE(DB, DRAFT(1, NO CHANCE, "one"), 0) != "failed"
+        REPEAT CHANGE in ["state = 'lost'", "mood = 'lost'", "pinned = 2", "checked = 2"]
+            NO FEAR RAW(DB, "savepoint a") && RAW(DB, "update posts set {CHANGE}")
+            NO FEAR FOUND(DB, BLOG.POSTS(), 1) == "failed"
+            NO FEAR RAW(DB, "rollback to a") && string.hasPrefix(FOUND(DB, BLOG.POSTS(), 1), "\{\"id\":1,")

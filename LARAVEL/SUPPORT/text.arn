@@ -1,10 +1,17 @@
+LEARN IT WELL SWAP(S: string, FROM: string, TO: string) string
+    LIQUID METAL OUT = S
+    STAY HERE NEW = string.split(TO, "")
+    REPEAT INDEX, LETTER in string.split(FROM, "")
+        OUT = string.replace(OUT, LETTER, NEW[INDEX])
+    TAKE IT BACK OUT
+
 ## Lower the ASCII letters in S. Other characters stay as they are.
 TURN IT ON LEARN IT WELL LOWER(S: string) string
-    LIQUID METAL OUT = S
-    STAY HERE LOWERS = string.split("abcdefghijklmnopqrstuvwxyz", "")
-    REPEAT INDEX, UPPER in string.split("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "")
-        OUT = string.replace(OUT, UPPER, LOWERS[INDEX])
-    TAKE IT BACK OUT
+    TAKE IT BACK SWAP(S, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+## Raise the ASCII letters in S. Other characters stay as they are.
+TURN IT ON LEARN IT WELL UPPER(S: string) string
+    TAKE IT BACK SWAP(S, "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
 ## A URL-safe secret of 54 characters holding 315 random bits, or NO CHANCE when the
 ## system cannot supply randomness.

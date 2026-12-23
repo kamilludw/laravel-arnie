@@ -1,0 +1,110 @@
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## How a column appears in the model. TIME is Unix milliseconds that become ISO 8601 in
+## JSON. CHOICE lists the allowed words, separated by commas, and becomes an enum.
+TURN IT ON WHAT THE HELL ARE YOU CAST
+    WHOLE
+    WORDS
+    FLAG
+    TIME
+    CHOICE(string)
+
+## A column of a model. Build one with WHOLE, TEXT and the functions below them.
+TURN IT ON WHAT'S IN THIS ATTRIBUTE
+    NAME: string
+    CAST: CAST
+    IS_OPTIONAL: bool
+    IS_HIDDEN: bool
+
+## How two models are connected.
+TURN IT ON WHAT THE HELL ARE YOU LINK
+    BELONGS_TO
+    HAS_MANY
+    HAS_ONE
+
+## A connection to another model. KEY is the column that holds the other one's id, on
+## this model for BELONGS_TO and on the other for the rest.
+TURN IT ON WHAT'S IN THIS RELATION
+    LINK: LINK
+    NAME: string
+    MODEL: string
+    KEY: string
+
+## A model to generate. Start one with DEFINE.
+TURN IT ON WHAT'S IN THIS PLAN
+    NAME: string
+    TABLE: string
+    ATTRIBUTES: [ATTRIBUTE]
+    RELATIONS: [RELATION]
+    IS_DATED: bool
+    IS_SOFT: bool
+
+## Changes to a column. HIDDEN leaves it out of JSON.
+TURN IT ON TRUST ME REFINEMENT
+    LEARN IT WELL NULLABLE() ATTRIBUTE
+    LEARN IT WELL HIDDEN() ATTRIBUTE
+
+YOU ARE JOHN CONNOR REFINEMENT for ATTRIBUTE
+    LEARN IT WELL NULLABLE() ATTRIBUTE
+        TAKE IT BACK ATTRIBUTE(NAME = self.NAME, CAST = self.CAST, IS_OPTIONAL = AFFIRMATIVE, IS_HIDDEN = self.IS_HIDDEN)
+
+    LEARN IT WELL HIDDEN() ATTRIBUTE
+        TAKE IT BACK ATTRIBUTE(NAME = self.NAME, CAST = self.CAST, IS_OPTIONAL = self.IS_OPTIONAL, IS_HIDDEN = AFFIRMATIVE)
+
+LEARN IT WELL ATTRIBUTE_OF(NAME: string, CAST_OF: CAST) ATTRIBUTE
+    TAKE IT BACK ATTRIBUTE(NAME = NAME, CAST = CAST_OF, IS_OPTIONAL = NEGATIVE, IS_HIDDEN = NEGATIVE)
+
+## An integer column.
+TURN IT ON LEARN IT WELL WHOLE(NAME: string) ATTRIBUTE
+    TAKE IT BACK ATTRIBUTE_OF(NAME, CAST.WHOLE)
+
+## A text column.
+TURN IT ON LEARN IT WELL TEXT(NAME: string) ATTRIBUTE
+    TAKE IT BACK ATTRIBUTE_OF(NAME, CAST.WORDS)
+
+## A column holding 0 or 1.
+TURN IT ON LEARN IT WELL FLAG(NAME: string) ATTRIBUTE
+    TAKE IT BACK ATTRIBUTE_OF(NAME, CAST.FLAG)
+
+## A time in Unix milliseconds.
+TURN IT ON LEARN IT WELL TIME(NAME: string) ATTRIBUTE
+    TAKE IT BACK ATTRIBUTE_OF(NAME, CAST.TIME)
+
+## A text column that holds one of WORDS, given in lower case and separated by commas.
+TURN IT ON LEARN IT WELL CHOICE(NAME: string, WORDS: string) ATTRIBUTE
+    TAKE IT BACK ATTRIBUTE_OF(NAME, CAST.CHOICE(WORDS))
+
+## Features of a model. TIMESTAMPS keeps created_at and updated_at. SOFT_DELETES marks
+## rows in deleted_at instead of removing them. Every relation has a singular NAME, or a
+## plural one for HAS_MANY, and MODEL names a model of the same GENERATE call.
+TURN IT ON TRUST ME DRAFTING
+    LEARN IT WELL TIMESTAMPS() PLAN
+    LEARN IT WELL SOFT_DELETES() PLAN
+    LEARN IT WELL BELONGS_TO(NAME: string, MODEL: string, KEY: string) PLAN
+    LEARN IT WELL HAS_MANY(NAME: string, MODEL: string, KEY: string) PLAN
+    LEARN IT WELL HAS_ONE(NAME: string, MODEL: string, KEY: string) PLAN
+
+LEARN IT WELL WITH_RELATION(BASE: PLAN, ITEM: RELATION) PLAN
+    TAKE IT BACK PLAN(NAME = BASE.NAME, TABLE = BASE.TABLE, ATTRIBUTES = BASE.ATTRIBUTES, RELATIONS = list.append(BASE.RELATIONS, ITEM), IS_DATED = BASE.IS_DATED, IS_SOFT = BASE.IS_SOFT)
+
+YOU ARE JOHN CONNOR DRAFTING for PLAN
+    LEARN IT WELL TIMESTAMPS() PLAN
+        TAKE IT BACK PLAN(NAME = self.NAME, TABLE = self.TABLE, ATTRIBUTES = self.ATTRIBUTES, RELATIONS = self.RELATIONS, IS_DATED = AFFIRMATIVE, IS_SOFT = self.IS_SOFT)
+
+    LEARN IT WELL SOFT_DELETES() PLAN
+        TAKE IT BACK PLAN(NAME = self.NAME, TABLE = self.TABLE, ATTRIBUTES = self.ATTRIBUTES, RELATIONS = self.RELATIONS, IS_DATED = self.IS_DATED, IS_SOFT = AFFIRMATIVE)
+
+    LEARN IT WELL BELONGS_TO(NAME: string, MODEL: string, KEY: string) PLAN
+        TAKE IT BACK WITH_RELATION(self, RELATION(LINK = LINK.BELONGS_TO, NAME = NAME, MODEL = MODEL, KEY = KEY))
+
+    LEARN IT WELL HAS_MANY(NAME: string, MODEL: string, KEY: string) PLAN
+        TAKE IT BACK WITH_RELATION(self, RELATION(LINK = LINK.HAS_MANY, NAME = NAME, MODEL = MODEL, KEY = KEY))
+
+    LEARN IT WELL HAS_ONE(NAME: string, MODEL: string, KEY: string) PLAN
+        TAKE IT BACK WITH_RELATION(self, RELATION(LINK = LINK.HAS_ONE, NAME = NAME, MODEL = MODEL, KEY = KEY))
+
+## Define a model by its singular name, such as `task`, and its plural table, `tasks`.
+## The table needs an integer `id`, which ATTRIBUTES must leave out along with the
+## columns of TIMESTAMPS and SOFT_DELETES.
+TURN IT ON LEARN IT WELL DEFINE(NAME: string, TABLE: string, ATTRIBUTES: [ATTRIBUTE]) PLAN
+    TAKE IT BACK PLAN(NAME = NAME, TABLE = TABLE, ATTRIBUTES = ATTRIBUTES, RELATIONS = [], IS_DATED = NEGATIVE, IS_SOFT = NEGATIVE)

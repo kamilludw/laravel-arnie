@@ -4,7 +4,7 @@ Laravel's request lifecycle, written in [arnie](https://github.com/kamilludw/arn
 
 [ROADMAP.md](ROADMAP.md) lists what is left of Laravel. [UPSTREAM.md](UPSTREAM.md) lists the arnie problems met on the way.
 
-Needs arnie 0.98.0 or 0.99.0 built in `../arnie`, or pass `ARNIE=/path/to/arnie`. arnie supports only macOS on Apple silicon. Password hashing uses the `htpasswd` that ships with macOS.
+Needs arnie 0.98.0 to 0.99.1 built in `../arnie`, or pass `ARNIE=/path/to/arnie`. arnie supports only macOS on Apple silicon. Password hashing uses the `htpasswd` that ships with macOS.
 
 ```sh
 make -j test
@@ -31,6 +31,7 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | Request input from query, form and JSON, trimmed, blank to null, cookies | `LARAVEL/HTTP` |
 | `required nullable string integer boolean min max in email confirmed`, 422 body | `LARAVEL/VALIDATION` |
 | Query builder with joins, grouping, aggregates and upsert, transactions, migrations with batches, status and rollback (SQLite) | `LARAVEL/DATABASE` |
+| Eloquent models: casts, enums, hidden columns, timestamps, soft deletes, `belongsTo`, `hasMany`, `hasOne`, eager loading | `LARAVEL/BLUEPRINT`, `LARAVEL/MODEL` |
 | `paginate`, `simplePaginate`, resource JSON with links and meta | `LARAVEL/PAGINATION` |
 | `Cache` with the database store: `get put add increment remember forget flush` | `LARAVEL/CACHE` |
 | Schema builder: columns, modifiers, indexes, foreign keys | `LARAVEL/SCHEMA` |
@@ -46,6 +47,21 @@ curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 | `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login` | anyone |
 | `POST /logout`, `PUT /user/password`, `GET /tokens`, `POST /tokens`, `DELETE /tokens/:int` | session |
 | `GET /user`, `/tasks` resource | session or API token |
+
+## Models
+
+arnie has no reflection, so models are generated. Define them in `APP/BLUEPRINTS`, run `make models` and commit the result in `APP/MODELS`. A test fails when the two differ.
+
+```
+BLUEPRINT.DEFINE("post", "posts", [BLUEPRINT.WHOLE("author_id"), BLUEPRINT.TEXT("title"), BLUEPRINT.CHOICE("state", "draft,live")]).TIMESTAMPS().SOFT_DELETES().BELONGS_TO("author", "author", "author_id")
+```
+
+That gives a `POST` record and `CREATE_POST`, `FIND_POST`, `GET_POSTS`, `UPDATE_POST`, `DELETE_POST`, `RESTORE_POST`, `POST_JSON` and `POSTS_WITH_AUTHOR`, among others. `FIXTURES/BLOG` holds a full example.
+
+* A misspelt column or a wrong type does not compile.
+* An update writes only the columns that changed, so two processes changing different columns do not undo each other.
+* A row that does not fit the definition is an error.
+* Relations load for a whole list with one query. There is no lazy loading, so no hidden query per row.
 
 ## Security
 
