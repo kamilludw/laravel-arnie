@@ -1,0 +1,7 @@
+## Whether a request may come from another site: it can change state and GIVEN is not the
+## session's CSRF token. Digests are compared because == can stop at the first difference,
+## and its timing would then reveal the token piece by piece.
+TURN IT ON LEARN IT WELL IS_FORGED(ITEM: SESSION, METHOD: string, GIVEN: string) bool
+    WHAT IF THIS IS A DREAM METHOD == "GET" || METHOD == "HEAD" || METHOD == "OPTIONS"
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK GIVEN == "" || SUPPORT.SHA256(GIVEN) != SUPPORT.SHA256(ITEM.CSRF)

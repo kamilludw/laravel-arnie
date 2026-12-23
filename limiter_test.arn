@@ -1,0 +1,46 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.LIMITER
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = LIMITER.TABLE(), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+# Two attempts per 10 seconds.
+DO IT LEARN IT WELL WAIT(DB: int, KEY: string, NOW: int) int
+    STAY HERE SECONDS, ERR = LIMITER.ATTEMPT(DB, KEY, 2, 10000, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK SECONDS
+
+COME OVER AND FIND OUT "attempts beyond the limit wait for the window to end"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR WAIT(DB, "a", 0) == 0
+        NO FEAR WAIT(DB, "a", 5000) == 0
+        NO FEAR WAIT(DB, "a", 5001) == 5
+        NO FEAR WAIT(DB, "a", 9999) == 1
+        NO FEAR WAIT(DB, "b", 9999) == 0
+        NO FEAR WAIT(DB, "a", 10000) == 0
+
+COME OVER AND FIND OUT "clearing a key lets it try again"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR WAIT(DB, "a", 0) == 0 && WAIT(DB, "a", 0) == 0 && WAIT(DB, "a", 0) == 10
+        STAY HERE CLEAR_ERR = LIMITER.CLEAR(DB, "a")
+        NO FEAR CLEAR_ERR == NO CHANCE
+        NO FEAR WAIT(DB, "a", 1) == 0
+
+COME OVER AND FIND OUT "a clock set back cannot lock a key for longer than one window"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR WAIT(DB, "a", 900000) == 0 && WAIT(DB, "a", 900000) == 0
+        NO FEAR WAIT(DB, "a", 0) == 0

@@ -1,12 +1,40 @@
 I HAVE DETAILED FILES APP
 
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.HASHING
+
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+# Serve until accepting keeps failing. ioHttpServe returns after its accept limit, after
+# an idle spell and whenever one accept fails. One failure is usually about that client or
+# a passing shortage of file descriptors, and a restart could wait 30 seconds for the port.
+DO IT LEARN IT WELL ACCEPT(DB: int, OPTIONS: APP.CONFIG, SERVER: int) string
+    LIQUID METAL FAILURES = 0
+    REPEAT FAILURES < 100
+        # At most 32 connections at once, each with ten seconds, so slow clients cannot
+        # hold every slot for long.
+        STAY HERE _, ERR = ioHttpServe(SERVER, 32, 1000, 10000, DO IT(PATH: string, ID: int) bytes => APP.HANDLE(DB, OPTIONS, PATH, ID))
+        LIQUID METAL FAILED = NEGATIVE
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            FAILED = ERR != IoError.Timeout
+        WHAT IF THIS IS A DREAM FAILED
+            FAILURES += 1
+            GO ON
+        FAILURES = 0
+        APP.SWEEP(DB)
+    TAKE IT BACK "accepting connections kept failing"
+
 # arnie closes a handle when the function that opened it returns, so the database and
 # listener are opened here and passed down for the life of the server.
-DO IT LEARN IT WELL SERVE(PORT: int, SECRET: string) string
+DO IT LEARN IT WELL SERVE(PORT: int, OPTIONS: APP.CONFIG) string
     STAY HERE OPENED, OPEN_ERR = ioSqlOpen("tasks.db")
     WHAT IF THIS IS A DREAM OPEN_ERR != NO CHANCE
         TAKE IT BACK "cannot open tasks.db"
     STAY HERE DB = OPENED
+    STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
+    WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
+        TAKE IT BACK "cannot configure tasks.db"
     STAY HERE COUNT, MIGRATE_ERR = APP.MIGRATE(DB)
     WHAT IF THIS IS A DREAM MIGRATE_ERR != NO CHANCE
         TAKE IT BACK "migration failed"
@@ -17,30 +45,44 @@ DO IT LEARN IT WELL SERVE(PORT: int, SECRET: string) string
     STAY HERE PRINT_ERR = ioStdout(bytes.encode("ran {COUNT} migrations, serving http://127.0.0.1:{PORT}\n"))
     WHAT IF THIS IS A DREAM PRINT_ERR != NO CHANCE
         TAKE IT BACK "cannot write to stdout"
-    # ioHttpServe returns after its accept limit or an idle budget, so serve in rounds.
-    REPEAT
-        STAY HERE _, SERVE_ERR = ioHttpServe(SERVER, 8, 10000, 60000, DO IT(PATH: string, ID: int) bytes => APP.HANDLE(DB, SECRET, PATH, ID))
-        WHAT IF THIS IS A DREAM SERVE_ERR != NO CHANCE
-            WHAT IF THIS IS A DREAM SERVE_ERR != IoError.Timeout
-                TAKE IT BACK "server stopped on an error"
+    TAKE IT BACK ACCEPT(DB, OPTIONS, SERVER)
+
+# An unset variable gives FALLBACK. Anything but true or false gives NO CHANCE, so a typo
+# in a security setting stops the start instead of choosing a side.
+DO IT LEARN IT WELL FLAG(NAME: string, FALLBACK: bool) bool?
+    STAY HERE TEXT, FOUND, ERR = ioLookupEnv(NAME)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NO CHANCE
+    WHAT IF THIS IS A DREAM !FOUND
+        TAKE IT BACK FALLBACK
+    WHAT IF THIS IS A DREAM TEXT == "true"
+        TAKE IT BACK AFFIRMATIVE
+    WHAT IF THIS IS A DREAM TEXT == "false"
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK NO CHANCE
+
+DO IT LEARN IT WELL PORT_ARGUMENT() int?
+    STAY HERE ARGUMENT, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 8000
+    TAKE IT BACK int.parse(ARGUMENT)
+
+DO IT LEARN IT WELL START() string
+    STAY HERE PORT = PORT_ARGUMENT()
+    WHAT IF THIS IS A DREAM PORT == NO CHANCE
+        TAKE IT BACK "the port must be a number"
+    STAY HERE SECURE = FLAG("SESSION_SECURE_COOKIE", AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM SECURE == NO CHANCE
+        TAKE IT BACK "SESSION_SECURE_COOKIE must be true or false"
+    STAY HERE TRUST_PROXY = FLAG("TRUST_PROXY", NEGATIVE)
+    WHAT IF THIS IS A DREAM TRUST_PROXY == NO CHANCE
+        TAKE IT BACK "TRUST_PROXY must be true or false"
+    # Without htpasswd every login would fail, so find out now.
+    STAY HERE _, HASH_ERR = HASHING.MAKE("startup check", 4)
+    WHAT IF THIS IS A DREAM HASH_ERR != NO CHANCE
+        TAKE IT BACK "cannot hash passwords: is htpasswd installed?"
+    TAKE IT BACK SERVE(PORT, APP.CONFIG(COST = 12, SECURE = SECURE, TRUST_PROXY = TRUST_PROXY))
 
 IT'S SHOWTIME
-    LIQUID METAL PORT = 8000
-    STAY HERE ARGUMENT, ARGUMENT_ERR = ioArgument(0)
-    WHAT IF THIS IS A DREAM ARGUMENT_ERR == NO CHANCE
-        STAY HERE CHOSEN = int.parse(ARGUMENT)
-        WHAT IF THIS IS A DREAM CHOSEN != NO CHANCE
-            PORT = CHOSEN
-        I GUESS NOT
-            PORT = -1
-    STAY HERE SECRET, FOUND, ENV_ERR = ioLookupEnv("TASKS_TOKEN")
-    WHAT IF THIS IS A DREAM ENV_ERR != NO CHANCE
-        TALK TO THE HAND "cannot read TASKS_TOKEN"
-        ioStatus(1)
-    I GUESS NOT
-        WHAT IF THIS IS A DREAM !FOUND || SECRET == ""
-            TALK TO THE HAND "set TASKS_TOKEN to the bearer token that writes must send"
-            ioStatus(1)
-        I GUESS NOT
-            TALK TO THE HAND SERVE(PORT, SECRET)
-            ioStatus(1)
+    SUPPORT.REPORT("server stopped", START())
+    ioStatus(1)

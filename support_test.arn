@@ -1,0 +1,39 @@
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+LEARN IT WELL REPEATED(PART: string, COUNT: int) string
+    LIQUID METAL OUT = ""
+    LIQUID METAL LEFT = COUNT
+    REPEAT LEFT > 0
+        OUT = string.concat(OUT, PART)
+        LEFT -= 1
+    TAKE IT BACK OUT
+
+DO IT LEARN IT WELL TOKEN() string
+    STAY HERE MADE = SUPPORT.RANDOM_TOKEN()
+    WHAT IF THIS IS A DREAM MADE == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK MADE
+
+COME OVER AND FIND OUT "SHA-256 matches the FIPS 180-4 examples"
+    NO FEAR SUPPORT.SHA256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    NO FEAR SUPPORT.SHA256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    NO FEAR SUPPORT.SHA256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+
+COME OVER AND FIND OUT "SHA-256 pads correctly around the block boundary"
+    NO FEAR SUPPORT.SHA256(REPEATED("a", 55)) == "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"
+    NO FEAR SUPPORT.SHA256(REPEATED("a", 56)) == "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"
+    NO FEAR SUPPORT.SHA256(REPEATED("a", 63)) == "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"
+    NO FEAR SUPPORT.SHA256(REPEATED("a", 64)) == "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"
+    NO FEAR SUPPORT.SHA256(REPEATED("a", 119)) == "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb"
+
+COME OVER AND FIND OUT "SHA-256 hashes the UTF-8 bytes"
+    NO FEAR SUPPORT.SHA256("żółw") == "f36b811094f4408ff06897bb585bbd814e42bb0463782c8b0b4d28d9ca8e2591"
+
+COME OVER AND FIND OUT "tokens are long, URL safe and different"
+    STAY HERE A = TOKEN()
+    NO FEAR string.length(A) == 54
+    NO FEAR string.queryEncode(A) == A
+    NO FEAR A != TOKEN()
+
+COME OVER AND FIND OUT "ASCII lower case leaves other text alone"
+    NO FEAR SUPPORT.LOWER("Me@EXAMPLE.Com Ż") == "me@example.com Ż"

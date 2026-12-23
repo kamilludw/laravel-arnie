@@ -103,3 +103,35 @@ TURN IT ON DO IT LEARN IT WELL AFFECT(DB: int, ITEM: STATEMENT) (int, IoError?)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK 0, ERR
     TAKE IT BACK COUNT, NO CHANCE
+
+## Prepare a new connection: enforce foreign keys, wait up to five seconds for a lock and
+## let readers work beside a writer. Call once after ioSqlOpen, outside a transaction.
+TURN IT ON DO IT LEARN IT WELL CONFIGURE(DB: int) IoError?
+    REPEAT PRAGMA in ["pragma busy_timeout = 5000", "pragma journal_mode = wal", "pragma foreign_keys = on"]
+        STAY HERE _, ERR = RUN(DB, STATEMENT(SQL = PRAGMA, BINDINGS = [], WIDTH = 0))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK ERR
+    # SQLite ignores a pragma it does not support, so read the important one back.
+    STAY HERE ENFORCED, READ_ERR = COUNTER(DB, "pragma foreign_keys")
+    WHAT IF THIS IS A DREAM READ_ERR != NO CHANCE
+        TAKE IT BACK READ_ERR
+    WHAT IF THIS IS A DREAM ENFORCED != 1
+        TAKE IT BACK IoError.Argument
+    TAKE IT BACK NO CHANCE
+
+## Take the write lock now, so checks made before a write in this transaction stay true.
+TURN IT ON DO IT LEARN IT WELL BEGIN(DB: int) IoError?
+    TAKE IT BACK ioSqlExec(DB, "begin immediate")
+
+## Commit, or roll back when GIVEN is an error or the commit fails. Returns the first error.
+TURN IT ON DO IT LEARN IT WELL FINISH(DB: int, GIVEN: IoError?) IoError?
+    LIQUID METAL FIRST = GIVEN
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        FIRST = ioSqlExec(DB, "commit")
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    # The first error explains the failure. SQLite may already have rolled back.
+    STAY HERE ROLLBACK_ERR = ioSqlExec(DB, "rollback")
+    WHAT IF THIS IS A DREAM ROLLBACK_ERR != NO CHANCE
+        TAKE IT BACK FIRST
+    TAKE IT BACK FIRST

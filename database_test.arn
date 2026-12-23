@@ -5,29 +5,37 @@ LEARN IT WELL SHAPE(ITEM: DATABASE.STATEMENT) string
 
 COME OVER AND FIND OUT "select compiles in clause order"
     STAY HERE Q = DATABASE.TABLE("tasks").WHERE("done", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(0)).WHERE("id", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(5)).ORDER_BY("id", NEGATIVE).LIMIT(10)
-    NO FEAR SHAPE(Q.SELECT(["id", "title"])) == "select \"id\", \"title\" from \"tasks\" where \"done\" = ? and \"id\" > ? order by \"id\" desc limit 10 [2]"
+    NO FEAR SHAPE(Q.SELECT(["id", "title"])) == "select `id`, `title` from `tasks` where `done` = ? and `id` > ? order by `id` desc limit 10 [2]"
 
 COME OVER AND FIND OUT "a bare select has no clauses"
-    NO FEAR SHAPE(DATABASE.TABLE("tasks").SELECT(["id"])) == "select \"id\" from \"tasks\" [0]"
+    NO FEAR SHAPE(DATABASE.TABLE("tasks").SELECT(["id"])) == "select `id` from `tasks` [0]"
 
 COME OVER AND FIND OUT "comparison with null uses IS and binds nothing"
-    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("a", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL).SELECT(["a"])) == "select \"a\" from \"t\" where \"a\" is null [0]"
-    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("a", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.NIL).SELECT(["a"])) == "select \"a\" from \"t\" where \"a\" is not null [0]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("a", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NIL).SELECT(["a"])) == "select `a` from `t` where `a` is null [0]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").WHERE("a", DATABASE.OPERATOR.DIFFERENT, DATABASE.CELL.NIL).SELECT(["a"])) == "select `a` from `t` where `a` is not null [0]"
 
 COME OVER AND FIND OUT "identifiers cannot break out of their quotes"
-    NO FEAR SHAPE(DATABASE.TABLE("t\"; drop table x; --").SELECT(["a"])) == "select \"a\" from \"t\"\"; drop table x; --\" [0]"
+    NO FEAR SHAPE(DATABASE.TABLE("t`; drop table x; --").SELECT(["a"])) == "select `a` from `t``; drop table x; --` [0]"
+
+COME OVER AND FIND OUT "limit and offset, where a negative value is ignored"
+    NO FEAR SHAPE(DATABASE.TABLE("t").LIMIT(5).OFFSET(10).SELECT(["a"])) == "select `a` from `t` limit 5 offset 10 [0]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").OFFSET(10).SELECT(["a"])) == "select `a` from `t` limit -1 offset 10 [0]"
+    NO FEAR SHAPE(DATABASE.TABLE("t").LIMIT(-1).OFFSET(-1).SELECT(["a"])) == "select `a` from `t` [0]"
+
+COME OVER AND FIND OUT "an insert without columns uses the defaults"
+    NO FEAR SHAPE(DATABASE.TABLE("t").INSERT([])) == "insert into `t` default values [0]"
 
 COME OVER AND FIND OUT "writes bind assignments before conditions"
     STAY HERE SET = [DATABASE.ASSIGN("title", DATABASE.CELL.TEXT("x")), DATABASE.ASSIGN("done", DATABASE.CELL.NUMBER(1))]
     STAY HERE ONE = DATABASE.TABLE("tasks").WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(7))
-    NO FEAR SHAPE(DATABASE.TABLE("tasks").INSERT(SET)) == "insert into \"tasks\" (\"title\", \"done\") values (?, ?) [2]"
+    NO FEAR SHAPE(DATABASE.TABLE("tasks").INSERT(SET)) == "insert into `tasks` (`title`, `done`) values (?, ?) [2]"
     STAY HERE CHANGE = ONE.UPDATE(SET)
-    NO FEAR SHAPE(CHANGE) == "update \"tasks\" set \"title\" = ?, \"done\" = ? where \"id\" = ? [3]"
+    NO FEAR SHAPE(CHANGE) == "update `tasks` set `title` = ?, `done` = ? where `id` = ? [3]"
     NO FEAR CHANGE.BINDINGS[2] == DATABASE.CELL.NUMBER(7)
-    NO FEAR SHAPE(ONE.DELETE()) == "delete from \"tasks\" where \"id\" = ? [1]"
+    NO FEAR SHAPE(ONE.DELETE()) == "delete from `tasks` where `id` = ? [1]"
 
 LEARN IT WELL PLAN() [DATABASE.MIGRATION]
-    TAKE IT BACK [DATABASE.MIGRATION(NAME = "1_create_tasks", UP = "create table tasks (id integer primary key autoincrement, title text not null, note text)"), DATABASE.MIGRATION(NAME = "2_index_tasks", UP = "create index tasks_title on tasks (title)")]
+    TAKE IT BACK [DATABASE.MIGRATION(NAME = "1_tasks", UP = ["create table tasks (id integer primary key autoincrement, title text not null, note text)", "create index tasks_title on tasks (title)"], DOWN = ["drop table tasks"]), DATABASE.MIGRATION(NAME = "2_tags", UP = ["create table tags (id integer primary key, task_id integer references tasks (id))"], DOWN = ["drop table tags"])]
 
 DO IT LEARN IT WELL STORY(DB: int) (string, IoError?)
     STAY HERE FIRST, FIRST_ERR = DATABASE.MIGRATE(DB, PLAN())
@@ -53,16 +61,29 @@ DO IT LEARN IT WELL STORY(DB: int) (string, IoError?)
         TAKE IT BACK "", MISSED_ERR
     TAKE IT BACK "migrated {FIRST} then {AGAIN}, id {ID}, rows {list.length(ROWS)}, deleted {HIT} then {MISSED}", NO CHANCE
 
-DO IT LEARN IT WELL BROKEN(DB: int) string
-    STAY HERE BAD = list.append([PLAN()[0]], DATABASE.MIGRATION(NAME = "2_broken", UP = "create nonsense"))
-    STAY HERE _, ERR = DATABASE.MIGRATE(DB, BAD)
-    WHAT IF THIS IS A DREAM ERR == NO CHANCE
-        TAKE IT BACK "accepted"
-    # The good migration stays recorded, so a corrected plan resumes after it.
-    STAY HERE RESUMED, RESUME_ERR = DATABASE.MIGRATE(DB, PLAN())
-    WHAT IF THIS IS A DREAM RESUME_ERR != NO CHANCE
-        TAKE IT BACK "stuck"
-    TAKE IT BACK "resumed {RESUMED}"
+DO IT LEARN IT WELL MIGRATED(DB: int, ITEMS: [DATABASE.MIGRATION]) string
+    STAY HERE COUNT, ERR = DATABASE.MIGRATE(DB, ITEMS)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK string.fromInt(COUNT)
+
+DO IT LEARN IT WELL UNDONE(DB: int, ITEMS: [DATABASE.MIGRATION]) string
+    STAY HERE COUNT, ERR = DATABASE.ROLLBACK(DB, ITEMS)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "failed"
+    TAKE IT BACK string.fromInt(COUNT)
+
+DO IT LEARN IT WELL READS(DB: int, TABLE: string, COLUMN: string) bool
+    STAY HERE _, ERR = DATABASE.FETCH(DB, DATABASE.TABLE(TABLE).SELECT([COLUMN]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+DO IT LEARN IT WELL ADDS_TAG(DB: int, TASK: int) bool
+    STAY HERE _, ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE("tags").INSERT([DATABASE.ASSIGN("task_id", DATABASE.CELL.NUMBER(TASK))]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
 
 COME OVER AND FIND OUT "migrate, insert, fetch and delete on SQLite"
     STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
@@ -73,8 +94,39 @@ COME OVER AND FIND OUT "migrate, insert, fetch and delete on SQLite"
         WHAT IF THIS IS A DREAM ERR == NO CHANCE
             NO FEAR TOLD == "migrated 2 then 0, id 1, rows 1, deleted 1 then 0"
 
-COME OVER AND FIND OUT "a failed migration is not recorded and the next run resumes"
+COME OVER AND FIND OUT "a failed migration leaves nothing behind and the next run resumes"
     STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
     NO FEAR OPEN_ERR == NO CHANCE
     WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
-        NO FEAR BROKEN(DB) == "resumed 1"
+        STAY HERE BROKEN = DATABASE.MIGRATION(NAME = "2_tags", UP = ["create table half (id integer)", "create nonsense"], DOWN = [])
+        NO FEAR MIGRATED(DB, [PLAN()[0], BROKEN]) == "failed"
+        NO FEAR !READS(DB, "half", "id")
+        NO FEAR MIGRATED(DB, PLAN()) == "1"
+
+COME OVER AND FIND OUT "rollback undoes the last batch only, newest first"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR UNDONE(DB, PLAN()) == "0"
+        NO FEAR MIGRATED(DB, [PLAN()[0]]) == "1"
+        NO FEAR MIGRATED(DB, PLAN()) == "1"
+        NO FEAR UNDONE(DB, PLAN()) == "1"
+        NO FEAR READS(DB, "tasks", "id") && !READS(DB, "tags", "id")
+        NO FEAR MIGRATED(DB, PLAN()) == "1"
+        NO FEAR UNDONE(DB, [PLAN()[0]]) == "failed"
+
+COME OVER AND FIND OUT "a misspelt column is an error, not a string literal"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR MIGRATED(DB, PLAN()) == "2"
+        NO FEAR READS(DB, "tasks", "title") && !READS(DB, "tasks", "titel")
+
+COME OVER AND FIND OUT "CONFIGURE turns foreign keys on"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        STAY HERE ERR = DATABASE.CONFIGURE(DB)
+        NO FEAR ERR == NO CHANCE
+        NO FEAR MIGRATED(DB, PLAN()) == "2"
+        NO FEAR !ADDS_TAG(DB, 99)

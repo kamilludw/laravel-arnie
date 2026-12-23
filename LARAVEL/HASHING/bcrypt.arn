@@ -1,0 +1,83 @@
+## Why a password could not be hashed or checked.
+TURN IT ON WHAT THE HELL ARE YOU PROBLEM
+    UNUSABLE_PASSWORD
+    MALFORMED_HASH
+    BACKEND_FAILED
+
+# bcrypt reads at most 72 bytes and the backend reads one line, so a longer password or
+# one with control characters would be cut short and match others that share its start.
+LEARN IT WELL IS_USABLE(PASSWORD: string) bool
+    WHAT IF THIS IS A DREAM bytes.length(bytes.encode(PASSWORD)) > 72
+        TAKE IT BACK NEGATIVE
+    REPEAT POINT in string.codePoints(PASSWORD)
+        WHAT IF THIS IS A DREAM POINT < 32 || POINT == 127
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL IS_WELL_FORMED(HASH: string) bool
+    STAY HERE PARTS = string.split(HASH, "$")
+    WHAT IF THIS IS A DREAM string.length(HASH) != 60 || list.length(PARTS) != 4
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM PARTS[0] != "" || PARTS[1] != "2y" && PARTS[1] != "2a" && PARTS[1] != "2b"
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM string.length(PARTS[2]) != 2 || int.parse(PARTS[2]) == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    REPEAT POINT in string.codePoints(PARTS[3])
+        STAY HERE DIGIT_OR_DOT = POINT >= 46 && POINT <= 57
+        STAY HERE LETTER = POINT >= 65 && POINT <= 90 || POINT >= 97 && POINT <= 122
+        WHAT IF THIS IS A DREAM !DIGIT_OR_DOT && !LETTER
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+# arnie has no password hash, so this uses Apache's htpasswd, which ships with macOS and
+# is in Debian's apache2-utils. PATH is fixed so nothing else can take its place. Secrets
+# travel in the child's environment, which other users cannot read, never in arguments,
+# which they can. The scripts are constant: values reach them only as quoted variables.
+DO IT LEARN IT WELL HTPASSWD(SCRIPT: string, SECRETS: [string]) (int, string, PROBLEM?)
+    STAY HERE STATUS, OUTPUT, _, ERR = ioRunTimed(["/bin/sh", "-c", SCRIPT], list.append(SECRETS, "PATH=/usr/sbin:/usr/bin"), 4096, 10000)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, "", PROBLEM.BACKEND_FAILED
+    STAY HERE TEXT = string.decode(OUTPUT)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK 0, "", PROBLEM.BACKEND_FAILED
+    TAKE IT BACK STATUS, TEXT, NO CHANCE
+
+## Hash a password with bcrypt. COST runs from 4 to 17, each step doubling the time.
+## The result is a 60-character $2y$ hash that PHP's password_verify also accepts.
+TURN IT ON DO IT LEARN IT WELL MAKE(PASSWORD: string, COST: int) (string, PROBLEM?)
+    WHAT IF THIS IS A DREAM !IS_USABLE(PASSWORD)
+        TAKE IT BACK "", PROBLEM.UNUSABLE_PASSWORD
+    STAY HERE STATUS, OUTPUT, ERR = HTPASSWD("printf '%s' \"$P\" | htpasswd -niB -C \"$C\" u", ["P={PASSWORD}", "C={COST}"])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "", ERR
+    STAY HERE PARTS = string.cut(string.trim(OUTPUT), "u:")
+    WHAT IF THIS IS A DREAM STATUS != 0 || list.length(PARTS) != 2
+        TAKE IT BACK "", PROBLEM.BACKEND_FAILED
+    WHAT IF THIS IS A DREAM !IS_WELL_FORMED(PARTS[1])
+        TAKE IT BACK "", PROBLEM.BACKEND_FAILED
+    TAKE IT BACK PARTS[1], NO CHANCE
+
+## Whether PASSWORD produced HASH. A password that MAKE would refuse never matches.
+TURN IT ON DO IT LEARN IT WELL CHECK(PASSWORD: string, HASH: string) (bool, PROBLEM?)
+    WHAT IF THIS IS A DREAM !IS_WELL_FORMED(HASH)
+        TAKE IT BACK NEGATIVE, PROBLEM.MALFORMED_HASH
+    WHAT IF THIS IS A DREAM !IS_USABLE(PASSWORD)
+        TAKE IT BACK NEGATIVE, NO CHANCE
+    # htpasswd reads the password from stdin and the hash from descriptor 3.
+    STAY HERE STATUS, _, ERR = HTPASSWD("printf '%s' \"$P\" | htpasswd -vi /dev/fd/3 u 3<<END\nu:$H\nEND", ["P={PASSWORD}", "H={HASH}"])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, ERR
+    WHAT IF THIS IS A DREAM STATUS == 0
+        TAKE IT BACK AFFIRMATIVE, NO CHANCE
+    # Status 3 means the password is wrong. Anything else is a fault.
+    WHAT IF THIS IS A DREAM STATUS == 3
+        TAKE IT BACK NEGATIVE, NO CHANCE
+    TAKE IT BACK NEGATIVE, PROBLEM.BACKEND_FAILED
+
+## Whether HASH was made with a cost other than COST.
+TURN IT ON LEARN IT WELL NEEDS_REHASH(HASH: string, COST: int) bool
+    STAY HERE PARTS = string.split(HASH, "$")
+    WHAT IF THIS IS A DREAM list.length(PARTS) != 4
+        TAKE IT BACK AFFIRMATIVE
+    STAY HERE FOUND = int.parse(PARTS[2])
+    TAKE IT BACK FOUND == NO CHANCE || FOUND != COST

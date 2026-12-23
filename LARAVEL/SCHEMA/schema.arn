@@ -1,0 +1,209 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+## What happens to a row when the row it references is deleted.
+TURN IT ON WHAT THE HELL ARE YOU ACTION
+    RESTRICT
+    CASCADE
+    SET_NULL
+
+WHAT THE HELL ARE YOU KIND
+    KEY
+    WHOLE
+    FLAG
+    PLAIN
+    LIMITED(int)
+
+## How a column is indexed.
+TURN IT ON WHAT THE HELL ARE YOU INDEXING
+    NONE
+    ORDINARY
+    DISTINCT
+
+## A table and the action on its deletion.
+TURN IT ON WHAT'S IN THIS REFERENCE
+    PARENT: string
+    ACTION: ACTION
+
+## A column definition. Build one with ID, STRING and the other column functions.
+TURN IT ON WHAT'S IN THIS COLUMN
+    NAME: string
+    KIND: KIND
+    OPTIONAL: bool
+    PRESET: DATABASE.CELL
+    INDEXING: INDEXING
+    REFERENCE: REFERENCE?
+
+## Chainable column modifiers. Columns are NOT NULL until NULLABLE. ON_DELETE has no
+## effect on a column without a foreign key.
+TURN IT ON TRUST ME MODIFIER
+    LEARN IT WELL NULLABLE() COLUMN
+    LEARN IT WELL DEFAULT(VALUE: DATABASE.CELL) COLUMN
+    LEARN IT WELL UNIQUE() COLUMN
+    LEARN IT WELL INDEX() COLUMN
+    LEARN IT WELL ON_DELETE(CHOICE: ACTION) COLUMN
+
+LEARN IT WELL WITH_INDEXING(BASE: COLUMN, INDEXING_OF: INDEXING) COLUMN
+    TAKE IT BACK COLUMN(NAME = BASE.NAME, KIND = BASE.KIND, OPTIONAL = BASE.OPTIONAL, PRESET = BASE.PRESET, INDEXING = INDEXING_OF, REFERENCE = BASE.REFERENCE)
+
+YOU ARE JOHN CONNOR MODIFIER for COLUMN
+    LEARN IT WELL NULLABLE() COLUMN
+        TAKE IT BACK COLUMN(NAME = self.NAME, KIND = self.KIND, OPTIONAL = AFFIRMATIVE, PRESET = self.PRESET, INDEXING = self.INDEXING, REFERENCE = self.REFERENCE)
+
+    LEARN IT WELL DEFAULT(VALUE: DATABASE.CELL) COLUMN
+        TAKE IT BACK COLUMN(NAME = self.NAME, KIND = self.KIND, OPTIONAL = self.OPTIONAL, PRESET = VALUE, INDEXING = self.INDEXING, REFERENCE = self.REFERENCE)
+
+    LEARN IT WELL UNIQUE() COLUMN
+        TAKE IT BACK WITH_INDEXING(self, INDEXING.DISTINCT)
+
+    LEARN IT WELL INDEX() COLUMN
+        TAKE IT BACK WITH_INDEXING(self, INDEXING.ORDINARY)
+
+    LEARN IT WELL ON_DELETE(CHOICE: ACTION) COLUMN
+        STAY HERE OLD = self.REFERENCE
+        WHAT IF THIS IS A DREAM OLD == NO CHANCE
+            TAKE IT BACK self
+        TAKE IT BACK COLUMN(NAME = self.NAME, KIND = self.KIND, OPTIONAL = self.OPTIONAL, PRESET = self.PRESET, INDEXING = self.INDEXING, REFERENCE = REFERENCE(PARENT = OLD.PARENT, ACTION = CHOICE))
+
+LEARN IT WELL DEFINE(NAME: string, KIND_OF: KIND) COLUMN
+    TAKE IT BACK COLUMN(NAME = NAME, KIND = KIND_OF, OPTIONAL = NEGATIVE, PRESET = DATABASE.CELL.NIL, INDEXING = INDEXING.NONE, REFERENCE = NO CHANCE)
+
+## An auto-incrementing `id` primary key. Deleted ids are never reused.
+TURN IT ON LEARN IT WELL ID() COLUMN
+    TAKE IT BACK DEFINE("id", KIND.KEY)
+
+## Text of any length.
+TURN IT ON LEARN IT WELL TEXT(NAME: string) COLUMN
+    TAKE IT BACK DEFINE(NAME, KIND.PLAIN)
+
+## Text of at most LENGTH characters, enforced by the database.
+TURN IT ON LEARN IT WELL STRING(NAME: string, LENGTH: int) COLUMN
+    TAKE IT BACK DEFINE(NAME, KIND.LIMITED(LENGTH))
+
+## A signed 64-bit integer.
+TURN IT ON LEARN IT WELL INTEGER(NAME: string) COLUMN
+    TAKE IT BACK DEFINE(NAME, KIND.WHOLE)
+
+## A flag stored as 0 or 1.
+TURN IT ON LEARN IT WELL BOOLEAN(NAME: string) COLUMN
+    TAKE IT BACK DEFINE(NAME, KIND.FLAG)
+
+## A time in Unix milliseconds, as time.wall gives it.
+TURN IT ON LEARN IT WELL TIMESTAMP(NAME: string) COLUMN
+    TAKE IT BACK DEFINE(NAME, KIND.WHOLE)
+
+## A reference to the `id` of PARENT. Deleting the parent fails unless ON_DELETE says
+## otherwise.
+TURN IT ON LEARN IT WELL FOREIGN_ID(NAME: string, PARENT: string) COLUMN
+    TAKE IT BACK COLUMN(NAME = NAME, KIND = KIND.WHOLE, OPTIONAL = NEGATIVE, PRESET = DATABASE.CELL.NIL, INDEXING = INDEXING.NONE, REFERENCE = REFERENCE(PARENT = PARENT, ACTION = ACTION.RESTRICT))
+
+LEARN IT WELL ACTION_SQL(CHOICE: ACTION) string
+    HOW DO I LOOK CHOICE
+        RESTRICT
+            TAKE IT BACK "restrict"
+        CASCADE
+            TAKE IT BACK "cascade"
+        SET_NULL
+            TAKE IT BACK "set null"
+
+LEARN IT WELL TYPE_SQL(KIND_OF: KIND) string
+    HOW DO I LOOK KIND_OF
+        KEY
+            TAKE IT BACK "integer primary key autoincrement"
+        WHOLE
+            TAKE IT BACK "integer"
+        FLAG
+            TAKE IT BACK "integer"
+        PLAIN
+            TAKE IT BACK "text"
+        LIMITED(_)
+            TAKE IT BACK "text"
+
+LEARN IT WELL CHECK_SQL(NAME: string, KIND_OF: KIND) string
+    HOW DO I LOOK KIND_OF
+        KEY
+            TAKE IT BACK ""
+        WHOLE
+            TAKE IT BACK ""
+        FLAG
+            TAKE IT BACK " check ({DATABASE.QUOTED(NAME)} in (0, 1))"
+        PLAIN
+            TAKE IT BACK ""
+        LIMITED(LENGTH)
+            TAKE IT BACK " check (length({DATABASE.QUOTED(NAME)}) <= {LENGTH})"
+
+LEARN IT WELL DEFAULT_SQL(PRESET: DATABASE.CELL) string
+    HOW DO I LOOK PRESET
+        TEXT(S)
+            TAKE IT BACK " default '{string.replace(S, "'", "''")}'"
+        NUMBER(N)
+            TAKE IT BACK " default {N}"
+        NIL
+            TAKE IT BACK ""
+
+LEARN IT WELL COLUMN_SQL(ITEM: COLUMN) string
+    LIQUID METAL SQL = "{DATABASE.QUOTED(ITEM.NAME)} {TYPE_SQL(ITEM.KIND)}"
+    WHAT IF THIS IS A DREAM !ITEM.OPTIONAL
+        SQL = "{SQL} not null"
+    SQL = "{SQL}{DEFAULT_SQL(ITEM.PRESET)}{CHECK_SQL(ITEM.NAME, ITEM.KIND)}"
+    STAY HERE LINK = ITEM.REFERENCE
+    WHAT IF THIS IS A DREAM LINK != NO CHANCE
+        SQL = "{SQL} references {DATABASE.QUOTED(LINK.PARENT)} (`id`) on delete {ACTION_SQL(LINK.ACTION)}"
+    TAKE IT BACK SQL
+
+LEARN IT WELL INDEX_NAME(TABLE: string, COLUMNS: [string], SUFFIX: string) string
+    TAKE IT BACK DATABASE.QUOTED("{TABLE}_{string.join(COLUMNS, "_")}_{SUFFIX}")
+
+## Index several columns together.
+TURN IT ON LEARN IT WELL PLAIN_INDEX(TABLE: string, COLUMNS: [string]) string
+    TAKE IT BACK "create index {INDEX_NAME(TABLE, COLUMNS, "index")} on {DATABASE.QUOTED(TABLE)} ({DATABASE.QUOTED_LIST(COLUMNS)})"
+
+## Require the combination of several columns to be unique.
+TURN IT ON LEARN IT WELL UNIQUE_INDEX(TABLE: string, COLUMNS: [string]) string
+    TAKE IT BACK "create unique index {INDEX_NAME(TABLE, COLUMNS, "unique")} on {DATABASE.QUOTED(TABLE)} ({DATABASE.QUOTED_LIST(COLUMNS)})"
+
+LEARN IT WELL WITH_INDEXES(STATEMENTS: [string], TABLE: string, COLUMNS: [COLUMN]) [string]
+    LIQUID METAL OUT = STATEMENTS
+    REPEAT ITEM in COLUMNS
+        HOW DO I LOOK ITEM.INDEXING
+            NONE
+                GO ON
+            ORDINARY
+                OUT = list.append(OUT, PLAIN_INDEX(TABLE, [ITEM.NAME]))
+            DISTINCT
+                OUT = list.append(OUT, UNIQUE_INDEX(TABLE, [ITEM.NAME]))
+    TAKE IT BACK OUT
+
+## Create a table and the indexes of its columns. The table is STRICT, so SQLite refuses
+## values of the wrong type instead of converting them.
+TURN IT ON LEARN IT WELL CREATE(TABLE: string, COLUMNS: [COLUMN]) [string]
+    LIQUID METAL PARTS: [string] = []
+    REPEAT ITEM in COLUMNS
+        PARTS = list.append(PARTS, COLUMN_SQL(ITEM))
+    TAKE IT BACK WITH_INDEXES(["create table {DATABASE.QUOTED(TABLE)} ({string.join(PARTS, ", ")}) strict"], TABLE, COLUMNS)
+
+## Add columns to an existing table. SQLite needs each to be NULLABLE or have a DEFAULT.
+TURN IT ON LEARN IT WELL ADD(TABLE: string, COLUMNS: [COLUMN]) [string]
+    LIQUID METAL OUT: [string] = []
+    REPEAT ITEM in COLUMNS
+        OUT = list.append(OUT, "alter table {DATABASE.QUOTED(TABLE)} add column {COLUMN_SQL(ITEM)}")
+    TAKE IT BACK WITH_INDEXES(OUT, TABLE, COLUMNS)
+
+## Drop a table.
+TURN IT ON LEARN IT WELL DROP(TABLE: string) string
+    TAKE IT BACK "drop table {DATABASE.QUOTED(TABLE)}"
+
+## Drop a column. Drop its indexes first.
+TURN IT ON LEARN IT WELL DROP_COLUMN(TABLE: string, NAME: string) string
+    TAKE IT BACK "alter table {DATABASE.QUOTED(TABLE)} drop column {DATABASE.QUOTED(NAME)}"
+
+## Drop an index by its full name.
+TURN IT ON LEARN IT WELL DROP_INDEX(NAME: string) string
+    TAKE IT BACK "drop index {DATABASE.QUOTED(NAME)}"
+
+## Rename a column. Its indexes keep their names.
+TURN IT ON LEARN IT WELL RENAME_COLUMN(TABLE: string, OLD: string, NEW: string) string
+    TAKE IT BACK "alter table {DATABASE.QUOTED(TABLE)} rename column {DATABASE.QUOTED(OLD)} to {DATABASE.QUOTED(NEW)}"
+
+## Rename a table. Its indexes keep their names.
+TURN IT ON LEARN IT WELL RENAME(OLD: string, NEW: string) string
+    TAKE IT BACK "alter table {DATABASE.QUOTED(OLD)} rename to {DATABASE.QUOTED(NEW)}"

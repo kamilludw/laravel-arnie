@@ -1,7 +1,14 @@
+LEARN IT WELL CREATION(NAME: string, UP: [string], TABLE: string) DATABASE.MIGRATION
+    TAKE IT BACK DATABASE.MIGRATION(NAME = NAME, UP = UP, DOWN = [SCHEMA.DROP(TABLE)])
+
+## Every schema change, oldest first. Only ever append: applied ones are not run again.
+TURN IT ON LEARN IT WELL MIGRATIONS() [DATABASE.MIGRATION]
+    STAY HERE TASKS = SCHEMA.CREATE("tasks", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("user_id", "users").ON_DELETE(SCHEMA.ACTION.CASCADE).INDEX(), SCHEMA.STRING("title", 255), SCHEMA.BOOLEAN("done").DEFAULT(DATABASE.CELL.NUMBER(0))])
+    TAKE IT BACK [CREATION("2026_12_23_000001_create_users", AUTH.USERS_TABLE(), "users"), CREATION("2026_12_23_000002_create_sessions", SESSION.TABLE("users"), "sessions"), CREATION("2026_12_23_000003_create_personal_access_tokens", AUTH.TOKENS_TABLE(), "personal_access_tokens"), CREATION("2026_12_23_000004_create_rate_limits", LIMITER.TABLE(), "rate_limits"), CREATION("2026_12_23_000005_create_tasks", TASKS, "tasks")]
+
 ## Bring the database up to date and return how many migrations ran.
 TURN IT ON DO IT LEARN IT WELL MIGRATE(DB: int) (int, IoError?)
-    STAY HERE PLAN = [DATABASE.MIGRATION(NAME = "2026_12_23_000001_create_tasks", UP = "create table tasks (id integer primary key autoincrement, title text not null, done integer not null default 0)")]
-    STAY HERE COUNT, ERR = DATABASE.MIGRATE(DB, PLAN)
+    STAY HERE COUNT, ERR = DATABASE.MIGRATE(DB, MIGRATIONS())
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK 0, ERR
     TAKE IT BACK COUNT, NO CHANCE

@@ -1,0 +1,35 @@
+DO IT LEARN IT WELL CLOCK() int
+    STAY HERE NOW = time.wall()
+    WHAT IF THIS IS A DREAM NOW == NO CHANCE
+        TAKE IT BACK 0
+    TAKE IT BACK NOW
+
+DO IT LEARN IT WELL TO_STDERR(LINE: string) bool
+    STAY HERE ERR = ioStderr(bytes.encode(LINE))
+    TAKE IT BACK ERR == NO CHANCE
+
+## Write one JSON error line to stderr. Never pass secrets or user input in DETAIL.
+TURN IT ON DO IT LEARN IT WELL REPORT(EVENT: string, DETAIL: string) void
+    STAY HERE ERR = ioLog("info", "error", CLOCK, TO_STDERR, EVENT, "detail", DETAIL)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        # Nowhere is left to report that stderr itself is broken.
+        TAKE IT BACK
+    TAKE IT BACK
+
+## The name of an I/O error, for logs.
+TURN IT ON LEARN IT WELL ERROR_NAME(ERR: IoError) string
+    WHAT IF THIS IS A DREAM ERR == IoError.Argument
+        TAKE IT BACK "argument"
+    WHAT IF THIS IS A DREAM ERR == IoError.Encoding
+        TAKE IT BACK "encoding"
+    WHAT IF THIS IS A DREAM ERR == IoError.Path
+        TAKE IT BACK "path"
+    WHAT IF THIS IS A DREAM ERR == IoError.Open
+        TAKE IT BACK "open"
+    WHAT IF THIS IS A DREAM ERR == IoError.Read
+        TAKE IT BACK "read"
+    WHAT IF THIS IS A DREAM ERR == IoError.Write
+        TAKE IT BACK "write"
+    # Not a match: arnie adds Timeout to IoError only in programs that use timed calls,
+    # so a list of every variant cannot compile in both kinds of program.
+    TAKE IT BACK "timeout"

@@ -17,9 +17,15 @@ LEARN IT WELL CLEAN(RAW: string) VALUE
         TAKE IT BACK VALUE.NIL
     TAKE IT BACK VALUE.TEXT(TRIMMED)
 
-LEARN IT WELL SCALAR(TOKEN: string) VALUE
+# Trimming a password would silently change it, so only an empty one becomes null.
+LEARN IT WELL TEXT_VALUE(NAME: string, RAW: string) VALUE
+    WHAT IF THIS IS A DREAM RAW != "" && (NAME == "password" || NAME == "password_confirmation" || NAME == "current_password")
+        TAKE IT BACK VALUE.TEXT(RAW)
+    TAKE IT BACK CLEAN(RAW)
+
+LEARN IT WELL SCALAR(NAME: string, TOKEN: string) VALUE
     WHAT IF THIS IS A DREAM string.hasPrefix(TOKEN, "s:")
-        TAKE IT BACK CLEAN(string.cut(TOKEN, ":")[1])
+        TAKE IT BACK TEXT_VALUE(NAME, string.cut(TOKEN, ":")[1])
     WHAT IF THIS IS A DREAM TOKEN == "null"
         TAKE IT BACK VALUE.NIL
     WHAT IF THIS IS A DREAM TOKEN == "true" || TOKEN == "false"
@@ -42,9 +48,9 @@ LEARN IT WELL VALUE_END(TOKENS: [string], START: int) int
         WHAT IF THIS IS A DREAM DEPTH == 0
             TAKE IT BACK AT
 
-LEARN IT WELL TOKEN_VALUE(TOKENS: [string]) VALUE
+LEARN IT WELL TOKEN_VALUE(NAME: string, TOKENS: [string]) VALUE
     WHAT IF THIS IS A DREAM list.length(TOKENS) == 1
-        TAKE IT BACK SCALAR(TOKENS[0])
+        TAKE IT BACK SCALAR(NAME, TOKENS[0])
     TAKE IT BACK VALUE.OTHER(JSON_TEXT(TOKENS))
 
 LEARN IT WELL JSON_FIELDS(SEED: {string: FIELD}, BODY: string) {string: FIELD}
@@ -59,7 +65,7 @@ LEARN IT WELL JSON_FIELDS(SEED: {string: FIELD}, BODY: string) {string: FIELD}
     REPEAT AT < list.length(TOKENS)
         STAY HERE NAME = string.cut(TOKENS[AT], ":")[1]
         STAY HERE END = VALUE_END(TOKENS, AT + 2)
-        FIELDS = map.put(FIELDS, NAME, FIELD(VALUE = TOKEN_VALUE(TOKENS[AT + 2..END])))
+        FIELDS = map.put(FIELDS, NAME, FIELD(VALUE = TOKEN_VALUE(NAME, TOKENS[AT + 2..END])))
         AT = END + 1
     TAKE IT BACK FIELDS
 
@@ -68,9 +74,15 @@ LEARN IT WELL FORM_FIELDS(SEED: {string: FIELD}, FORM: string) {string: FIELD}
     STAY HERE PARTS = string.formDecode(FORM)
     LIQUID METAL AT = 1
     REPEAT AT < list.length(PARTS)
-        FIELDS = map.put(FIELDS, PARTS[AT], FIELD(VALUE = CLEAN(PARTS[AT + 1])))
+        FIELDS = map.put(FIELDS, PARTS[AT], FIELD(VALUE = TEXT_VALUE(PARTS[AT], PARTS[AT + 1])))
         AT += 2
     TAKE IT BACK FIELDS
+
+LEARN IT WELL MEDIA_TYPE(CONTENT_TYPE: string) string
+    STAY HERE PARTS = string.parseMediaType(CONTENT_TYPE)
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 0
+        TAKE IT BACK ""
+    TAKE IT BACK PARTS[0]
 
 ## Merge query and body input. The body wins. Malformed JSON contributes nothing, so
 ## validation reports the missing fields.
@@ -79,8 +91,9 @@ TURN IT ON LEARN IT WELL INPUT(TARGET: string, CONTENT_TYPE: string, BODY: strin
     STAY HERE PARTS = string.cut(TARGET, "?")
     WHAT IF THIS IS A DREAM list.length(PARTS) == 2
         FIELDS = FORM_FIELDS(FIELDS, PARTS[1])
-    WHAT IF THIS IS A DREAM string.hasPrefix(CONTENT_TYPE, "application/json")
+    STAY HERE TYPE = MEDIA_TYPE(CONTENT_TYPE)
+    WHAT IF THIS IS A DREAM TYPE == "application/json" || string.hasSuffix(TYPE, "+json")
         TAKE IT BACK JSON_FIELDS(FIELDS, BODY)
-    WHAT IF THIS IS A DREAM string.hasPrefix(CONTENT_TYPE, "application/x-www-form-urlencoded")
+    WHAT IF THIS IS A DREAM TYPE == "application/x-www-form-urlencoded"
         TAKE IT BACK FORM_FIELDS(FIELDS, BODY)
     TAKE IT BACK FIELDS

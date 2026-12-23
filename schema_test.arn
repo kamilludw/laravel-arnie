@@ -1,0 +1,76 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.SCHEMA
+
+LEARN IT WELL USERS() [string]
+    TAKE IT BACK SCHEMA.CREATE("users", [SCHEMA.ID(), SCHEMA.STRING("email", 254).UNIQUE(), SCHEMA.TEXT("bio").NULLABLE(), SCHEMA.BOOLEAN("admin").DEFAULT(DATABASE.CELL.NUMBER(0))])
+
+LEARN IT WELL POSTS() [string]
+    TAKE IT BACK SCHEMA.CREATE("posts", [SCHEMA.ID(), SCHEMA.FOREIGN_ID("user_id", "users").ON_DELETE(SCHEMA.ACTION.CASCADE).INDEX(), SCHEMA.STRING("title", 5), SCHEMA.TIMESTAMP("created_at").NULLABLE()])
+
+COME OVER AND FIND OUT "create compiles the table, then its indexes"
+    STAY HERE SQL = USERS()
+    NO FEAR list.length(SQL) == 2
+    NO FEAR SQL[0] == "create table `users` (`id` integer primary key autoincrement not null, `email` text not null check (length(`email`) <= 254), `bio` text, `admin` integer not null default 0 check (`admin` in (0, 1))) strict"
+    NO FEAR SQL[1] == "create unique index `users_email_unique` on `users` (`email`)"
+
+COME OVER AND FIND OUT "foreign keys name their table and action"
+    STAY HERE SQL = POSTS()
+    NO FEAR string.search(SQL[0], "`user_id` integer not null references `users` (`id`) on delete cascade") != NO CHANCE
+    NO FEAR SQL[1] == "create index `posts_user_id_index` on `posts` (`user_id`)"
+
+COME OVER AND FIND OUT "text defaults are escaped"
+    NO FEAR string.search(SCHEMA.CREATE("t", [SCHEMA.TEXT("a").DEFAULT(DATABASE.CELL.TEXT("it's"))])[0], "default 'it''s'") != NO CHANCE
+
+COME OVER AND FIND OUT "changes to an existing table"
+    NO FEAR string.join(SCHEMA.ADD("t", [SCHEMA.TEXT("a").NULLABLE().UNIQUE()]), "; ") == "alter table `t` add column `a` text; create unique index `t_a_unique` on `t` (`a`)"
+    NO FEAR SCHEMA.DROP("t") == "drop table `t`"
+    NO FEAR SCHEMA.DROP_COLUMN("t", "a") == "alter table `t` drop column `a`"
+    NO FEAR SCHEMA.RENAME_COLUMN("t", "a", "b") == "alter table `t` rename column `a` to `b`"
+    NO FEAR SCHEMA.RENAME("t", "u") == "alter table `t` rename to `u`"
+    NO FEAR SCHEMA.UNIQUE_INDEX("t", ["a", "b"]) == "create unique index `t_a_b_unique` on `t` (`a`, `b`)"
+    NO FEAR SCHEMA.PLAIN_INDEX("t", ["a", "b"]) == "create index `t_a_b_index` on `t` (`a`, `b`)"
+    NO FEAR SCHEMA.DROP_INDEX("t_a_index") == "drop index `t_a_index`"
+
+DO IT LEARN IT WELL WRITES(DB: int, TABLE: string, VALUES: [DATABASE.ASSIGNMENT]) bool
+    STAY HERE _, ERR = DATABASE.INSERT_ID(DB, DATABASE.TABLE(TABLE).INSERT(VALUES))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+DO IT LEARN IT WELL COUNT(DB: int, TABLE: string) int
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE(TABLE).SELECT(["id"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK list.length(ROWS)
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
+    WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = USERS(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = POSTS(), DOWN = []), DATABASE.MIGRATION(NAME = "3", UP = SCHEMA.ADD("posts", [SCHEMA.INTEGER("stars").DEFAULT(DATABASE.CELL.NUMBER(1))]), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL POST(USER: int, TITLE: string) [DATABASE.ASSIGNMENT]
+    TAKE IT BACK [DATABASE.ASSIGN("user_id", DATABASE.CELL.NUMBER(USER)), DATABASE.ASSIGN("title", DATABASE.CELL.TEXT(TITLE))]
+
+COME OVER AND FIND OUT "SQLite enforces what the schema says"
+    STAY HERE DB, OPEN_ERR = ioSqlOpen(":memory:")
+    NO FEAR OPEN_ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM OPEN_ERR == NO CHANCE
+        NO FEAR READY(DB)
+        STAY HERE EMAIL = DATABASE.ASSIGN("email", DATABASE.CELL.TEXT("a@b.c"))
+        NO FEAR WRITES(DB, "users", [EMAIL])
+        NO FEAR !WRITES(DB, "users", [EMAIL])
+        NO FEAR !WRITES(DB, "users", [DATABASE.ASSIGN("email", DATABASE.CELL.NIL)])
+        NO FEAR !WRITES(DB, "users", [DATABASE.ASSIGN("email", DATABASE.CELL.TEXT("b")), DATABASE.ASSIGN("admin", DATABASE.CELL.NUMBER(2))])
+        NO FEAR !WRITES(DB, "users", [DATABASE.ASSIGN("email", DATABASE.CELL.TEXT("b")), DATABASE.ASSIGN("admin", DATABASE.CELL.TEXT("yes"))])
+        NO FEAR WRITES(DB, "posts", POST(1, "żółwi"))
+        NO FEAR !WRITES(DB, "posts", POST(1, "sixsix"))
+        NO FEAR !WRITES(DB, "posts", POST(9, "x"))
+        STAY HERE GONE, ERR = DATABASE.AFFECT(DB, DATABASE.TABLE("users").DELETE())
+        NO FEAR ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            NO FEAR GONE == 1 && COUNT(DB, "posts") == 0

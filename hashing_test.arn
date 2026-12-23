@@ -1,0 +1,58 @@
+I HAVE DETAILED FILES LARAVEL.HASHING
+
+DO IT LEARN IT WELL MADE(PASSWORD: string) string
+    STAY HERE HASH, ERR = HASHING.MAKE(PASSWORD, 4)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "refused"
+    TAKE IT BACK HASH
+
+DO IT LEARN IT WELL MATCHES(PASSWORD: string, HASH: string) string
+    STAY HERE OK, ERR = HASHING.CHECK(PASSWORD, HASH)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "refused"
+    WHAT IF THIS IS A DREAM OK
+        TAKE IT BACK "yes"
+    TAKE IT BACK "no"
+
+DO IT LEARN IT WELL ROUND_TRIPS(PASSWORD: string) bool
+    TAKE IT BACK MATCHES(PASSWORD, MADE(PASSWORD)) == "yes"
+
+COME OVER AND FIND OUT "a password matches its own hash only"
+    STAY HERE HASH = MADE("correct horse")
+    NO FEAR string.hasPrefix(HASH, "$2y$04$") && string.length(HASH) == 60
+    NO FEAR MATCHES("correct horse", HASH) == "yes"
+    NO FEAR MATCHES("correct Horse", HASH) == "no"
+    NO FEAR MATCHES("", HASH) == "no"
+
+COME OVER AND FIND OUT "shell syntax and Unicode are plain data"
+    NO FEAR ROUND_TRIPS("$(touch pwned) `id` \"'; \\ %s $P $H")
+    NO FEAR ROUND_TRIPS("zażółć gęślą")
+    NO FEAR ROUND_TRIPS("-n")
+    NO FEAR ROUND_TRIPS(" leading and trailing ")
+
+COME OVER AND FIND OUT "the same password hashes differently each time"
+    NO FEAR MADE("x") != MADE("x")
+
+COME OVER AND FIND OUT "72 bytes is the limit because bcrypt ignores the rest"
+    STAY HERE FULL = "123456789012345678901234567890123456789012345678901234567890123456789012"
+    NO FEAR ROUND_TRIPS(FULL)
+    NO FEAR MADE(string.concat(FULL, "3")) == "refused"
+    NO FEAR MATCHES(string.concat(FULL, "3"), MADE(FULL)) == "no"
+
+COME OVER AND FIND OUT "control characters are refused"
+    NO FEAR MADE("a\nb") == "refused"
+    NO FEAR MADE("a\0b") == "refused"
+    NO FEAR MATCHES("a\nb", MADE("a")) == "no"
+
+COME OVER AND FIND OUT "bcrypt test vector from the published crypt_blowfish suite"
+    NO FEAR MATCHES("U*U", "$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW") == "yes"
+    NO FEAR MATCHES("U*U*", "$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW") == "no"
+
+COME OVER AND FIND OUT "a malformed stored hash is an error, not a mismatch"
+    NO FEAR MATCHES("x", "garbage") == "refused"
+    NO FEAR MATCHES("x", "") == "refused"
+    NO FEAR MATCHES("x", "$2y$04$short\nu:x") == "refused"
+
+COME OVER AND FIND OUT "a hash with another cost needs a rehash"
+    NO FEAR !HASHING.NEEDS_REHASH("$2y$12$8bc9IFKpabArgG7x12PrzO4pK23xpr1kic13ysaXf17UJM//APJ3e", 12)
+    NO FEAR HASHING.NEEDS_REHASH("$2y$10$8bc9IFKpabArgG7x12PrzO4pK23xpr1kic13ysaXf17UJM//APJ3e", 12)

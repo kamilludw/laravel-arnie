@@ -1,0 +1,153 @@
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+I HAVE DETAILED FILES LARAVEL.SCHEMA
+
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## A visitor's session during one request. ROW is absent until the first save. FLASHED
+## came from the previous request and NEXT goes to the following one.
+TURN IT ON WHAT'S IN THIS SESSION
+    ROW: int?
+    TOKEN: string
+    CSRF: string
+    USER: int?
+    DATA: {string: string}
+    FLASHED: {string: string}
+    NEXT: {string: string}
+
+## The statements that create the sessions table. Deleting a user ends their sessions.
+TURN IT ON LEARN IT WELL TABLE(USERS: string) [string]
+    TAKE IT BACK SCHEMA.CREATE("sessions", [SCHEMA.ID(), SCHEMA.STRING("token_hash", 64).UNIQUE(), SCHEMA.STRING("csrf", 64), SCHEMA.FOREIGN_ID("user_id", USERS).NULLABLE().ON_DELETE(SCHEMA.ACTION.CASCADE).INDEX(), SCHEMA.TEXT("data"), SCHEMA.TEXT("flash"), SCHEMA.TIMESTAMP("last_activity").INDEX()])
+
+LEARN IT WELL ENCODED(VALUES: {string: string}) string
+    LIQUID METAL TOKENS = ["\{"]
+    REPEAT KEY, VALUE in VALUES
+        WHAT IF THIS IS A DREAM list.length(TOKENS) > 1
+            TOKENS = list.append(TOKENS, ",")
+        TOKENS = list.append(TOKENS, "s:{KEY}")
+        TOKENS = list.append(TOKENS, ":")
+        TOKENS = list.append(TOKENS, "s:{VALUE}")
+    STAY HERE TEXT = string.jsonEncode(list.append(TOKENS, "\}"))
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        # Unreachable: map keys are unique and every value is a string token.
+        TAKE IT BACK "\{\}"
+    TAKE IT BACK TEXT
+
+LEARN IT WELL DECODED(TEXT: string) {string: string}
+    LIQUID METAL OUT: {string: string} = {}
+    STAY HERE TOKENS = string.jsonParse(TEXT)
+    # Each member is key, colon, value, then a comma or the closing brace.
+    LIQUID METAL AT = 1
+    REPEAT AT + 2 < list.length(TOKENS)
+        OUT = map.put(OUT, string.cut(TOKENS[AT], "s:")[1], string.cut(TOKENS[AT + 2], "s:")[1])
+        AT += 4
+    TAKE IT BACK OUT
+
+LEARN IT WELL TEXT_IN(CELL: DATABASE.CELL) string
+    HOW DO I LOOK CELL
+        TEXT(S)
+            TAKE IT BACK S
+        NUMBER(_)
+            TAKE IT BACK ""
+        NIL
+            TAKE IT BACK ""
+
+LEARN IT WELL NUMBER_IN(CELL: DATABASE.CELL) int?
+    HOW DO I LOOK CELL
+        NUMBER(N)
+            TAKE IT BACK N
+        TEXT(_)
+            TAKE IT BACK NO CHANCE
+        NIL
+            TAKE IT BACK NO CHANCE
+
+LEARN IT WELL USER_CELL(USER: int?) DATABASE.CELL
+    WHAT IF THIS IS A DREAM USER == NO CHANCE
+        TAKE IT BACK DATABASE.CELL.NIL
+    TAKE IT BACK DATABASE.CELL.NUMBER(USER)
+
+LEARN IT WELL SESSIONS() DATABASE.QUERY
+    TAKE IT BACK DATABASE.TABLE("sessions")
+
+LEARN IT WELL NOTHING() SESSION
+    TAKE IT BACK SESSION(ROW = NO CHANCE, TOKEN = "", CSRF = "", USER = NO CHANCE, DATA = {}, FLASHED = {}, NEXT = {})
+
+DO IT LEARN IT WELL FRESH(DATA: {string: string}, NEXT: {string: string}) (SESSION, IoError?)
+    STAY HERE TOKEN = SUPPORT.RANDOM_TOKEN()
+    STAY HERE CSRF = SUPPORT.RANDOM_TOKEN()
+    WHAT IF THIS IS A DREAM TOKEN == NO CHANCE
+        TAKE IT BACK NOTHING(), IoError.Read
+    WHAT IF THIS IS A DREAM CSRF == NO CHANCE
+        TAKE IT BACK NOTHING(), IoError.Read
+    TAKE IT BACK SESSION(ROW = NO CHANCE, TOKEN = TOKEN, CSRF = CSRF, USER = NO CHANCE, DATA = DATA, FLASHED = {}, NEXT = NEXT), NO CHANCE
+
+## Load the session for a cookie token. An empty, unknown or expired token gives a new
+## session with a new token: adopting the visitor's token would allow session fixation.
+## Times are Unix milliseconds.
+TURN IT ON DO IT LEARN IT WELL OPEN(DB: int, TOKEN: string, NOW: int, LIFETIME: int) (SESSION, IoError?)
+    LIQUID METAL ROWS: [DATABASE.ROW] = []
+    WHAT IF THIS IS A DREAM TOKEN != ""
+        STAY HERE FOUND, ERR = DATABASE.FETCH(DB, SESSIONS().WHERE("token_hash", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.TEXT(SUPPORT.SHA256(TOKEN))).WHERE("last_activity", DATABASE.OPERATOR.GREATER, DATABASE.CELL.NUMBER(NOW - LIFETIME)).SELECT(["id", "csrf", "user_id", "data", "flash"]))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK NOTHING(), ERR
+        ROWS = FOUND
+    WHAT IF THIS IS A DREAM list.length(ROWS) == 0
+        STAY HERE NEW, NEW_ERR = FRESH({}, {})
+        WHAT IF THIS IS A DREAM NEW_ERR != NO CHANCE
+            TAKE IT BACK NOTHING(), NEW_ERR
+        TAKE IT BACK NEW, NO CHANCE
+    STAY HERE CELLS = ROWS[0].CELLS
+    TAKE IT BACK SESSION(ROW = NUMBER_IN(CELLS[0]), TOKEN = TOKEN, CSRF = TEXT_IN(CELLS[1]), USER = NUMBER_IN(CELLS[2]), DATA = DECODED(TEXT_IN(CELLS[3])), FLASHED = DECODED(TEXT_IN(CELLS[4])), NEXT = {}), NO CHANCE
+
+## Store the session at the end of a request and return whether it is still alive. If
+## another request has ended it meanwhile, nothing is written, so a slow request cannot
+## bring a logged-out session back. Do not send its cookie then: it would replace the
+## visitor's newer one.
+TURN IT ON DO IT LEARN IT WELL SAVE(DB: int, ITEM: SESSION, NOW: int) (bool, IoError?)
+    STAY HERE CHANGES = [DATABASE.ASSIGN("user_id", USER_CELL(ITEM.USER)), DATABASE.ASSIGN("data", DATABASE.CELL.TEXT(ENCODED(ITEM.DATA))), DATABASE.ASSIGN("flash", DATABASE.CELL.TEXT(ENCODED(ITEM.NEXT))), DATABASE.ASSIGN("last_activity", DATABASE.CELL.NUMBER(NOW))]
+    STAY HERE ROW = ITEM.ROW
+    WHAT IF THIS IS A DREAM ROW != NO CHANCE
+        STAY HERE COUNT, UPDATE_ERR = DATABASE.AFFECT(DB, SESSIONS().WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ROW)).UPDATE(CHANGES))
+        WHAT IF THIS IS A DREAM UPDATE_ERR != NO CHANCE
+            TAKE IT BACK NEGATIVE, UPDATE_ERR
+        TAKE IT BACK COUNT == 1, NO CHANCE
+    STAY HERE SECRETS = list.append(list.append(CHANGES, DATABASE.ASSIGN("token_hash", DATABASE.CELL.TEXT(SUPPORT.SHA256(ITEM.TOKEN)))), DATABASE.ASSIGN("csrf", DATABASE.CELL.TEXT(ITEM.CSRF)))
+    STAY HERE _, INSERT_ERR = DATABASE.INSERT_ID(DB, SESSIONS().INSERT(SECRETS))
+    WHAT IF THIS IS A DREAM INSERT_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, INSERT_ERR
+    TAKE IT BACK AFFIRMATIVE, NO CHANCE
+
+DO IT LEARN IT WELL REMOVE(DB: int, ITEM: SESSION) IoError?
+    STAY HERE ROW = ITEM.ROW
+    WHAT IF THIS IS A DREAM ROW == NO CHANCE
+        TAKE IT BACK NO CHANCE
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, SESSIONS().WHERE("id", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(ROW)).DELETE())
+    TAKE IT BACK ERR
+
+DO IT LEARN IT WELL REPLACE(DB: int, ITEM: SESSION, DATA: {string: string}, NEXT: {string: string}) (SESSION, IoError?)
+    STAY HERE REMOVE_ERR = REMOVE(DB, ITEM)
+    WHAT IF THIS IS A DREAM REMOVE_ERR != NO CHANCE
+        TAKE IT BACK NOTHING(), REMOVE_ERR
+    STAY HERE NEW, ERR = FRESH(DATA, NEXT)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NOTHING(), ERR
+    TAKE IT BACK NEW, NO CHANCE
+
+## Give the session new secrets and no user, keeping its data. Call on every login.
+TURN IT ON DO IT LEARN IT WELL REGENERATE(DB: int, ITEM: SESSION) (SESSION, IoError?)
+    STAY HERE NEW, ERR = REPLACE(DB, ITEM, ITEM.DATA, ITEM.NEXT)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NOTHING(), ERR
+    TAKE IT BACK NEW, NO CHANCE
+
+## End the session and start an empty one. Call on logout.
+TURN IT ON DO IT LEARN IT WELL INVALIDATE(DB: int, ITEM: SESSION) (SESSION, IoError?)
+    STAY HERE NEW, ERR = REPLACE(DB, ITEM, {}, {})
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NOTHING(), ERR
+    TAKE IT BACK NEW, NO CHANCE
+
+## Delete the sessions that expired.
+TURN IT ON DO IT LEARN IT WELL SWEEP(DB: int, NOW: int, LIFETIME: int) IoError?
+    STAY HERE _, ERR = DATABASE.AFFECT(DB, SESSIONS().WHERE("last_activity", DATABASE.OPERATOR.AT_MOST, DATABASE.CELL.NUMBER(NOW - LIFETIME)).DELETE())
+    TAKE IT BACK ERR

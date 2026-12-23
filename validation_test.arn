@@ -62,3 +62,22 @@ COME OVER AND FIND OUT "failure response is 422 with every field"
 
 COME OVER AND FIND OUT "a single failed field is summarised in the singular"
     NO FEAR string.hasPrefix(VALIDATION.FAILED(VALIDATION.VALIDATE(HTTP.INPUT("/", "", ""), TITLE())).BODY, "\{\"message\":\"1 field needs attention.\"")
+
+COME OVER AND FIND OUT "EMAIL accepts one bare address"
+    NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":\"a.b+c@example.com\"\}") == "ok"
+    REPEAT BAD in ["a", "a@", "@b.c", "a b@c.d", "a@b.c, d@e.f", "<a@b.c>", "Al <a@b.c>", "a@b..c"]
+        NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":\"{BAD}\"\}") == "x must be an email address."
+    NO FEAR ONE([VALIDATION.RULE.EMAIL], "\{\"x\":7\}") == "x must be an email address."
+
+COME OVER AND FIND OUT "CONFIRMED compares with the _confirmation field exactly"
+    NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\",\"x_confirmation\":\"a\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\",\"x_confirmation\":\"A\"\}") == "x does not match its confirmation."
+    NO FEAR ONE([VALIDATION.RULE.CONFIRMED], "\{\"x\":\"a\"\}") == "x does not match its confirmation."
+
+COME OVER AND FIND OUT "MAX_BYTES counts UTF-8 bytes, not characters"
+    NO FEAR ONE([VALIDATION.RULE.MAX_BYTES(4)], "\{\"x\":\"żó\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.MAX_BYTES(4)], "\{\"x\":\"żóa\"\}") == "x must be at most 4 bytes."
+
+COME OVER AND FIND OUT "PRINTABLE refuses control characters"
+    NO FEAR ONE([VALIDATION.RULE.PRINTABLE], "\{\"x\":\"a b\"\}") == "ok"
+    NO FEAR ONE([VALIDATION.RULE.PRINTABLE], "\{\"x\":\"a\\nb\"\}") == "x must not contain control characters."

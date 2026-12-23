@@ -1,9 +1,16 @@
-## A request after body parsing. TOKEN is the bearer token, or empty.
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## A request after body parsing. TOKEN is the bearer token, CSRF the value of the
+## X-CSRF-TOKEN or X-XSRF-TOKEN header and CLIENT the address a trusted proxy reported.
+## Each is empty when absent.
 TURN IT ON WHAT'S IN THIS REQUEST
     METHOD: string
     TARGET: string
     PATH: string
     TOKEN: string
+    CSRF: string
+    CLIENT: string
+    COOKIES: {string: string}
     INPUT: {string: FIELD}
 
 ## A response header.
@@ -16,6 +23,14 @@ TURN IT ON WHAT'S IN THIS RESPONSE
     STATUS: int
     HEADERS: [HEADER]
     BODY: string
+
+## A cookie for the whole site. MAX_AGE counts seconds and zero deletes it.
+TURN IT ON WHAT'S IN THIS COOKIE
+    NAME: string
+    VALUE: string
+    MAX_AGE: int
+    HTTP_ONLY: bool
+    SECURE: bool
 
 ## Respond with JSON text.
 TURN IT ON LEARN IT WELL JSON(STATUS: int, BODY: string) RESPONSE
@@ -33,23 +48,59 @@ TURN IT ON LEARN IT WELL ABORT(STATUS: int, MESSAGE: string) RESPONSE
 TURN IT ON LEARN IT WELL WITH_HEADER(BASE: RESPONSE, NAME: string, VALUE_OF: string) RESPONSE
     TAKE IT BACK RESPONSE(STATUS = BASE.STATUS, HEADERS = list.append(BASE.HEADERS, HEADER(NAME = NAME, VALUE = VALUE_OF)), BODY = BASE.BODY)
 
+## Copy a response with a Set-Cookie header. The value must need no escaping. Always
+## SameSite=Lax, so other sites cannot send the cookie with their own POST requests.
+TURN IT ON LEARN IT WELL WITH_COOKIE(BASE: RESPONSE, ITEM: COOKIE) RESPONSE
+    LIQUID METAL TEXT = "{ITEM.NAME}={ITEM.VALUE}; Path=/; Max-Age={ITEM.MAX_AGE}; SameSite=Lax"
+    WHAT IF THIS IS A DREAM ITEM.HTTP_ONLY
+        TEXT = "{TEXT}; HttpOnly"
+    WHAT IF THIS IS A DREAM ITEM.SECURE
+        TEXT = "{TEXT}; Secure"
+    TAKE IT BACK WITH_HEADER(BASE, "Set-Cookie", TEXT)
+
 LEARN IT WELL BEARER(AUTHORIZATION: string) string
     WHAT IF THIS IS A DREAM string.hasPrefix(AUTHORIZATION, "Bearer ")
         TAKE IT BACK string.cut(AUTHORIZATION, " ")[1]
     TAKE IT BACK ""
 
-## Read the current server exchange into a REQUEST.
-TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string) (REQUEST, IoError?)
-    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", INPUT = {})
+# The first of several cookies with one name wins: browsers send the most specific first.
+LEARN IT WELL COOKIES(HEADER_OF: string) {string: string}
+    LIQUID METAL OUT: {string: string} = {}
+    STAY HERE PAIRS = string.parseCookie(HEADER_OF)
+    LIQUID METAL AT = 0
+    REPEAT AT < list.length(PAIRS)
+        WHAT IF THIS IS A DREAM OUT[PAIRS[AT]] == NO CHANCE
+            OUT = map.put(OUT, PAIRS[AT], PAIRS[AT + 1])
+        AT += 2
+    TAKE IT BACK OUT
+
+# Only the last entry was written by the proxy in front of us. A client can forge the rest.
+LEARN IT WELL CLIENT_ADDRESS(FORWARDED: string, TRUST_PROXY: bool) string
+    STAY HERE ENTRIES = string.split(FORWARDED, ",")
+    STAY HERE LAST = string.trim(ENTRIES[list.length(ENTRIES) - 1])
+    WHAT IF THIS IS A DREAM !TRUST_PROXY || bytes.parseIP(LAST) == NO CHANCE
+        TAKE IT BACK ""
+    TAKE IT BACK LAST
+
+DO IT LEARN IT WELL HEADERS_OF(ID: int, NAMES: [string]) ([string], IoError?)
+    LIQUID METAL OUT: [string] = []
+    REPEAT NAME in NAMES
+        STAY HERE TEXT, ERR = ioHttpHeader(ID, NAME)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK [], ERR
+        OUT = list.append(OUT, TEXT)
+    TAKE IT BACK OUT, NO CHANCE
+
+## Read the current server exchange into a REQUEST. Set TRUST_PROXY only when every
+## request arrives through a proxy that appends the client to X-Forwarded-For.
+TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string, TRUST_PROXY: bool) (REQUEST, IoError?)
+    STAY HERE BLANK = REQUEST(METHOD = "", TARGET = "", PATH = "", TOKEN = "", CSRF = "", CLIENT = "", COOKIES = {}, INPUT = {})
     STAY HERE METHOD, METHOD_ERR = ioHttpMethod(ID)
     WHAT IF THIS IS A DREAM METHOD_ERR != NO CHANCE
         TAKE IT BACK BLANK, METHOD_ERR
-    STAY HERE CONTENT_TYPE, TYPE_ERR = ioHttpHeader(ID, "Content-Type")
-    WHAT IF THIS IS A DREAM TYPE_ERR != NO CHANCE
-        TAKE IT BACK BLANK, TYPE_ERR
-    STAY HERE AUTHORIZATION, AUTH_ERR = ioHttpHeader(ID, "Authorization")
-    WHAT IF THIS IS A DREAM AUTH_ERR != NO CHANCE
-        TAKE IT BACK BLANK, AUTH_ERR
+    STAY HERE HEADERS, HEADERS_ERR = HEADERS_OF(ID, ["Content-Type", "Authorization", "Cookie", "X-Forwarded-For", "X-CSRF-TOKEN", "X-XSRF-TOKEN"])
+    WHAT IF THIS IS A DREAM HEADERS_ERR != NO CHANCE
+        TAKE IT BACK BLANK, HEADERS_ERR
     STAY HERE BODY, BODY_ERR = ioHttpBody(ID)
     WHAT IF THIS IS A DREAM BODY_ERR != NO CHANCE
         TAKE IT BACK BLANK, BODY_ERR
@@ -57,10 +108,25 @@ TURN IT ON DO IT LEARN IT WELL CAPTURE(ID: int, TARGET: string) (REQUEST, IoErro
     STAY HERE DECODED = string.decode(BODY)
     WHAT IF THIS IS A DREAM DECODED != NO CHANCE
         TEXT = DECODED
+    LIQUID METAL CSRF = HEADERS[4]
+    WHAT IF THIS IS A DREAM CSRF == ""
+        CSRF = HEADERS[5]
     STAY HERE PATH = string.split(TARGET, "?")[0]
-    TAKE IT BACK REQUEST(METHOD = METHOD, TARGET = TARGET, PATH = PATH, TOKEN = BEARER(AUTHORIZATION), INPUT = INPUT(TARGET, CONTENT_TYPE, TEXT)), NO CHANCE
+    TAKE IT BACK REQUEST(METHOD = METHOD, TARGET = TARGET, PATH = PATH, TOKEN = BEARER(HEADERS[1]), CSRF = CSRF, CLIENT = CLIENT_ADDRESS(HEADERS[3], TRUST_PROXY), COOKIES = COOKIES(HEADERS[2]), INPUT = INPUT(TARGET, HEADERS[0], TEXT)), NO CHANCE
+
+# Checked as one block first: a header that fails halfway would leave earlier ones sent.
+LEARN IT WELL IS_SENDABLE(RESPONSE_OF: RESPONSE) bool
+    WHAT IF THIS IS A DREAM bytes.length(bytes.encode(RESPONSE_OF.BODY)) > 65536
+        TAKE IT BACK NEGATIVE
+    REPEAT ITEM in RESPONSE_OF.HEADERS
+        REPEAT POINT in string.codePoints(ITEM.VALUE)
+            WHAT IF THIS IS A DREAM POINT < 32 && POINT != 9 || POINT > 126
+                TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
 
 DO IT LEARN IT WELL SEND_HEAD(ID: int, RESPONSE_OF: RESPONSE) IoError?
+    WHAT IF THIS IS A DREAM !IS_SENDABLE(RESPONSE_OF)
+        TAKE IT BACK IoError.Argument
     STAY HERE _, STATUS_ERR = ioHttpStatus(ID, RESPONSE_OF.STATUS)
     WHAT IF THIS IS A DREAM STATUS_ERR != NO CHANCE
         TAKE IT BACK STATUS_ERR
@@ -70,13 +136,15 @@ DO IT LEARN IT WELL SEND_HEAD(ID: int, RESPONSE_OF: RESPONSE) IoError?
             TAKE IT BACK HEADER_ERR
     TAKE IT BACK NO CHANCE
 
-## Apply status and headers to the server exchange and return the body bytes.
-## An invalid status or header turns the response into a bare 500.
+## Apply status and headers to the server exchange and return the body bytes. A response
+## arnie cannot send (a body over 64 KiB, a line break in a header) becomes a logged,
+## empty 500. Left alone, arnie would drop the connection without an answer.
 TURN IT ON DO IT LEARN IT WELL SEND(ID: int, RESPONSE_OF: RESPONSE) bytes
     STAY HERE ERR = SEND_HEAD(ID, RESPONSE_OF)
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         TAKE IT BACK bytes.encode(RESPONSE_OF.BODY)
+    SUPPORT.REPORT("response refused", "status {RESPONSE_OF.STATUS}")
     STAY HERE _, STATUS_ERR = ioHttpStatus(ID, 500)
     WHAT IF THIS IS A DREAM STATUS_ERR != NO CHANCE
-        TAKE IT BACK bytes.encode("")
+        SUPPORT.REPORT("error status refused", "request {ID}")
     TAKE IT BACK bytes.encode("")

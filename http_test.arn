@@ -59,18 +59,67 @@ COME OVER AND FIND OUT "abort has a JSON message body"
     NO FEAR RESPONSE.HEADERS[0].NAME == "Content-Type"
     NO FEAR RESPONSE.HEADERS[0].VALUE == "application/json"
 
-DO IT LEARN IT WELL ECHO(TARGET: string, ID: int) bytes
-    STAY HERE REQUEST, ERR = HTTP.CAPTURE(ID, TARGET)
+COME OVER AND FIND OUT "passwords are never trimmed, but an empty one is null"
+    STAY HERE INPUT = JSON_INPUT("\{\"password\":\"  hi \",\"password_confirmation\":\"   \",\"current_password\":\"\"\}")
+    NO FEAR READ(INPUT, "password") == HTTP.VALUE.TEXT("  hi ")
+    NO FEAR READ(INPUT, "password_confirmation") == HTTP.VALUE.TEXT("   ")
+    NO FEAR READ(INPUT, "current_password") == HTTP.VALUE.NIL
+
+COME OVER AND FIND OUT "content types compare without case and accept +json"
+    STAY HERE BODY = "\{\"a\":1\}"
+    NO FEAR map.length(HTTP.INPUT("/", "Application/JSON", BODY)) == 1
+    NO FEAR map.length(HTTP.INPUT("/", "application/vnd.api+json", BODY)) == 1
+    NO FEAR map.length(HTTP.INPUT("/", "application/jsonp", BODY)) == 0
+    NO FEAR map.length(HTTP.INPUT("/", "not a type", BODY)) == 0
+
+COME OVER AND FIND OUT "cookies carry their security attributes"
+    STAY HERE COOKIE = HTTP.COOKIE(NAME = "s", VALUE = "v", MAX_AGE = 60, HTTP_ONLY = AFFIRMATIVE, SECURE = AFFIRMATIVE)
+    STAY HERE HEADER = HTTP.WITH_COOKIE(HTTP.NO_CONTENT(), COOKIE).HEADERS[0]
+    NO FEAR HEADER.NAME == "Set-Cookie"
+    NO FEAR HEADER.VALUE == "s=v; Path=/; Max-Age=60; SameSite=Lax; HttpOnly; Secure"
+    STAY HERE PLAIN = HTTP.COOKIE(NAME = "s", VALUE = "v", MAX_AGE = 0, HTTP_ONLY = NEGATIVE, SECURE = NEGATIVE)
+    NO FEAR HTTP.WITH_COOKIE(HTTP.NO_CONTENT(), PLAIN).HEADERS[0].VALUE == "s=v; Path=/; Max-Age=0; SameSite=Lax"
+
+DO IT LEARN IT WELL EXCHANGE(WIRE: string, TRUSTED: bool) string
+    STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, DO IT(TARGET: string, ID: int) bytes => ECHO(TARGET, ID, TRUSTED))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "recorder failed"
+    STAY HERE TEXT = string.decode(OUT)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        TAKE IT BACK "not text"
+    TAKE IT BACK TEXT
+
+DO IT LEARN IT WELL ECHO(TARGET: string, ID: int, TRUSTED: bool) bytes
+    STAY HERE REQUEST, ERR = HTTP.CAPTURE(ID, TARGET, TRUSTED)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK bytes.encode("capture failed")
-    TAKE IT BACK HTTP.SEND(ID, HTTP.WITH_HEADER(HTTP.JSON(201, HTTP.OBJECT([HTTP.PAIR("method", HTTP.VALUE.TEXT(REQUEST.METHOD)), HTTP.PAIR("path", HTTP.VALUE.TEXT(REQUEST.PATH)), HTTP.PAIR("token", HTTP.VALUE.TEXT(REQUEST.TOKEN))])), "X-Test", "yes"))
+    WHAT IF THIS IS A DREAM REQUEST.PATH == "/big"
+        LIQUID METAL BIG = "0123456789abcdef"
+        REPEAT string.length(BIG) <= 65536
+            BIG = string.concat(BIG, BIG)
+        TAKE IT BACK HTTP.SEND(ID, HTTP.JSON(200, BIG))
+    WHAT IF THIS IS A DREAM REQUEST.PATH == "/bad-header"
+        TAKE IT BACK HTTP.SEND(ID, HTTP.WITH_HEADER(HTTP.JSON(200, "1"), "X-A", "a\r\nX-Injected: 1"))
+    LIQUID METAL COOKIE = "none"
+    STAY HERE SENT = REQUEST.COOKIES["s"]
+    WHAT IF THIS IS A DREAM SENT != NO CHANCE
+        COOKIE = SENT
+    TAKE IT BACK HTTP.SEND(ID, HTTP.JSON(201, "{REQUEST.METHOD}|{REQUEST.PATH}|{REQUEST.TOKEN}|{COOKIE}|{REQUEST.CSRF}|{REQUEST.CLIENT}"))
 
-COME OVER AND FIND OUT "capture and send round trip through the server contract"
-    STAY HERE WIRE = "PUT /a/b?c=1 HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer abc\r\n\r\n"
-    STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, ECHO)
-    NO FEAR ERR == NO CHANCE
-    WHAT IF THIS IS A DREAM ERR == NO CHANCE
-        STAY HERE TEXT = string.decode(OUT)
-        NO FEAR TEXT != NO CHANCE && string.hasPrefix(TEXT, "HTTP/1.1 201 ")
-        NO FEAR TEXT != NO CHANCE && string.search(TEXT, "X-Test: yes\r\n") != NO CHANCE
-        NO FEAR TEXT != NO CHANCE && string.hasSuffix(TEXT, "\{\"method\":\"PUT\",\"path\":\"/a/b\",\"token\":\"abc\"\}")
+COME OVER AND FIND OUT "capture reads method, path, token, cookies and CSRF header"
+    STAY HERE HEAD = "PUT /a/b?c=1 HTTP/1.1\r\nHost: t\r\n"
+    NO FEAR string.hasSuffix(EXCHANGE("{HEAD}Authorization: Bearer abc\r\nCookie: s=1; t=2; s=3\r\nX-CSRF-TOKEN: k\r\n\r\n", NEGATIVE), "\r\n\r\nPUT|/a/b|abc|1|k|")
+    NO FEAR string.hasSuffix(EXCHANGE("{HEAD}Authorization: Basic abc\r\nX-XSRF-TOKEN: x\r\n\r\n", NEGATIVE), "\r\n\r\nPUT|/a/b||none|x|")
+    NO FEAR string.hasSuffix(EXCHANGE("{HEAD}Cookie: broken\r\n\r\n", NEGATIVE), "\r\n\r\nPUT|/a/b||none||")
+
+COME OVER AND FIND OUT "the client address comes from the last proxy, only when trusted"
+    STAY HERE WIRE = "GET / HTTP/1.1\r\nHost: t\r\nX-Forwarded-For: 1.1.1.1, 2.2.2.2\r\n\r\n"
+    NO FEAR string.hasSuffix(EXCHANGE(WIRE, AFFIRMATIVE), "|2.2.2.2")
+    NO FEAR string.hasSuffix(EXCHANGE(WIRE, NEGATIVE), "|none||")
+    NO FEAR string.hasSuffix(EXCHANGE("GET / HTTP/1.1\r\nHost: t\r\nX-Forwarded-For: spoof\r\n\r\n", AFFIRMATIVE), "|none||")
+
+COME OVER AND FIND OUT "an oversized body or invalid header becomes an empty 500"
+    NO FEAR string.hasPrefix(EXCHANGE("GET /big HTTP/1.1\r\nHost: t\r\n\r\n", NEGATIVE), "HTTP/1.1 500")
+    STAY HERE INJECTED = EXCHANGE("GET /bad-header HTTP/1.1\r\nHost: t\r\n\r\n", NEGATIVE)
+    NO FEAR string.hasPrefix(INJECTED, "HTTP/1.1 500")
+    NO FEAR string.search(INJECTED, "X-Injected") == NO CHANCE

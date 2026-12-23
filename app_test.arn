@@ -1,70 +1,313 @@
 I HAVE DETAILED FILES APP
 
-DO IT LEARN IT WELL CALL(DB: int, METHOD: string, TARGET: string, TOKEN: string, BODY: string) string
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+DO IT LEARN IT WELL EXCHANGE(DB: int, METHOD: string, TARGET: string, HEADERS: string, BODY: string) string
     STAY HERE SIZE = bytes.length(bytes.encode(BODY))
-    STAY HERE WIRE = "{METHOD} {TARGET} HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer {TOKEN}\r\nContent-Type: application/json\r\nContent-Length: {SIZE}\r\n\r\n{BODY}"
-    STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, DO IT(PATH: string, ID: int) bytes => APP.HANDLE(DB, "secret", PATH, ID))
+    STAY HERE WIRE = "{METHOD} {TARGET} HTTP/1.1\r\nHost: t\r\n{HEADERS}Content-Type: application/json\r\nContent-Length: {SIZE}\r\n\r\n{BODY}"
+    STAY HERE OPTIONS = APP.CONFIG(COST = 4, SECURE = AFFIRMATIVE, TRUST_PROXY = AFFIRMATIVE)
+    STAY HERE OUT, ERR = ioHttpTest(bytes.encode(WIRE), NEGATIVE, DO IT(PATH: string, ID: int) bytes => APP.HANDLE(DB, OPTIONS, PATH, ID))
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK "recorder failed"
     STAY HERE TEXT = string.decode(OUT)
     WHAT IF THIS IS A DREAM TEXT == NO CHANCE
         TAKE IT BACK "not text"
-    # Keep the status code, the Allow header if any, and the body.
-    STAY HERE PARTS = string.cut(TEXT, "\r\n\r\n")
+    TAKE IT BACK TEXT
+
+# The status code, the Allow header if any, and the body.
+LEARN IT WELL BRIEF(RAW: string) string
+    STAY HERE PARTS = string.cut(RAW, "\r\n\r\n")
+    WHAT IF THIS IS A DREAM list.length(PARTS) != 2
+        TAKE IT BACK RAW
     LIQUID METAL ALLOW = ""
     REPEAT LINE in string.split(PARTS[0], "\r\n")
         WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "Allow: ")
             ALLOW = " {LINE}"
-    TAKE IT BACK "{string.split(TEXT, " ")[1]}{ALLOW} {PARTS[1]}"
+    TAKE IT BACK "{string.split(RAW, " ")[1]}{ALLOW} {PARTS[1]}"
 
-DO IT LEARN IT WELL MIGRATED(DB: int) bool
+LEARN IT WELL COOKIE_IN(RAW: string, NAME: string) string
+    REPEAT LINE in string.split(RAW, "\r\n")
+        WHAT IF THIS IS A DREAM string.hasPrefix(LINE, "Set-Cookie: {NAME}=")
+            TAKE IT BACK string.split(string.cut(LINE, "=")[1], ";")[0]
+    TAKE IT BACK ""
+
+# The headers a browser and its script would send after this response.
+LEARN IT WELL VISITOR(RAW: string) string
+    STAY HERE TOKEN = COOKIE_IN(RAW, "XSRF-TOKEN")
+    TAKE IT BACK "Cookie: session={COOKIE_IN(RAW, "session")}; XSRF-TOKEN={TOKEN}\r\nX-XSRF-TOKEN: {TOKEN}\r\n"
+
+DO IT LEARN IT WELL CALL(DB: int, METHOD: string, TARGET: string, HEADERS: string, BODY: string) string
+    TAKE IT BACK BRIEF(EXCHANGE(DB, METHOD, TARGET, HEADERS, BODY))
+
+DO IT LEARN IT WELL GUEST(DB: int) string
+    TAKE IT BACK VISITOR(EXCHANGE(DB, "GET", "/sanctum/csrf-cookie", "", ""))
+
+LEARN IT WELL ACCOUNT(EMAIL: string) string
+    TAKE IT BACK "\{\"name\":\"Al\",\"email\":\"{EMAIL}\",\"password\":\"pass word\",\"password_confirmation\":\"pass word\"\}"
+
+LEARN IT WELL CREDENTIALS(EMAIL: string, PASSWORD: string) string
+    TAKE IT BACK "\{\"email\":\"{EMAIL}\",\"password\":\"{PASSWORD}\"\}"
+
+DO IT LEARN IT WELL MEMBER(DB: int, EMAIL: string) string
+    TAKE IT BACK VISITOR(EXCHANGE(DB, "POST", "/register", GUEST(DB), ACCOUNT(EMAIL)))
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
+    WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
     STAY HERE _, ERR = APP.MIGRATE(DB)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NEGATIVE
     TAKE IT BACK AFFIRMATIVE
+
+DO IT LEARN IT WELL SESSIONS(DB: int) int
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("sessions").SELECT(["id"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK list.length(ROWS)
+
+DO IT LEARN IT WELL UNDONE(DB: int) int
+    STAY HERE COUNT, ERR = DATABASE.ROLLBACK(DB, APP.MIGRATIONS())
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK COUNT
 
 COME OVER AND FIND OUT "create, read, update, filter and delete"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         STAY HERE DB = OPENED
-        NO FEAR MIGRATED(DB)
-        NO FEAR CALL(DB, "GET", "/tasks", "", "") == "200 \{\"data\":[]\}"
-        NO FEAR CALL(DB, "POST", "/tasks", "secret", "\{\"title\":\" Get to the \\\"chopper\\\" \"\}") == "201 \{\"data\":\{\"id\":1,\"title\":\"Get to the \\\"chopper\\\"\",\"done\":false\}\}"
-        NO FEAR CALL(DB, "POST", "/tasks", "secret", "\{\"title\":\"Two\",\"done\":true\}") == "201 \{\"data\":\{\"id\":2,\"title\":\"Two\",\"done\":true\}\}"
-        NO FEAR CALL(DB, "GET", "/tasks/2", "", "") == "200 \{\"data\":\{\"id\":2,\"title\":\"Two\",\"done\":true\}\}"
-        NO FEAR CALL(DB, "PATCH", "/tasks/2", "secret", "\{\"title\":\"Deux\"\}") == "200 \{\"data\":\{\"id\":2,\"title\":\"Deux\",\"done\":true\}\}"
-        NO FEAR CALL(DB, "PATCH", "/tasks/2", "secret", "\{\}") == "200 \{\"data\":\{\"id\":2,\"title\":\"Deux\",\"done\":true\}\}"
-        NO FEAR CALL(DB, "GET", "/tasks?done=1", "", "") == "200 \{\"data\":[\{\"id\":2,\"title\":\"Deux\",\"done\":true\}]\}"
-        NO FEAR CALL(DB, "DELETE", "/tasks/2", "secret", "") == "204 "
-        NO FEAR CALL(DB, "GET", "/tasks/2", "", "") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks", ME, ""), "200 \{\"data\":[],")
+        NO FEAR CALL(DB, "POST", "/tasks", ME, "\{\"title\":\" Get to the \\\"chopper\\\" \"\}") == "201 \{\"data\":\{\"id\":1,\"title\":\"Get to the \\\"chopper\\\"\",\"done\":false\}\}"
+        NO FEAR CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"Two\",\"done\":true\}") == "201 \{\"data\":\{\"id\":2,\"title\":\"Two\",\"done\":true\}\}"
+        NO FEAR CALL(DB, "GET", "/tasks/2", ME, "") == "200 \{\"data\":\{\"id\":2,\"title\":\"Two\",\"done\":true\}\}"
+        NO FEAR CALL(DB, "PATCH", "/tasks/2", ME, "\{\"title\":\"Deux\"\}") == "200 \{\"data\":\{\"id\":2,\"title\":\"Deux\",\"done\":true\}\}"
+        NO FEAR CALL(DB, "PATCH", "/tasks/2", ME, "\{\}") == "200 \{\"data\":\{\"id\":2,\"title\":\"Deux\",\"done\":true\}\}"
+        NO FEAR CALL(DB, "GET", "/tasks?done=1", ME, "") == "200 \{\"data\":[\{\"id\":2,\"title\":\"Deux\",\"done\":true\}],\"links\":\{\"prev\":null,\"next\":null\},\"meta\":\{\"current_page\":1,\"per_page\":15\}\}"
+        NO FEAR CALL(DB, "DELETE", "/tasks/2", ME, "") == "204 "
+        NO FEAR CALL(DB, "GET", "/tasks/2", ME, "") == "404 \{\"message\":\"Not Found\"\}"
+
+COME OVER AND FIND OUT "lists come in pages of 15"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 15
+            COUNT += 1
+            NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"t\"\}"), "201")
+        NO FEAR string.hasSuffix(CALL(DB, "GET", "/tasks", ME, ""), "\"links\":\{\"prev\":null,\"next\":null\},\"meta\":\{\"current_page\":1,\"per_page\":15\}\}")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"last\"\}"), "201")
+        STAY HERE FIRST = CALL(DB, "GET", "/tasks?done=0", ME, "")
+        NO FEAR string.search(FIRST, "last") == NO CHANCE
+        NO FEAR string.search(FIRST, "\"next\":\"/tasks?page=2&done=0\"") != NO CHANCE
+        NO FEAR CALL(DB, "GET", "/tasks?page=2", ME, "") == "200 \{\"data\":[\{\"id\":16,\"title\":\"last\",\"done\":false\}],\"links\":\{\"prev\":\"/tasks?page=1\",\"next\":null\},\"meta\":\{\"current_page\":2,\"per_page\":15\}\}"
+        REPEAT BAD in ["0", "-1", "x", "9223372036854775807", "99999999999999999999"]
+            NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks?page={BAD}", ME, ""), "422")
+
+COME OVER AND FIND OUT "a full page of the longest titles still fits in a response"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        # A control character inside the title takes six bytes in JSON, the worst case.
+        LIQUID METAL TITLE = "x"
+        LIQUID METAL LENGTH = 1
+        REPEAT LENGTH < 254
+            TITLE = "{TITLE}\\u0001"
+            LENGTH += 1
+        TITLE = "{TITLE}x"
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 15
+            COUNT += 1
+            NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", ME, "\{\"title\":\"{TITLE}\"\}"), "201")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks", ME, ""), "200")
 
 COME OVER AND FIND OUT "errors"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         STAY HERE DB = OPENED
-        NO FEAR MIGRATED(DB)
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
         NO FEAR CALL(DB, "GET", "/nope", "", "") == "404 \{\"message\":\"Not Found\"\}"
-        NO FEAR CALL(DB, "PUT", "/tasks", "secret", "\{\}") == "405 Allow: GET, HEAD, POST \{\"message\":\"Method Not Allowed\"\}"
-        NO FEAR CALL(DB, "POST", "/tasks", "secret", "\{\"done\":\"maybe\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"title is required.\"],\"done\":[\"done must be true or false.\"]\}\}"
-        NO FEAR CALL(DB, "PATCH", "/tasks/9", "secret", "\{\"title\":\"x\"\}") == "404 \{\"message\":\"Not Found\"\}"
-        NO FEAR CALL(DB, "PATCH", "/tasks/9", "secret", "\{\}") == "404 \{\"message\":\"Not Found\"\}"
-        NO FEAR CALL(DB, "DELETE", "/tasks/9", "secret", "") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR CALL(DB, "PUT", "/tasks", ME, "\{\}") == "405 Allow: GET, HEAD, POST \{\"message\":\"Method Not Allowed\"\}"
+        NO FEAR CALL(DB, "POST", "/tasks", ME, "\{\"done\":\"maybe\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"title\":[\"title is required.\"],\"done\":[\"done must be true or false.\"]\}\}"
+        NO FEAR CALL(DB, "PATCH", "/tasks/9", ME, "\{\"title\":\"x\"\}") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR CALL(DB, "PATCH", "/tasks/9", ME, "\{\}") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR CALL(DB, "DELETE", "/tasks/9", ME, "") == "404 \{\"message\":\"Not Found\"\}"
 
-COME OVER AND FIND OUT "writes need the token and change nothing without it"
+COME OVER AND FIND OUT "one user cannot see or touch another's tasks"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         STAY HERE DB = OPENED
-        NO FEAR MIGRATED(DB)
-        NO FEAR CALL(DB, "POST", "/tasks", "wrong", "\{\"title\":\"x\"\}") == "401 \{\"message\":\"Unauthenticated\"\}"
-        NO FEAR CALL(DB, "POST", "/tasks", "", "\{\"title\":\"x\"\}") == "401 \{\"message\":\"Unauthenticated\"\}"
-        NO FEAR CALL(DB, "GET", "/tasks", "", "") == "200 \{\"data\":[]\}"
+        NO FEAR READY(DB)
+        STAY HERE A = MEMBER(DB, "a@example.com")
+        STAY HERE B = MEMBER(DB, "b@example.com")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", A, "\{\"title\":\"mine\",\"user_id\":2\}"), "201")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks", B, ""), "200 \{\"data\":[],")
+        NO FEAR CALL(DB, "GET", "/tasks/1", B, "") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR CALL(DB, "PATCH", "/tasks/1", B, "\{\"title\":\"theirs\"\}") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR CALL(DB, "DELETE", "/tasks/1", B, "") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR CALL(DB, "GET", "/tasks/1", A, "") == "200 \{\"data\":\{\"id\":1,\"title\":\"mine\",\"done\":false\}\}"
+
+COME OVER AND FIND OUT "guests get a 401 and leave no session behind"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE RAW = EXCHANGE(DB, "GET", "/tasks", "", "")
+        NO FEAR BRIEF(RAW) == "401 \{\"message\":\"Unauthenticated\"\}" && COOKIE_IN(RAW, "session") == ""
+        NO FEAR CALL(DB, "GET", "/user", "Authorization: Bearer nope\r\n", "") == "401 \{\"message\":\"Unauthenticated\"\}"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", "", CREDENTIALS("a@example.com", "x")), "419")
+        NO FEAR SESSIONS(DB) == 0
+
+COME OVER AND FIND OUT "register logs in, hides the hash and refuses bad input"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE RAW = EXCHANGE(DB, "POST", "/register", GUEST(DB), ACCOUNT("Me@Example.com"))
+        NO FEAR BRIEF(RAW) == "201 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\"\}\}"
+        NO FEAR string.search(RAW, "Cache-Control: no-store") != NO CHANCE
+        NO FEAR CALL(DB, "GET", "/user", VISITOR(RAW), "") == "200 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\"\}\}"
+        NO FEAR CALL(DB, "POST", "/register", GUEST(DB), ACCOUNT("me@example.com")) == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"email\":[\"email is already registered.\"]\}\}"
+        NO FEAR CALL(DB, "POST", "/register", GUEST(DB), "\{\"name\":\"Al\",\"email\":\"x\",\"password\":\"short\"\}") == "422 \{\"message\":\"2 fields need attention.\",\"errors\":\{\"email\":[\"email must be an email address.\"],\"password\":[\"password must be at least 8 characters.\",\"password does not match its confirmation.\"]\}\}"
+
+COME OVER AND FIND OUT "the session cookie is hidden from scripts and the CSRF cookie is not"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE RAW = EXCHANGE(DB, "GET", "/sanctum/csrf-cookie", "", "")
+        NO FEAR BRIEF(RAW) == "204 "
+        NO FEAR string.search(RAW, "Set-Cookie: session={COOKIE_IN(RAW, "session")}; Path=/; Max-Age=7200; SameSite=Lax; HttpOnly; Secure\r\n") != NO CHANCE
+        NO FEAR string.search(RAW, "Set-Cookie: XSRF-TOKEN={COOKIE_IN(RAW, "XSRF-TOKEN")}; Path=/; Max-Age=7200; SameSite=Lax; Secure\r\n") != NO CHANCE
+
+COME OVER AND FIND OUT "login replaces the session and logout ends it"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE FIRST = MEMBER(DB, "me@example.com")
+        STAY HERE BEFORE = GUEST(DB)
+        STAY HERE RAW = EXCHANGE(DB, "POST", "/login", BEFORE, CREDENTIALS("ME@example.com", "pass word"))
+        NO FEAR BRIEF(RAW) == "200 \{\"data\":\{\"id\":1,\"name\":\"Al\",\"email\":\"me@example.com\"\}\}"
+        STAY HERE ME = VISITOR(RAW)
+        NO FEAR ME != BEFORE && string.hasPrefix(CALL(DB, "GET", "/user", BEFORE, ""), "401")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "200")
+        STAY HERE OUT = EXCHANGE(DB, "POST", "/logout", ME, "")
+        NO FEAR BRIEF(OUT) == "204 "
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", ME, ""), "401")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", VISITOR(OUT), ""), "401")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", FIRST, ""), "200")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", VISITOR(OUT), CREDENTIALS("me@example.com", "pass word")), "200")
+
+COME OVER AND FIND OUT "a wrong password and an unknown address look the same"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE FIRST = MEMBER(DB, "me@example.com")
+        NO FEAR FIRST != ""
+        STAY HERE WRONG = CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("me@example.com", "pass word "))
+        NO FEAR WRONG == "422 \{\"message\":\"1 field needs attention.\",\"errors\":\{\"email\":[\"email and password do not match an account.\"]\}\}"
+        NO FEAR CALL(DB, "POST", "/login", GUEST(DB), CREDENTIALS("no@example.com", "pass word")) == WRONG
+
+COME OVER AND FIND OUT "the sixth login attempt in a minute waits, per address and client"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE FIRST = MEMBER(DB, "me@example.com")
+        NO FEAR FIRST != ""
+        STAY HERE HERE_NOW = "{GUEST(DB)}X-Forwarded-For: 10.0.0.1\r\n"
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 5
+            COUNT += 1
+            NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", HERE_NOW, CREDENTIALS("me@example.com", "wrong")), "422")
+        STAY HERE RAW = EXCHANGE(DB, "POST", "/login", HERE_NOW, CREDENTIALS("ME@example.com", "pass word"))
+        NO FEAR string.hasPrefix(BRIEF(RAW), "429 ") && string.search(RAW, "Retry-After: ") != NO CHANCE
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", HERE_NOW, CREDENTIALS("b@example.com", "wrong")), "422")
+        STAY HERE ELSEWHERE = "{GUEST(DB)}X-Forwarded-For: 10.0.0.2\r\n"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", ELSEWHERE, CREDENTIALS("me@example.com", "pass word")), "200")
+
+COME OVER AND FIND OUT "one client cannot keep the server hashing"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE VISIT = GUEST(DB)
+        LIQUID METAL COUNT = 0
+        REPEAT COUNT < 20
+            COUNT += 1
+            NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", VISIT, CREDENTIALS("u{COUNT}@example.com", "wrong")), "422")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/login", VISIT, CREDENTIALS("new@example.com", "wrong")), "429")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/register", VISIT, ACCOUNT("new@example.com")), "429")
+
+COME OVER AND FIND OUT "session writes need the CSRF token, in a header or as _token"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE RAW = EXCHANGE(DB, "POST", "/register", GUEST(DB), ACCOUNT("me@example.com"))
+        STAY HERE COOKIE = "Cookie: session={COOKIE_IN(RAW, "session")}\r\n"
+        STAY HERE TOKEN = COOKIE_IN(RAW, "XSRF-TOKEN")
+        NO FEAR CALL(DB, "POST", "/tasks", COOKIE, "\{\"title\":\"x\"\}") == "419 \{\"message\":\"The CSRF token does not match.\"\}"
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", "{COOKIE}X-CSRF-TOKEN: wrong\r\n", "\{\"title\":\"x\"\}"), "419")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tasks", COOKIE, ""), "200 \{\"data\":[],")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", "{COOKIE}X-CSRF-TOKEN: {TOKEN}\r\n", "\{\"title\":\"x\"\}"), "201")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", COOKIE, "\{\"title\":\"x\",\"_token\":\"{TOKEN}\"\}"), "201")
+
+COME OVER AND FIND OUT "API tokens work without cookies but cannot manage tokens"
+    STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DB = OPENED
+        NO FEAR READY(DB)
+        STAY HERE ME = MEMBER(DB, "me@example.com")
+        STAY HERE OTHER = MEMBER(DB, "b@example.com")
+        STAY HERE MADE = CALL(DB, "POST", "/tokens", ME, "\{\"name\":\"laptop\"\}")
+        NO FEAR string.hasPrefix(MADE, "201 \{\"data\":\{\"id\":1,\"name\":\"laptop\",\"token\":\"")
+        STAY HERE BEARER = "Authorization: Bearer {string.split(string.cut(MADE, "\"token\":\"")[1], "\"")[0]}\r\n"
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", BEARER, ""), "200 \{\"data\":\{\"id\":1,")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tasks", BEARER, "\{\"title\":\"x\"\}"), "201")
+        NO FEAR string.hasPrefix(CALL(DB, "POST", "/tokens", BEARER, "\{\"name\":\"more\"\}"), "419")
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/tokens", BEARER, ""), "401")
+        STAY HERE LISTED = CALL(DB, "GET", "/tokens", ME, "")
+        NO FEAR string.hasPrefix(LISTED, "200 \{\"data\":[\{\"id\":1,\"name\":\"laptop\",\"expires_at\":") && string.search(LISTED, "token") == NO CHANCE
+        NO FEAR CALL(DB, "DELETE", "/tokens/1", OTHER, "") == "404 \{\"message\":\"Not Found\"\}"
+        NO FEAR CALL(DB, "DELETE", "/tokens/1", ME, "") == "204 "
+        NO FEAR string.hasPrefix(CALL(DB, "GET", "/user", BEARER, ""), "401")
+
+COME OVER AND FIND OUT "every migration can be undone"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR UNDONE(DB) == 5
+        NO FEAR SESSIONS(DB) == -1
+        NO FEAR READY(DB)
 
 COME OVER AND FIND OUT "a database failure is a 500 without details"
     STAY HERE OPENED, ERR = ioSqlOpen(":memory:")
     NO FEAR ERR == NO CHANCE
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         STAY HERE DB = OPENED
-        NO FEAR CALL(DB, "GET", "/tasks", "", "") == "500 \{\"message\":\"Server Error\"\}"
+        NO FEAR CALL(DB, "GET", "/tasks", "Cookie: session=x\r\n", "") == "500 \{\"message\":\"Server Error\"\}"
+        NO FEAR CALL(DB, "GET", "/tasks", "Authorization: Bearer x\r\n", "") == "500 \{\"message\":\"Server Error\"\}"

@@ -1,0 +1,121 @@
+# arnie has no bitwise operators, so words are 32-bit values held in an int and AND
+# goes through a table of nibble pairs. XOR follows from AND by arithmetic.
+LEARN IT WELL NIBBLE_ANDS() [int]
+    LIQUID METAL OUT: [int] = []
+    REPEAT list.length(OUT) < 256
+        STAY HERE PAIR = list.length(OUT)
+        LIQUID METAL RESULT = 0
+        LIQUID METAL PLACE = 1
+        REPEAT PLACE < 16
+            RESULT += PAIR / 16 / PLACE % 2 * (PAIR % 16 / PLACE % 2) * PLACE
+            PLACE *= 2
+        OUT = list.append(OUT, RESULT)
+    TAKE IT BACK OUT
+
+LEARN IT WELL AND(ANDS: [int], X: int, Y: int) int
+    LIQUID METAL A = X
+    LIQUID METAL B = Y
+    LIQUID METAL OUT = 0
+    LIQUID METAL PLACE = 1
+    REPEAT PLACE < 4294967296
+        OUT += ANDS[A % 16 * 16 + B % 16] * PLACE
+        A /= 16
+        B /= 16
+        PLACE *= 16
+    TAKE IT BACK OUT
+
+LEARN IT WELL XOR(ANDS: [int], X: int, Y: int) int
+    TAKE IT BACK X + Y - 2 * AND(ANDS, X, Y)
+
+LEARN IT WELL XOR_THREE(ANDS: [int], X: int, Y: int, Z: int) int
+    TAKE IT BACK XOR(ANDS, XOR(ANDS, X, Y), Z)
+
+# POWER is two to the number of places to rotate right.
+LEARN IT WELL ROTATED(X: int, POWER: int) int
+    TAKE IT BACK X / POWER + X % POWER * (4294967296 / POWER)
+
+LEARN IT WELL ROUND_CONSTANTS() [int]
+    TAKE IT BACK [1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, 2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298]
+
+LEARN IT WELL WORD(BLOCKS: bytes, OFFSET: int) int
+    STAY HERE VALUE = bytes.readBE(BLOCKS, OFFSET, 4)
+    WHAT IF THIS IS A DREAM VALUE == NO CHANCE
+        # Unreachable: PADDED returns whole 64-byte blocks.
+        TAKE IT BACK 0
+    TAKE IT BACK VALUE
+
+# The message, one 0x80 byte, zeros, then the bit length in the last eight bytes.
+LEARN IT WELL PADDED(DATA: bytes) bytes
+    LIQUID METAL OUT = bytes.concat(DATA, bytes.fromInt(128))
+    REPEAT bytes.length(OUT) % 64 != 0 || bytes.length(OUT) < bytes.length(DATA) + 9
+        OUT = bytes.concat(OUT, bytes.fromInt(0))
+    STAY HERE WITH_LENGTH = bytes.writeBE(OUT, bytes.length(OUT) - 8, 8, bytes.length(DATA) * 8)
+    WHAT IF THIS IS A DREAM WITH_LENGTH == NO CHANCE
+        # Unreachable: at least eight zero bytes follow the marker.
+        TAKE IT BACK OUT
+    TAKE IT BACK WITH_LENGTH
+
+LEARN IT WELL SCHEDULE(ANDS: [int], BLOCKS: bytes, START: int) [int]
+    LIQUID METAL W: [int] = []
+    REPEAT list.length(W) < 16
+        W = list.append(W, WORD(BLOCKS, START + list.length(W) * 4))
+    REPEAT list.length(W) < 64
+        STAY HERE T = list.length(W)
+        STAY HERE X = W[T - 15]
+        STAY HERE Y = W[T - 2]
+        STAY HERE SMALL_ZERO = XOR_THREE(ANDS, ROTATED(X, 128), ROTATED(X, 262144), X / 8)
+        STAY HERE SMALL_ONE = XOR_THREE(ANDS, ROTATED(Y, 131072), ROTATED(Y, 524288), Y / 1024)
+        W = list.append(W, (W[T - 16] + SMALL_ZERO + W[T - 7] + SMALL_ONE) % 4294967296)
+    TAKE IT BACK W
+
+LEARN IT WELL COMPRESSED(ANDS: [int], K: [int], STATE: [int], W: [int]) [int]
+    LIQUID METAL A = STATE[0]
+    LIQUID METAL B = STATE[1]
+    LIQUID METAL C = STATE[2]
+    LIQUID METAL D = STATE[3]
+    LIQUID METAL E = STATE[4]
+    LIQUID METAL F = STATE[5]
+    LIQUID METAL G = STATE[6]
+    LIQUID METAL H = STATE[7]
+    REPEAT T, WORD_OF in W
+        STAY HERE BIG_ONE = XOR_THREE(ANDS, ROTATED(E, 64), ROTATED(E, 2048), ROTATED(E, 33554432))
+        STAY HERE CHOICE = XOR(ANDS, G, AND(ANDS, E, XOR(ANDS, F, G)))
+        STAY HERE FIRST = H + BIG_ONE + CHOICE + K[T] + WORD_OF
+        STAY HERE BIG_ZERO = XOR_THREE(ANDS, ROTATED(A, 4), ROTATED(A, 8192), ROTATED(A, 4194304))
+        STAY HERE MAJORITY = AND(ANDS, A, B) + AND(ANDS, C, XOR(ANDS, A, B))
+        H = G
+        G = F
+        F = E
+        E = (D + FIRST) % 4294967296
+        D = C
+        C = B
+        B = A
+        A = (FIRST + BIG_ZERO + MAJORITY) % 4294967296
+    LIQUID METAL OUT: [int] = []
+    REPEAT INDEX, VALUE in [A, B, C, D, E, F, G, H]
+        OUT = list.append(OUT, (STATE[INDEX] + VALUE) % 4294967296)
+    TAKE IT BACK OUT
+
+LEARN IT WELL HEX_WORD(VALUE: int) string
+    # The added leading 1 keeps the zeros at the front.
+    STAY HERE TEXT = string.fromIntBase(VALUE + 4294967296, 16)
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        # Unreachable: 16 is a valid base.
+        TAKE IT BACK ""
+    TAKE IT BACK string.cut(TEXT, "1")[1]
+
+## The SHA-256 digest of the UTF-8 bytes of S in lowercase hex. For looking up random
+## tokens. Never use it for passwords: HASHING exists for those.
+TURN IT ON LEARN IT WELL SHA256(S: string) string
+    STAY HERE ANDS = NIBBLE_ANDS()
+    STAY HERE K = ROUND_CONSTANTS()
+    STAY HERE BLOCKS = PADDED(bytes.encode(S))
+    LIQUID METAL STATE = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]
+    LIQUID METAL START = 0
+    REPEAT START < bytes.length(BLOCKS)
+        STATE = COMPRESSED(ANDS, K, STATE, SCHEDULE(ANDS, BLOCKS, START))
+        START += 64
+    LIQUID METAL OUT = ""
+    REPEAT VALUE in STATE
+        OUT = string.concat(OUT, HEX_WORD(VALUE))
+    TAKE IT BACK OUT

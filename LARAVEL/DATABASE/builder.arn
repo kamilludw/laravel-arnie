@@ -32,20 +32,31 @@ TURN IT ON WHAT'S IN THIS QUERY
     BINDINGS: [CELL]
     ORDERS: [string]
     MAXIMUM: int?
+    SKIPPED: int
 
 ## Chainable query steps, then one of SELECT, INSERT, UPDATE or DELETE to compile.
-## INSERT ignores conditions. UPDATE and DELETE without conditions affect every row.
+## LIMIT and OFFSET ignore a negative count. INSERT ignores conditions. UPDATE and DELETE without conditions affect every row.
 TURN IT ON TRUST ME BUILDER
     LEARN IT WELL WHERE(COLUMN: string, COMPARE: OPERATOR, VALUE: CELL) QUERY
     LEARN IT WELL ORDER_BY(COLUMN: string, ASCENDING: bool) QUERY
     LEARN IT WELL LIMIT(COUNT: int) QUERY
+    LEARN IT WELL OFFSET(COUNT: int) QUERY
     LEARN IT WELL SELECT(COLUMNS: [string]) STATEMENT
     LEARN IT WELL INSERT(VALUES: [ASSIGNMENT]) STATEMENT
     LEARN IT WELL UPDATE(VALUES: [ASSIGNMENT]) STATEMENT
     LEARN IT WELL DELETE() STATEMENT
 
-LEARN IT WELL QUOTED(NAME: string) string
-    TAKE IT BACK "\"{string.replace(NAME, "\"", "\"\"")}\""
+## Quote a table or column name. Backticks because SQLite reads an unknown name in
+## double quotes as a string literal instead of reporting it.
+TURN IT ON LEARN IT WELL QUOTED(NAME: string) string
+    TAKE IT BACK "`{string.replace(NAME, "`", "``")}`"
+
+## Quote a list of names, separated by commas.
+TURN IT ON LEARN IT WELL QUOTED_LIST(NAMES: [string]) string
+    LIQUID METAL OUT: [string] = []
+    REPEAT NAME in NAMES
+        OUT = list.append(OUT, QUOTED(NAME))
+    TAKE IT BACK string.join(OUT, ", ")
 
 LEARN IT WELL SYMBOL(COMPARE: OPERATOR) string
     HOW DO I LOOK COMPARE
@@ -70,7 +81,7 @@ LEARN IT WELL FILTER(CONDITIONS: [string]) string
     TAKE IT BACK " where {string.join(CONDITIONS, " and ")}"
 
 LEARN IT WELL WITH_CONDITION(BASE: QUERY, CONDITION: string, BINDINGS: [CELL]) QUERY
-    TAKE IT BACK QUERY(NAME = BASE.NAME, CONDITIONS = list.append(BASE.CONDITIONS, CONDITION), BINDINGS = BINDINGS, ORDERS = BASE.ORDERS, MAXIMUM = BASE.MAXIMUM)
+    TAKE IT BACK QUERY(NAME = BASE.NAME, CONDITIONS = list.append(BASE.CONDITIONS, CONDITION), BINDINGS = BINDINGS, ORDERS = BASE.ORDERS, MAXIMUM = BASE.MAXIMUM, SKIPPED = BASE.SKIPPED)
 
 YOU ARE JOHN CONNOR BUILDER for QUERY
     LEARN IT WELL WHERE(COLUMN: string, COMPARE: OPERATOR, VALUE: CELL) QUERY
@@ -85,32 +96,43 @@ YOU ARE JOHN CONNOR BUILDER for QUERY
         LIQUID METAL DIRECTION = "desc"
         WHAT IF THIS IS A DREAM ASCENDING
             DIRECTION = "asc"
-        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = list.append(self.ORDERS, "{QUOTED(COLUMN)} {DIRECTION}"), MAXIMUM = self.MAXIMUM)
+        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = list.append(self.ORDERS, "{QUOTED(COLUMN)} {DIRECTION}"), MAXIMUM = self.MAXIMUM, SKIPPED = self.SKIPPED)
 
     LEARN IT WELL LIMIT(COUNT: int) QUERY
-        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = self.ORDERS, MAXIMUM = COUNT)
+        WHAT IF THIS IS A DREAM COUNT < 0
+            TAKE IT BACK self
+        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = self.ORDERS, MAXIMUM = COUNT, SKIPPED = self.SKIPPED)
+
+    LEARN IT WELL OFFSET(COUNT: int) QUERY
+        WHAT IF THIS IS A DREAM COUNT < 0
+            TAKE IT BACK self
+        TAKE IT BACK QUERY(NAME = self.NAME, CONDITIONS = self.CONDITIONS, BINDINGS = self.BINDINGS, ORDERS = self.ORDERS, MAXIMUM = self.MAXIMUM, SKIPPED = COUNT)
 
     LEARN IT WELL SELECT(COLUMNS: [string]) STATEMENT
-        LIQUID METAL NAMES: [string] = []
-        REPEAT COLUMN in COLUMNS
-            NAMES = list.append(NAMES, QUOTED(COLUMN))
-        LIQUID METAL SQL = "select {string.join(NAMES, ", ")} from {QUOTED(self.NAME)}{FILTER(self.CONDITIONS)}"
+        LIQUID METAL SQL = "select {QUOTED_LIST(COLUMNS)} from {QUOTED(self.NAME)}{FILTER(self.CONDITIONS)}"
         WHAT IF THIS IS A DREAM list.length(self.ORDERS) > 0
             SQL = "{SQL} order by {string.join(self.ORDERS, ", ")}"
         STAY HERE MAXIMUM = self.MAXIMUM
         WHAT IF THIS IS A DREAM MAXIMUM != NO CHANCE
             SQL = "{SQL} limit {MAXIMUM}"
+        # SQLite accepts OFFSET only after LIMIT, where -1 means no limit.
+        WHAT IF THIS IS A DREAM MAXIMUM == NO CHANCE && self.SKIPPED > 0
+            SQL = "{SQL} limit -1"
+        WHAT IF THIS IS A DREAM self.SKIPPED > 0
+            SQL = "{SQL} offset {self.SKIPPED}"
         TAKE IT BACK STATEMENT(SQL = SQL, BINDINGS = self.BINDINGS, WIDTH = list.length(COLUMNS))
 
     LEARN IT WELL INSERT(VALUES: [ASSIGNMENT]) STATEMENT
+        WHAT IF THIS IS A DREAM list.length(VALUES) == 0
+            TAKE IT BACK STATEMENT(SQL = "insert into {QUOTED(self.NAME)} default values", BINDINGS = [], WIDTH = 0)
         LIQUID METAL NAMES: [string] = []
         LIQUID METAL SLOTS: [string] = []
         LIQUID METAL BINDINGS: [CELL] = []
         REPEAT ITEM in VALUES
-            NAMES = list.append(NAMES, QUOTED(ITEM.COLUMN))
+            NAMES = list.append(NAMES, ITEM.COLUMN)
             SLOTS = list.append(SLOTS, "?")
             BINDINGS = list.append(BINDINGS, ITEM.VALUE)
-        TAKE IT BACK STATEMENT(SQL = "insert into {QUOTED(self.NAME)} ({string.join(NAMES, ", ")}) values ({string.join(SLOTS, ", ")})", BINDINGS = BINDINGS, WIDTH = 0)
+        TAKE IT BACK STATEMENT(SQL = "insert into {QUOTED(self.NAME)} ({QUOTED_LIST(NAMES)}) values ({string.join(SLOTS, ", ")})", BINDINGS = BINDINGS, WIDTH = 0)
 
     LEARN IT WELL UPDATE(VALUES: [ASSIGNMENT]) STATEMENT
         LIQUID METAL CHANGES: [string] = []
@@ -127,7 +149,7 @@ YOU ARE JOHN CONNOR BUILDER for QUERY
 
 ## Start a query on a table.
 TURN IT ON LEARN IT WELL TABLE(NAME: string) QUERY
-    TAKE IT BACK QUERY(NAME = NAME, CONDITIONS = [], BINDINGS = [], ORDERS = [], MAXIMUM = NO CHANCE)
+    TAKE IT BACK QUERY(NAME = NAME, CONDITIONS = [], BINDINGS = [], ORDERS = [], MAXIMUM = NO CHANCE, SKIPPED = 0)
 
 ## Set a column in INSERT or UPDATE.
 TURN IT ON LEARN IT WELL ASSIGN(COLUMN: string, VALUE: CELL) ASSIGNMENT

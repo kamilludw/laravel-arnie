@@ -1,7 +1,8 @@
 I HAVE DETAILED FILES LARAVEL.HTTP
 
 ## A validation rule. IN takes comma separated values. MIN and MAX compare the value
-## when INTEGER is among the field's rules and the text length otherwise.
+## when INTEGER is among the field's rules and the text length otherwise. CONFIRMED
+## needs an equal field with `_confirmation` added to the name.
 TURN IT ON WHAT THE HELL ARE YOU RULE
     REQUIRED
     NULLABLE
@@ -10,7 +11,11 @@ TURN IT ON WHAT THE HELL ARE YOU RULE
     BOOLEAN
     MIN(int)
     MAX(int)
+    MAX_BYTES(int)
     IN(string)
+    EMAIL
+    PRINTABLE
+    CONFIRMED
 
 ## The rules for one input field.
 TURN IT ON WHAT'S IN THIS CHECK
@@ -42,6 +47,10 @@ LEARN IT WELL TEXT_OF(INPUT: HTTP.VALUE) string
             TAKE IT BACK ""
         OTHER(RAW)
             TAKE IT BACK RAW
+
+## The text of an input field, or empty when it is absent.
+TURN IT ON LEARN IT WELL TEXT_AT(INPUT: {string: HTTP.FIELD}, NAME: string) string
+    TAKE IT BACK TEXT_OF(VALUE_OR_NIL(INPUT[NAME]))
 
 ## The integer held by a number or numeric text.
 TURN IT ON LEARN IT WELL INTEGER_OF(INPUT: HTTP.VALUE) int?
@@ -87,7 +96,18 @@ LEARN IT WELL TYPE_MESSAGE(FIELD: string, INPUT: HTTP.VALUE, RULES: [RULE]) stri
         TAKE IT BACK "{FIELD} must be true or false."
     TAKE IT BACK ""
 
-LEARN IT WELL LIMIT_MESSAGE(FIELD: string, INPUT: HTTP.VALUE, NUMERIC: bool, LIMIT: RULE) string
+LEARN IT WELL IS_EMAIL(TEXT: string) bool
+    # A list, a display name or angle brackets also parse but do not equal the input.
+    STAY HERE PARTS = string.parseAddressList(TEXT)
+    TAKE IT BACK list.length(PARTS) == 2 && PARTS[1] == TEXT
+
+LEARN IT WELL IS_PRINTABLE(TEXT: string) bool
+    REPEAT POINT in string.codePoints(TEXT)
+        WHAT IF THIS IS A DREAM POINT < 32 || POINT == 127
+            TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL LIMIT_MESSAGE(FIELD: string, INPUT: HTTP.VALUE, CONFIRMATION: HTTP.VALUE, NUMERIC: bool, LIMIT: RULE) string
     LIQUID METAL SIZE = string.length(TEXT_OF(INPUT))
     LIQUID METAL UNIT = " characters"
     WHAT IF THIS IS A DREAM NUMERIC
@@ -102,6 +122,18 @@ LEARN IT WELL LIMIT_MESSAGE(FIELD: string, INPUT: HTTP.VALUE, NUMERIC: bool, LIM
         MAX(HIGH)
             WHAT IF THIS IS A DREAM SIZE > HIGH
                 TAKE IT BACK "{FIELD} must be at most {HIGH}{UNIT}."
+        MAX_BYTES(HIGH)
+            WHAT IF THIS IS A DREAM bytes.length(bytes.encode(TEXT_OF(INPUT))) > HIGH
+                TAKE IT BACK "{FIELD} must be at most {HIGH} bytes."
+        EMAIL
+            WHAT IF THIS IS A DREAM !IS_TEXT(INPUT) || !IS_EMAIL(TEXT_OF(INPUT))
+                TAKE IT BACK "{FIELD} must be an email address."
+        PRINTABLE
+            WHAT IF THIS IS A DREAM !IS_PRINTABLE(TEXT_OF(INPUT))
+                TAKE IT BACK "{FIELD} must not contain control characters."
+        CONFIRMED
+            WHAT IF THIS IS A DREAM INPUT != CONFIRMATION
+                TAKE IT BACK "{FIELD} does not match its confirmation."
         IN(CHOICES)
             REPEAT CHOICE in string.split(CHOICES, ",")
                 WHAT IF THIS IS A DREAM CHOICE == TEXT_OF(INPUT)
@@ -119,10 +151,13 @@ LEARN IT WELL LIMIT_MESSAGE(FIELD: string, INPUT: HTTP.VALUE, NUMERIC: bool, LIM
             TAKE IT BACK ""
     TAKE IT BACK ""
 
-LEARN IT WELL MESSAGES(ITEM: CHECK, FIELD: HTTP.FIELD?) [string]
-    LIQUID METAL INPUT = HTTP.VALUE.NIL
-    WHAT IF THIS IS A DREAM FIELD != NO CHANCE
-        INPUT = FIELD.VALUE
+LEARN IT WELL VALUE_OR_NIL(FIELD: HTTP.FIELD?) HTTP.VALUE
+    WHAT IF THIS IS A DREAM FIELD == NO CHANCE
+        TAKE IT BACK HTTP.VALUE.NIL
+    TAKE IT BACK FIELD.VALUE
+
+LEARN IT WELL MESSAGES(ITEM: CHECK, FIELD: HTTP.FIELD?, CONFIRMATION: HTTP.VALUE) [string]
+    STAY HERE INPUT = VALUE_OR_NIL(FIELD)
     WHAT IF THIS IS A DREAM INPUT == HTTP.VALUE.NIL
         WHAT IF THIS IS A DREAM HAS(ITEM.RULES, RULE.REQUIRED)
             TAKE IT BACK ["{ITEM.FIELD} is required."]
@@ -134,7 +169,7 @@ LEARN IT WELL MESSAGES(ITEM: CHECK, FIELD: HTTP.FIELD?) [string]
         TAKE IT BACK [WRONG_TYPE]
     LIQUID METAL OUT: [string] = []
     REPEAT LIMIT in ITEM.RULES
-        STAY HERE MESSAGE = LIMIT_MESSAGE(ITEM.FIELD, INPUT, HAS(ITEM.RULES, RULE.INTEGER), LIMIT)
+        STAY HERE MESSAGE = LIMIT_MESSAGE(ITEM.FIELD, INPUT, CONFIRMATION, HAS(ITEM.RULES, RULE.INTEGER), LIMIT)
         WHAT IF THIS IS A DREAM MESSAGE != ""
             OUT = list.append(OUT, MESSAGE)
     TAKE IT BACK OUT
@@ -143,7 +178,7 @@ LEARN IT WELL MESSAGES(ITEM: CHECK, FIELD: HTTP.FIELD?) [string]
 TURN IT ON LEARN IT WELL VALIDATE(INPUT: {string: HTTP.FIELD}, CHECKS: [CHECK]) [FAILURE]
     LIQUID METAL OUT: [FAILURE] = []
     REPEAT ITEM in CHECKS
-        STAY HERE FOUND = MESSAGES(ITEM, INPUT[ITEM.FIELD])
+        STAY HERE FOUND = MESSAGES(ITEM, INPUT[ITEM.FIELD], VALUE_OR_NIL(INPUT["{ITEM.FIELD}_confirmation"]))
         WHAT IF THIS IS A DREAM list.length(FOUND) > 0
             OUT = list.append(OUT, FAILURE(FIELD = ITEM.FIELD, MESSAGES = FOUND))
     TAKE IT BACK OUT

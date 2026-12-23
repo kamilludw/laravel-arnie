@@ -1,51 +1,115 @@
-## A named schema change. UP is one SQL statement.
+## A named schema change with the SQL statements that apply and undo it.
 TURN IT ON WHAT'S IN THIS MIGRATION
     NAME: string
-    UP: string
+    UP: [string]
+    DOWN: [string]
 
-DO IT LEARN IT WELL IS_APPLIED(DB: int, NAME: string) (bool, IoError?)
-    STAY HERE ROWS, ERR = FETCH(DB, TABLE("migrations").WHERE("name", OPERATOR.EQUAL, CELL.TEXT(NAME)).SELECT(["name"]))
-    WHAT IF THIS IS A DREAM ERR != NO CHANCE
-        TAKE IT BACK NEGATIVE, ERR
-    TAKE IT BACK list.length(ROWS) > 0, NO CHANCE
-
-DO IT LEARN IT WELL CHANGE_AND_RECORD(DB: int, ITEM: MIGRATION) IoError?
-    STAY HERE UP_ERR = ioSqlExec(DB, ITEM.UP)
-    WHAT IF THIS IS A DREAM UP_ERR != NO CHANCE
-        TAKE IT BACK UP_ERR
-    STAY HERE _, RECORD_ERR = RUN(DB, TABLE("migrations").INSERT([ASSIGN("name", CELL.TEXT(ITEM.NAME))]))
-    WHAT IF THIS IS A DREAM RECORD_ERR != NO CHANCE
-        TAKE IT BACK RECORD_ERR
-    TAKE IT BACK ioSqlExec(DB, "commit")
-
-DO IT LEARN IT WELL APPLY(DB: int, ITEM: MIGRATION) IoError?
-    STAY HERE BEGIN_ERR = ioSqlExec(DB, "begin")
-    WHAT IF THIS IS A DREAM BEGIN_ERR != NO CHANCE
-        TAKE IT BACK BEGIN_ERR
-    STAY HERE ERR = CHANGE_AND_RECORD(DB, ITEM)
-    WHAT IF THIS IS A DREAM ERR != NO CHANCE
-        # Report the original failure even when the rollback fails too.
-        STAY HERE ROLLBACK_ERR = ioSqlExec(DB, "rollback")
-        WHAT IF THIS IS A DREAM ROLLBACK_ERR != NO CHANCE
+DO IT LEARN IT WELL EXECUTE(DB: int, STATEMENTS: [string]) IoError?
+    REPEAT SQL in STATEMENTS
+        # Not ioSqlExec: it refuses ALTER TABLE ADD COLUMN on STRICT tables or with a CHECK.
+        STAY HERE _, ERR = RUN(DB, STATEMENT(SQL = SQL, BINDINGS = [], WIDTH = 0))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
             TAKE IT BACK ERR
-        TAKE IT BACK ERR
     TAKE IT BACK NO CHANCE
+
+LEARN IT WELL RECORDED(NAME: string) QUERY
+    TAKE IT BACK TABLE("migrations").WHERE("migration", OPERATOR.EQUAL, CELL.TEXT(NAME))
+
+DO IT LEARN IT WELL CREATE_LOG(DB: int) IoError?
+    TAKE IT BACK ioSqlExec(DB, "create table if not exists migrations (id integer primary key autoincrement not null, migration text not null unique, batch integer not null) strict")
+
+DO IT LEARN IT WELL LAST_BATCH(DB: int) (int, IoError?)
+    STAY HERE BATCH, ERR = COUNTER(DB, "select coalesce(max(batch), 0) from migrations")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK 0, ERR
+    TAKE IT BACK BATCH, NO CHANCE
+
+# Returns whether the migration was pending. Runs inside the caller's transaction, so
+# two processes that start together cannot both see it as pending.
+DO IT LEARN IT WELL APPLY(DB: int, ITEM: MIGRATION, BATCH: int) (bool, IoError?)
+    STAY HERE ROWS, LOOKUP_ERR = FETCH(DB, RECORDED(ITEM.NAME).SELECT(["id"]))
+    WHAT IF THIS IS A DREAM LOOKUP_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, LOOKUP_ERR
+    WHAT IF THIS IS A DREAM list.length(ROWS) > 0
+        TAKE IT BACK NEGATIVE, NO CHANCE
+    STAY HERE UP_ERR = EXECUTE(DB, ITEM.UP)
+    WHAT IF THIS IS A DREAM UP_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, UP_ERR
+    STAY HERE _, RECORD_ERR = INSERT_ID(DB, TABLE("migrations").INSERT([ASSIGN("migration", CELL.TEXT(ITEM.NAME)), ASSIGN("batch", CELL.NUMBER(BATCH))]))
+    WHAT IF THIS IS A DREAM RECORD_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, RECORD_ERR
+    TAKE IT BACK AFFIRMATIVE, NO CHANCE
+
+DO IT LEARN IT WELL APPLY_ALONE(DB: int, ITEM: MIGRATION, BATCH: int) (bool, IoError?)
+    STAY HERE BEGIN_ERR = BEGIN(DB)
+    WHAT IF THIS IS A DREAM BEGIN_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, BEGIN_ERR
+    STAY HERE RAN, APPLY_ERR = APPLY(DB, ITEM, BATCH)
+    WHAT IF THIS IS A DREAM APPLY_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, FINISH(DB, APPLY_ERR)
+    STAY HERE COMMIT_ERR = FINISH(DB, NO CHANCE)
+    WHAT IF THIS IS A DREAM COMMIT_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE, COMMIT_ERR
+    TAKE IT BACK RAN, NO CHANCE
 
 ## Apply the migrations that have not run yet, in order, and return how many ran.
 ## Each runs in its own transaction, so a failure keeps the earlier ones.
 TURN IT ON DO IT LEARN IT WELL MIGRATE(DB: int, PLAN: [MIGRATION]) (int, IoError?)
-    STAY HERE TABLE_ERR = ioSqlExec(DB, "create table if not exists migrations (name text primary key)")
-    WHAT IF THIS IS A DREAM TABLE_ERR != NO CHANCE
-        TAKE IT BACK 0, TABLE_ERR
+    STAY HERE LOG_ERR = CREATE_LOG(DB)
+    WHAT IF THIS IS A DREAM LOG_ERR != NO CHANCE
+        TAKE IT BACK 0, LOG_ERR
+    STAY HERE BATCH, BATCH_ERR = LAST_BATCH(DB)
+    WHAT IF THIS IS A DREAM BATCH_ERR != NO CHANCE
+        TAKE IT BACK 0, BATCH_ERR
     LIQUID METAL COUNT = 0
     REPEAT ITEM in PLAN
-        STAY HERE DONE, LOOKUP_ERR = IS_APPLIED(DB, ITEM.NAME)
-        WHAT IF THIS IS A DREAM LOOKUP_ERR != NO CHANCE
-            TAKE IT BACK COUNT, LOOKUP_ERR
-        WHAT IF THIS IS A DREAM DONE
-            GO ON
-        STAY HERE ERR = APPLY(DB, ITEM)
+        STAY HERE RAN, ERR = APPLY_ALONE(DB, ITEM, BATCH + 1)
         WHAT IF THIS IS A DREAM ERR != NO CHANCE
             TAKE IT BACK COUNT, ERR
-        COUNT += 1
+        WHAT IF THIS IS A DREAM RAN
+            COUNT += 1
+    TAKE IT BACK COUNT, NO CHANCE
+
+DO IT LEARN IT WELL UNDO(DB: int, PLAN: [MIGRATION], NAME: CELL) IoError?
+    REPEAT ITEM in PLAN
+        WHAT IF THIS IS A DREAM CELL.TEXT(ITEM.NAME) != NAME
+            GO ON
+        STAY HERE DOWN_ERR = EXECUTE(DB, ITEM.DOWN)
+        WHAT IF THIS IS A DREAM DOWN_ERR != NO CHANCE
+            TAKE IT BACK DOWN_ERR
+        STAY HERE _, FORGET_ERR = AFFECT(DB, RECORDED(ITEM.NAME).DELETE())
+        WHAT IF THIS IS A DREAM FORGET_ERR != NO CHANCE
+            TAKE IT BACK FORGET_ERR
+        TAKE IT BACK NO CHANCE
+    # Recorded but absent from the plan, so there is no way to undo it.
+    TAKE IT BACK IoError.Argument
+
+DO IT LEARN IT WELL UNDO_BATCH(DB: int, PLAN: [MIGRATION]) (int, IoError?)
+    STAY HERE BATCH, BATCH_ERR = LAST_BATCH(DB)
+    WHAT IF THIS IS A DREAM BATCH_ERR != NO CHANCE
+        TAKE IT BACK 0, BATCH_ERR
+    STAY HERE ROWS, ROWS_ERR = FETCH(DB, TABLE("migrations").WHERE("batch", OPERATOR.EQUAL, CELL.NUMBER(BATCH)).ORDER_BY("id", NEGATIVE).SELECT(["migration"]))
+    WHAT IF THIS IS A DREAM ROWS_ERR != NO CHANCE
+        TAKE IT BACK 0, ROWS_ERR
+    REPEAT ITEM in ROWS
+        STAY HERE ERR = UNDO(DB, PLAN, ITEM.CELLS[0])
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK 0, ERR
+    TAKE IT BACK list.length(ROWS), NO CHANCE
+
+## Undo the migrations of the last MIGRATE that ran any, newest first, and return how
+## many. All or nothing: any failure, or one missing from PLAN, changes nothing.
+TURN IT ON DO IT LEARN IT WELL ROLLBACK(DB: int, PLAN: [MIGRATION]) (int, IoError?)
+    STAY HERE LOG_ERR = CREATE_LOG(DB)
+    WHAT IF THIS IS A DREAM LOG_ERR != NO CHANCE
+        TAKE IT BACK 0, LOG_ERR
+    STAY HERE BEGIN_ERR = BEGIN(DB)
+    WHAT IF THIS IS A DREAM BEGIN_ERR != NO CHANCE
+        TAKE IT BACK 0, BEGIN_ERR
+    STAY HERE COUNT, UNDO_ERR = UNDO_BATCH(DB, PLAN)
+    WHAT IF THIS IS A DREAM UNDO_ERR != NO CHANCE
+        TAKE IT BACK 0, FINISH(DB, UNDO_ERR)
+    STAY HERE COMMIT_ERR = FINISH(DB, NO CHANCE)
+    WHAT IF THIS IS A DREAM COMMIT_ERR != NO CHANCE
+        TAKE IT BACK 0, COMMIT_ERR
     TAKE IT BACK COUNT, NO CHANCE

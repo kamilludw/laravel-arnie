@@ -1,0 +1,21 @@
+## Lower the ASCII letters in S. Other characters stay as they are.
+TURN IT ON LEARN IT WELL LOWER(S: string) string
+    LIQUID METAL OUT = S
+    STAY HERE LOWERS = string.split("abcdefghijklmnopqrstuvwxyz", "")
+    REPEAT INDEX, UPPER in string.split("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "")
+        OUT = string.replace(OUT, UPPER, LOWERS[INDEX])
+    TAKE IT BACK OUT
+
+## A URL-safe secret of 54 characters holding 315 random bits, or NO CHANCE when the
+## system cannot supply randomness.
+TURN IT ON DO IT LEARN IT WELL RANDOM_TOKEN() string?
+    LIQUID METAL DATA = bytes.encode("")
+    REPEAT bytes.length(DATA) < 40
+        STAY HERE DRAW = random.entropy()
+        WHAT IF THIS IS A DREAM DRAW == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        STAY HERE PART = bytes.writeBE(bytes.encode("--------"), 0, 8, DRAW)
+        WHAT IF THIS IS A DREAM PART == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        DATA = bytes.concat(DATA, PART)
+    TAKE IT BACK bytes.baseEncode(DATA, "base64urlraw")

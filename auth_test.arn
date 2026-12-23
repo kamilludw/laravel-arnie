@@ -1,0 +1,127 @@
+I HAVE DETAILED FILES LARAVEL.AUTH
+
+I HAVE DETAILED FILES LARAVEL.DATABASE
+
+DO IT LEARN IT WELL READY(DB: int) bool
+    STAY HERE CONFIG_ERR = DATABASE.CONFIGURE(DB)
+    WHAT IF THIS IS A DREAM CONFIG_ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, ERR = DATABASE.MIGRATE(DB, [DATABASE.MIGRATION(NAME = "1", UP = AUTH.USERS_TABLE(), DOWN = []), DATABASE.MIGRATION(NAME = "2", UP = AUTH.TOKENS_TABLE(), DOWN = [])])
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL NAMED(ERR: AUTH.PROBLEM) string
+    HOW DO I LOOK ERR
+        BAD_CREDENTIALS
+            TAKE IT BACK "bad credentials"
+        TAKEN
+            TAKE IT BACK "taken"
+        MISSING
+            TAKE IT BACK "missing"
+        FAILED(_)
+            TAKE IT BACK "failed"
+
+DO IT LEARN IT WELL REGISTER(DB: int, EMAIL: string) string
+    STAY HERE USER, ERR = AUTH.REGISTER(DB, "Al", EMAIL, "pass word", 4, 0)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK "{USER.ID} {USER.NAME} {USER.EMAIL}"
+
+DO IT LEARN IT WELL LOGIN(DB: int, EMAIL: string, PASSWORD: string, COST: int) string
+    STAY HERE USER, ERR = AUTH.ATTEMPT(DB, EMAIL, PASSWORD, COST, 1)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK string.fromInt(USER.ID)
+
+DO IT LEARN IT WELL HASH_OF(DB: int) string
+    STAY HERE ROWS, ERR = DATABASE.FETCH(DB, DATABASE.TABLE("users").SELECT(["password"]))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK ""
+    HOW DO I LOOK ROWS[0].CELLS[0]
+        TEXT(S)
+            TAKE IT BACK S
+        NUMBER(_)
+            TAKE IT BACK ""
+        NIL
+            TAKE IT BACK ""
+
+DO IT LEARN IT WELL ISSUED(DB: int, USER: int) string
+    STAY HERE GRANT, ERR = AUTH.ISSUE_TOKEN(DB, USER, "laptop", 0, 1000)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK GRANT.TOKEN
+
+DO IT LEARN IT WELL OWNER(DB: int, TOKEN: string, NOW: int) string
+    STAY HERE USER, ERR = AUTH.BY_TOKEN(DB, TOKEN, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK string.fromInt(USER.ID)
+
+DO IT LEARN IT WELL REVOKED(DB: int, USER: int, ID: int) string
+    STAY HERE ERR = AUTH.REVOKE_TOKEN(DB, USER, ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    TAKE IT BACK "ok"
+
+DO IT LEARN IT WELL LISTED(DB: int, USER: int, NOW: int) string
+    STAY HERE ITEMS, ERR = AUTH.TOKENS_OF(DB, USER, NOW)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NAMED(ERR)
+    LIQUID METAL OUT = ""
+    REPEAT ITEM in ITEMS
+        OUT = "{OUT}{ITEM.ID} {ITEM.NAME} {ITEM.EXPIRES_AT};"
+    TAKE IT BACK OUT
+
+COME OVER AND FIND OUT "register once per address, whatever its case"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REGISTER(DB, "Me@Example.com") == "1 Al me@example.com"
+        NO FEAR REGISTER(DB, "mE@example.com") == "taken"
+        NO FEAR REGISTER(DB, "other@example.com") == "2 Al other@example.com"
+        NO FEAR string.hasPrefix(HASH_OF(DB), "$2y$04$")
+
+COME OVER AND FIND OUT "log in with the right password only"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REGISTER(DB, "me@example.com") != "failed"
+        NO FEAR LOGIN(DB, "ME@example.com", "pass word", 4) == "1"
+        NO FEAR LOGIN(DB, "me@example.com", "pass word ", 4) == "bad credentials"
+        NO FEAR LOGIN(DB, "me@example.com", "", 4) == "bad credentials"
+        NO FEAR LOGIN(DB, "nobody@example.com", "pass word", 4) == "bad credentials"
+
+COME OVER AND FIND OUT "a login with a new cost upgrades the hash"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REGISTER(DB, "me@example.com") != "failed"
+        NO FEAR LOGIN(DB, "me@example.com", "wrong", 5) == "bad credentials"
+        NO FEAR string.hasPrefix(HASH_OF(DB), "$2y$04$")
+        NO FEAR LOGIN(DB, "me@example.com", "pass word", 5) == "1"
+        NO FEAR string.hasPrefix(HASH_OF(DB), "$2y$05$")
+        NO FEAR LOGIN(DB, "me@example.com", "pass word", 5) == "1"
+
+COME OVER AND FIND OUT "tokens identify their owner until they expire or are revoked"
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    NO FEAR ERR == NO CHANCE
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        NO FEAR READY(DB)
+        NO FEAR REGISTER(DB, "a@example.com") == "1 Al a@example.com"
+        NO FEAR REGISTER(DB, "b@example.com") == "2 Al b@example.com"
+        STAY HERE TOKEN = ISSUED(DB, 2)
+        NO FEAR string.length(TOKEN) == 54
+        NO FEAR OWNER(DB, TOKEN, 999) == "2"
+        NO FEAR OWNER(DB, TOKEN, 1000) == "missing"
+        NO FEAR OWNER(DB, "nope", 0) == "missing" && OWNER(DB, "", 0) == "missing"
+        NO FEAR LISTED(DB, 2, 999) == "1 laptop 1000;"
+        NO FEAR LISTED(DB, 1, 999) == "" && LISTED(DB, 2, 1000) == ""
+        NO FEAR REVOKED(DB, 1, 1) == "missing"
+        NO FEAR OWNER(DB, TOKEN, 1) == "2"
+        NO FEAR REVOKED(DB, 2, 1) == "ok"
+        NO FEAR OWNER(DB, TOKEN, 1) == "missing"
+        NO FEAR ISSUED(DB, 99) == "failed"

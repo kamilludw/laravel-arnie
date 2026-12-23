@@ -2,17 +2,25 @@
 
 Laravel's request lifecycle, written in [arnie](https://github.com/kamilludw/arnie). It follows Laravel's documented behaviour and contains no Laravel source. Not affiliated with Laravel.
 
-Needs arnie 0.98.0 built in `../arnie`, or pass `ARNIE=/path/to/arnie`.
+[ROADMAP.md](ROADMAP.md) lists what is left of Laravel. [UPSTREAM.md](UPSTREAM.md) lists the arnie problems met on the way.
+
+Needs arnie 0.98.0 or 0.99.0 built in `../arnie`, or pass `ARNIE=/path/to/arnie`. Password hashing needs `htpasswd`: it ships with macOS and is in Debian's `apache2-utils`. Only macOS has been tested.
 
 ```sh
 make -j test
 make
-TASKS_TOKEN=secret build/tasks 8000
+SESSION_SECURE_COOKIE=false build/tasks 8000
 ```
 
+Register, then create an API token and use it:
+
 ```sh
-curl -X POST http://127.0.0.1:8000/tasks -H 'Authorization: Bearer secret' -d 'title=Get to the chopper'
-curl 'http://127.0.0.1:8000/tasks?done=0'
+U=http://127.0.0.1:8000
+csrf() { awk '$6 == "XSRF-TOKEN" { print "X-XSRF-TOKEN: " $7 }' jar; }
+curl -c jar $U/sanctum/csrf-cookie
+curl -b jar -c jar -H "$(csrf)" $U/register -d 'name=Al&email=al@example.com&password=get to it&password_confirmation=get to it'
+curl -b jar -c jar -H "$(csrf)" $U/tokens -d 'name=laptop'
+curl -H 'Authorization: Bearer TOKEN' $U/tasks -d 'title=Get to the chopper'
 ```
 
 ## What exists
@@ -20,27 +28,60 @@ curl 'http://127.0.0.1:8000/tasks?done=0'
 | Laravel | Here |
 |---|---|
 | `Route::apiResource`, 404, 405 with `Allow`, HEAD via GET | `LARAVEL/ROUTING` |
-| Request input from query, form and JSON, trimmed, blank to null | `LARAVEL/HTTP` |
-| `required nullable string integer boolean min max in`, 422 body | `LARAVEL/VALIDATION` |
-| Query builder, migrations (SQLite) | `LARAVEL/DATABASE` |
-| An application: routes, middleware, controller | `APP`, `tasks.arn` |
+| Request input from query, form and JSON, trimmed, blank to null, cookies | `LARAVEL/HTTP` |
+| `required nullable string integer boolean min max in email confirmed`, 422 body | `LARAVEL/VALIDATION` |
+| Query builder, transactions, migrations with batches and rollback (SQLite) | `LARAVEL/DATABASE` |
+| Schema builder: columns, modifiers, indexes, foreign keys | `LARAVEL/SCHEMA` |
+| `Hash::make`, `check`, `needsRehash` (bcrypt, compatible with PHP) | `LARAVEL/HASHING` |
+| Database sessions, flash data, regenerate, invalidate, CSRF tokens | `LARAVEL/SESSION` |
+| `RateLimiter` | `LARAVEL/LIMITER` |
+| Register, login, Sanctum-style API tokens | `LARAVEL/AUTH` |
+| An application: routes, middleware, controllers | `APP`, `tasks.arn` |
 
-```text
-DATABASE.TABLE("tasks").WHERE("done", DATABASE.OPERATOR.EQUAL, DATABASE.CELL.NUMBER(0)).ORDER_BY("id", AFFIRMATIVE).LIMIT(10).SELECT(["id", "title"])
-```
+| Route | Access |
+|---|---|
+| `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login` | anyone |
+| `POST /logout`, `GET /tokens`, `POST /tokens`, `DELETE /tokens/:int` | session |
+| `GET /user`, `/tasks` resource | session or API token |
+
+## Security
+
+* Passwords use bcrypt with cost 12. Ones over 72 bytes are refused, because bcrypt ignores the rest.
+* The database holds only SHA-256 digests of session and API tokens. Tokens carry 315 random bits.
+* Login replaces the session token. Logout deletes the session, and a request still running cannot bring it back.
+* A login for an unknown address takes as long as one for a known address.
+* Five login attempts a minute per address and client, 20 password hashes a minute per client.
+* Session writes need the CSRF token. Cookies are `SameSite=Lax`, and `Secure` unless switched off.
+* API tokens last 30 days and cannot create or revoke tokens.
+
+## Running it
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SESSION_SECURE_COOKIE` | `true` | `false` allows cookies over plain HTTP |
+| `TRUST_PROXY` | `false` | `true` takes the client address from the last `X-Forwarded-For` entry |
+
+* **Put it behind a proxy** that ends TLS, buffers slow clients and appends to `X-Forwarded-For`, and set `TRUST_PROXY=true`. The server listens on 127.0.0.1 only. Without `TRUST_PROXY` all clients share one rate limit.
+* **Run it under a supervisor.** arnie has no way to catch a trap, so a bug such as an integer overflow ends the process.
+* **Start it with `umask 077`.** `tasks.db` is created in the working directory with default permissions.
+* Several processes can share one database on one machine.
+* Errors go to stderr as JSON lines. Responses never contain the cause.
 
 ## Where arnie forces a different design
 
 * **Routes name an action, not a closure.** Function values cannot go in lists or records, so `APP/kernel.arn` maps route names to controller functions.
 * **Path parameters are `:int` and `:string`**, the forms `string.route` understands, not `{id}`.
-* **Middleware is an ordinary call** returning a response to stop or `NO CHANCE` to continue.
-* **No container, facades or Eloquent models.** They need reflection or dynamic properties. Dependencies are passed as arguments.
+* **Middleware is an ordinary call** in `APP/kernel.arn`.
+* **No container, facades or dynamic Eloquent properties.** They need reflection. Dependencies are passed as arguments.
 * **Rules are enum values, not strings**, so a misspelt rule does not compile.
 * **Validation messages use their own wording.** The 422 JSON shape matches.
+* **Timestamps are Unix milliseconds** in integer columns.
+* **Session values are text.**
 
 ## Known limits
 
-* The server listens on 127.0.0.1 only and handles one request at a time.
-* After stopping, the port can stay busy for about 30 seconds: arnie's `src/tcp.h` binds without `SO_REUSEADDR`.
-* `arnie fmt` cannot format `APP` or `LARAVEL/VALIDATION`, because it resolves imports from the module's own directory.
-* A migration is one SQL statement, with no down step.
+* One request at a time per process. A login holds it for about 0.35 seconds.
+* 32 idle connections block others for up to ten seconds. The proxy prevents this.
+* Bodies stop at 64 KiB in both directions. A larger response becomes a logged 500.
+* After stopping, the port can stay busy for about 30 seconds.
+* `arnie fmt` works only on files in the root.
