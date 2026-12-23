@@ -37,3 +37,16 @@ COME OVER AND FIND OUT "tokens are long, URL safe and different"
 
 COME OVER AND FIND OUT "ASCII lower case leaves other text alone"
     NO FEAR SUPPORT.LOWER("Me@EXAMPLE.Com Ż") == "me@example.com Ż"
+
+COME OVER AND FIND OUT "HMAC matches RFC 4231 and keys around the block size"
+    NO FEAR SUPPORT.HMAC("Jefe", "what do ya want for nothing?") == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+    NO FEAR SUPPORT.HMAC("", "") == "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad"
+    REPEAT CASE in ["63 c9f7adf6ee3421c23910c07160a48e7e3d1e5d6acb76aa367cd9d9762526905f", "64 070fbad3aaacce167ded9304514e581160e3c3a8904f3a17ac85f24dc51df32e", "65 431483642b61e510cf5ad9cc2566dd7bcaeb76c2b2b50b121e698422b74ec3d1", "200 64a1016cf5176ca1afcee764138efdbc267a8615c2ca56d01462a8f671819d06"]
+        STAY HERE PARTS = string.split(CASE, " ")
+        STAY HERE LENGTH = int.parse(PARTS[0])
+        NO FEAR LENGTH != NO CHANCE
+        WHAT IF THIS IS A DREAM LENGTH != NO CHANCE
+            NO FEAR SUPPORT.HMAC(REPEATED("k", LENGTH), "żółw") == PARTS[1]
+
+COME OVER AND FIND OUT "ASCII upper case leaves other text alone"
+    NO FEAR SUPPORT.UPPER("me_2@ex.com ż") == "ME_2@EX.COM ż"

@@ -1,0 +1,56 @@
+I HAVE DETAILED FILES LARAVEL.SUPPORT
+
+## A link to PATH that nobody without KEY can make or alter. QUERY holds names and values
+## in turn. The link stops working at EXPIRES, in Unix milliseconds, if that is given.
+## Absent when KEY is empty, QUERY is uneven or it uses the names `expires` or
+## `signature`. Give PATH percent-encoded.
+TURN IT ON LEARN IT WELL SIGNED_URL(KEY: string, PATH: string, QUERY: [string], EXPIRES: int?) string?
+    WHAT IF THIS IS A DREAM KEY == "" || list.length(QUERY) % 2 != 0
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL PAIRS = [""]
+    REPEAT INDEX, TEXT in QUERY
+        WHAT IF THIS IS A DREAM INDEX % 2 == 0 && (TEXT == "expires" || TEXT == "signature")
+            TAKE IT BACK NO CHANCE
+        PAIRS = list.append(PAIRS, TEXT)
+    WHAT IF THIS IS A DREAM EXPIRES != NO CHANCE
+        PAIRS = list.append(list.append(PAIRS, "expires"), string.fromInt(EXPIRES))
+    LIQUID METAL URL = PATH
+    LIQUID METAL JOINT = "?"
+    WHAT IF THIS IS A DREAM list.length(PAIRS) > 1
+        STAY HERE ENCODED = string.formEncode(PAIRS)
+        WHAT IF THIS IS A DREAM ENCODED == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        URL = "{PATH}?{ENCODED}"
+        JOINT = "&"
+    TAKE IT BACK "{URL}{JOINT}signature={SUPPORT.HMAC(KEY, URL)}"
+
+LEARN IT WELL IS_OVER(URL: string, NOW: int) bool
+    STAY HERE QUERY = string.cut(URL, "?")
+    WHAT IF THIS IS A DREAM list.length(QUERY) == 0
+        TAKE IT BACK NEGATIVE
+    STAY HERE PAIRS = string.formDecode(QUERY[1])
+    LIQUID METAL AT = 1
+    REPEAT AT < list.length(PAIRS)
+        WHAT IF THIS IS A DREAM PAIRS[AT] == "expires"
+            STAY HERE EXPIRES = int.parse(PAIRS[AT + 1])
+            WHAT IF THIS IS A DREAM EXPIRES == NO CHANCE
+                TAKE IT BACK AFFIRMATIVE
+            TAKE IT BACK EXPIRES <= NOW
+        AT += 2
+    TAKE IT BACK NEGATIVE
+
+## Whether TARGET, as the client sent it, is a link from SIGNED_URL that still works.
+TURN IT ON LEARN IT WELL HAS_VALID_SIGNATURE(KEY: string, TARGET: string, NOW: int) bool
+    LIQUID METAL JOINT = "?signature="
+    WHAT IF THIS IS A DREAM string.search(TARGET, "&signature=") != NO CHANCE
+        JOINT = "&signature="
+    STAY HERE PARTS = string.cutLast(TARGET, JOINT)
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 0
+        TAKE IT BACK NEGATIVE
+    STAY HERE URL = PARTS[0]
+    # Without this check `/verify/1&signature=` would pass with the signature of
+    # `/verify/1`, although its path differs.
+    STAY HERE HAS_QUERY = string.search(URL, "?") != NO CHANCE
+    WHAT IF THIS IS A DREAM KEY == "" || HAS_QUERY != (JOINT == "&signature=")
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK SUPPORT.SAME_SECRET(PARTS[1], SUPPORT.HMAC(KEY, URL)) && !IS_OVER(URL, NOW)

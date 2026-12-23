@@ -96,26 +96,63 @@ LEARN IT WELL COMPRESSED(ANDS: [int], K: [int], STATE: [int], W: [int]) [int]
         OUT = list.append(OUT, (STATE[INDEX] + VALUE) % 4294967296)
     TAKE IT BACK OUT
 
-LEARN IT WELL HEX_WORD(VALUE: int) string
-    # The added leading 1 keeps the zeros at the front.
-    STAY HERE TEXT = string.fromIntBase(VALUE + 4294967296, 16)
-    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
-        # Unreachable: 16 is a valid base.
-        TAKE IT BACK ""
-    TAKE IT BACK string.cut(TEXT, "1")[1]
+LEARN IT WELL ZEROS(COUNT: int) bytes
+    LIQUID METAL OUT = bytes.encode("")
+    REPEAT bytes.length(OUT) < COUNT
+        OUT = bytes.concat(OUT, bytes.fromInt(0))
+    TAKE IT BACK OUT
 
-## The SHA-256 digest of the UTF-8 bytes of S in lowercase hex. For looking up random
-## tokens. Never use it for passwords: HASHING exists for those.
-TURN IT ON LEARN IT WELL SHA256(S: string) string
-    STAY HERE ANDS = NIBBLE_ANDS()
+LEARN IT WELL DIGEST(ANDS: [int], DATA: bytes) bytes
     STAY HERE K = ROUND_CONSTANTS()
-    STAY HERE BLOCKS = PADDED(bytes.encode(S))
+    STAY HERE BLOCKS = PADDED(DATA)
     LIQUID METAL STATE = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]
     LIQUID METAL START = 0
     REPEAT START < bytes.length(BLOCKS)
         STATE = COMPRESSED(ANDS, K, STATE, SCHEDULE(ANDS, BLOCKS, START))
         START += 64
-    LIQUID METAL OUT = ""
-    REPEAT VALUE in STATE
-        OUT = string.concat(OUT, HEX_WORD(VALUE))
+    LIQUID METAL OUT = ZEROS(32)
+    REPEAT INDEX, VALUE in STATE
+        STAY HERE WRITTEN = bytes.writeBE(OUT, INDEX * 4, 4, VALUE)
+        WHAT IF THIS IS A DREAM WRITTEN != NO CHANCE
+            # Always present: eight words of 32 bits fill the 32 bytes.
+            OUT = WRITTEN
     TAKE IT BACK OUT
+
+LEARN IT WELL HEX(DATA: bytes) string
+    STAY HERE TEXT = bytes.baseEncode(DATA, "hex")
+    WHAT IF THIS IS A DREAM TEXT == NO CHANCE
+        # Unreachable: hex is a valid mode.
+        TAKE IT BACK ""
+    TAKE IT BACK LOWER(TEXT)
+
+## The SHA-256 digest of the UTF-8 bytes of S in lowercase hex. For looking up random
+## tokens. Never use it for passwords: HASHING exists for those.
+TURN IT ON LEARN IT WELL SHA256(S: string) string
+    TAKE IT BACK HEX(DIGEST(NIBBLE_ANDS(), bytes.encode(S)))
+
+# The 64-byte KEY with every byte XORed with MASK.
+LEARN IT WELL MASKED(ANDS: [int], KEY: bytes, MASK: int) bytes
+    LIQUID METAL OUT = bytes.encode("")
+    LIQUID METAL AT = 0
+    REPEAT AT < bytes.length(KEY)
+        STAY HERE BYTE = bytes.readBE(KEY, AT, 1)
+        WHAT IF THIS IS A DREAM BYTE != NO CHANCE
+            OUT = bytes.concat(OUT, bytes.fromInt(XOR(ANDS, BYTE, MASK)))
+        AT += 1
+    TAKE IT BACK OUT
+
+## The HMAC-SHA-256 of MESSAGE in lowercase hex, which only a holder of KEY can compute.
+## Both count as UTF-8 bytes.
+TURN IT ON LEARN IT WELL HMAC(KEY: string, MESSAGE: string) string
+    STAY HERE ANDS = NIBBLE_ANDS()
+    LIQUID METAL BLOCK = bytes.encode(KEY)
+    WHAT IF THIS IS A DREAM bytes.length(BLOCK) > 64
+        BLOCK = DIGEST(ANDS, BLOCK)
+    BLOCK = bytes.concat(BLOCK, ZEROS(64 - bytes.length(BLOCK)))
+    STAY HERE INNER = DIGEST(ANDS, bytes.concat(MASKED(ANDS, BLOCK, 54), bytes.encode(MESSAGE)))
+    TAKE IT BACK HEX(DIGEST(ANDS, bytes.concat(MASKED(ANDS, BLOCK, 92), INNER)))
+
+## Whether two secrets are equal. Comparing digests keeps the timing from revealing how
+## much of a guess was right.
+TURN IT ON LEARN IT WELL SAME_SECRET(A: string, B: string) bool
+    TAKE IT BACK SHA256(A) == SHA256(B)

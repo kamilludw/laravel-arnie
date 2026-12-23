@@ -1,0 +1,35 @@
+I HAVE DETAILED FILES LARAVEL.ROUTING
+
+LEARN IT WELL MADE(PATH: string, QUERY: [string], EXPIRES: int?) string
+    STAY HERE URL = ROUTING.SIGNED_URL("key", PATH, QUERY, EXPIRES)
+    WHAT IF THIS IS A DREAM URL == NO CHANCE
+        TAKE IT BACK "none"
+    TAKE IT BACK URL
+
+LEARN IT WELL WORKS(URL: string, NOW: int) bool
+    TAKE IT BACK ROUTING.HAS_VALID_SIGNATURE("key", URL, NOW)
+
+COME OVER AND FIND OUT "a signed link works until it expires"
+    NO FEAR WORKS(MADE("/verify/1", [], NO CHANCE), 9000000000000)
+    STAY HERE URL = MADE("/verify/1", ["to", "a b&c=ż", "expired", "1"], 1000)
+    NO FEAR string.hasPrefix(URL, "/verify/1?to=a+b%26c%3D%C5%BC&expired=1&expires=1000&signature=")
+    NO FEAR WORKS(URL, 999) && !WORKS(URL, 1000)
+    NO FEAR WORKS(MADE("/find", ["text", "signature=x"], NO CHANCE), 0)
+
+COME OVER AND FIND OUT "any change to a signed link breaks it"
+    STAY HERE URL = MADE("/verify/1", ["to", "a"], 1000)
+    REPEAT CHANGED in [string.replace(URL, "/1", "/2"), string.replace(URL, "to=a", "to=b"), string.replace(URL, "1000", "2000"), string.replace(URL, "&expires=1000", ""), "{URL}&to=b", "{URL}0", string.replace(URL, "&signature", "&signature=&signature"), string.replace(URL, "&signature", "&xsignature"), string.replace(URL, "?to", "&to")]
+        NO FEAR CHANGED != URL && !WORKS(CHANGED, 0)
+    NO FEAR !ROUTING.HAS_VALID_SIGNATURE("other", URL, 0)
+    STAY HERE BARE = MADE("/verify/1", [], NO CHANCE)
+    NO FEAR WORKS(BARE, 0) && !WORKS(string.replace(BARE, "?", "&"), 0) && !WORKS(string.replace(BARE, "?", "??"), 0)
+
+COME OVER AND FIND OUT "links without a signature or key are refused"
+    REPEAT URL in ["", "/", "/verify/1", "/verify/1?signature=", "signature=", "?signature=", "/verify/1?expires=1"]
+        NO FEAR !WORKS(URL, 0)
+    NO FEAR ROUTING.SIGNED_URL("", "/", [], NO CHANCE) == NO CHANCE
+    NO FEAR !ROUTING.HAS_VALID_SIGNATURE("", MADE("/", [], NO CHANCE), 0)
+
+COME OVER AND FIND OUT "a query that cannot be signed safely is refused"
+    NO FEAR MADE("/", ["expires", "9"], NO CHANCE) == "none" && MADE("/", ["signature", "9"], NO CHANCE) == "none"
+    NO FEAR MADE("/", ["odd"], NO CHANCE) == "none"
